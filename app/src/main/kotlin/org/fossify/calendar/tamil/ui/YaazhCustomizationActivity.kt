@@ -32,34 +32,40 @@ class YaazhCustomizationActivity : SimpleActivity() {
         setContentView(binding.root)
         title = getString(R.string.yaazh_customization_title)
 
-        loadCurrentSelections()
+        loadBoxAndBorderSelections()
+        loadFontAndThemeSelections()
         setupListeners()
         refreshPreview()
     }
 
-    private fun loadCurrentSelections() {
-        when (config.dateBoxStyle) {
-            DATE_BOX_ROUNDED -> binding.boxRounded.isChecked = true
-            DATE_BOX_EMERALD_PILL -> binding.boxEmerald.isChecked = true
-            DATE_BOX_MINIMAL -> binding.boxMinimal.isChecked = true
-            else -> binding.boxGold.isChecked = true
-        }
-        when (config.borderStyle) {
-            BORDER_STYLE_DASHED -> binding.borderDashed.isChecked = true
-            BORDER_STYLE_NONE -> binding.borderNone.isChecked = true
-            else -> binding.borderSolid.isChecked = true
-        }
-        when (config.yaazhFontStyle) {
-            FONT_STYLE_BOLD_HERITAGE -> binding.fontBold.isChecked = true
-            FONT_STYLE_SERIF -> binding.fontSerif.isChecked = true
-            else -> binding.fontClassic.isChecked = true
-        }
-        when (config.heritageBgPreset) {
-            HERITAGE_BG_TEMPLE_GOLD -> binding.themeTempleGold.isChecked = true
-            HERITAGE_BG_EMERALD_MIST -> binding.themeEmeraldMist.isChecked = true
-            HERITAGE_BG_DARK_FOREST -> binding.themeDarkForest.isChecked = true
-            else -> binding.themeCream.isChecked = true
-        }
+    private fun loadBoxAndBorderSelections() {
+        val boxId = mapOf(
+            DATE_BOX_ROUNDED to R.id.box_rounded,
+            DATE_BOX_EMERALD_PILL to R.id.box_emerald,
+            DATE_BOX_MINIMAL to R.id.box_minimal
+        )[config.dateBoxStyle] ?: R.id.box_gold
+        binding.customDateBoxGroup.check(boxId)
+
+        val borderId = mapOf(
+            BORDER_STYLE_DASHED to R.id.border_dashed,
+            BORDER_STYLE_NONE to R.id.border_none
+        )[config.borderStyle] ?: R.id.border_solid
+        binding.customBorderGroup.check(borderId)
+    }
+
+    private fun loadFontAndThemeSelections() {
+        val fontId = mapOf(
+            FONT_STYLE_BOLD_HERITAGE to R.id.font_bold,
+            FONT_STYLE_SERIF to R.id.font_serif
+        )[config.yaazhFontStyle] ?: R.id.font_classic
+        binding.customFontGroup.check(fontId)
+
+        val themeId = mapOf(
+            HERITAGE_BG_TEMPLE_GOLD to R.id.theme_temple_gold,
+            HERITAGE_BG_EMERALD_MIST to R.id.theme_emerald_mist,
+            HERITAGE_BG_DARK_FOREST to R.id.theme_dark_forest
+        )[config.heritageBgPreset] ?: R.id.theme_cream
+        binding.customThemeGroup.check(themeId)
     }
 
     private fun setupListeners() {

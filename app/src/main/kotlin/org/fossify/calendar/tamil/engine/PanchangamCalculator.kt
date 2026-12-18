@@ -35,10 +35,13 @@ object PanchangamCalculator {
     private const val MOVABLE_KARANAM_COUNT = 7
     private const val MAX_TRANSITION_WINDOW_DAYS = 1.5
     private const val MILLIS_PER_MIN = 60_000
+    private const val NOON_HOUR = 12
+    private const val GOWRI_EVENING_START_IDX = 2
+    private const val GOWRI_EVENING_END_IDX = 3
 
     fun computePanchangam(date: LocalDate, city: CityLocation): PanchangamInfo {
         val tz = DateTimeZone.forID(city.timeZoneId)
-        val middayMillis = date.toDateTimeAtStartOfDay(tz).plusHours(12).millis
+        val middayMillis = date.toDateTimeAtStartOfDay(tz).plusHours(NOON_HOUR).millis
         val tzOffsetMinutes = tz.getOffset(middayMillis) / MILLIS_PER_MIN
 
         val riseSet = RiseSetCalculator.calculate(
@@ -164,9 +167,9 @@ object PanchangamCalculator {
             yamagandam = yamaWindow,
             kuligai = kuligaiWindow,
             nallaNeramMorning = TimeWindow(nalla[0], nalla[1]),
-            nallaNeramEvening = TimeWindow(nalla[2], nalla[3]),
+            nallaNeramEvening = TimeWindow(nalla[GOWRI_EVENING_START_IDX], nalla[GOWRI_EVENING_END_IDX]),
             gowriMorning = TimeWindow(gowri[0], gowri[1]),
-            gowriEvening = TimeWindow(gowri[2], gowri[3]),
+            gowriEvening = TimeWindow(gowri[GOWRI_EVENING_START_IDX], gowri[GOWRI_EVENING_END_IDX]),
             shoolam = TamilConstants.SHOOLAM_BY_WEEKDAY[weekdayIdx]
         )
     }

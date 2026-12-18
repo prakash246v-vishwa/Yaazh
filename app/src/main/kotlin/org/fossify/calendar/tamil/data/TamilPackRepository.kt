@@ -30,14 +30,16 @@ class TamilPackRepository(private val context: Context) {
     private val gson = Gson()
 
     fun ensureSeeded() {
-        val manifest = loadBundledManifest()
+        val manifest = loadManifest()
         val currentState = packStateDao.getState(BUNDLED_PACK_ID)
         val isBundledNewer = currentState == null ||
             (currentState.source == SOURCE_BUNDLED && currentState.version != manifest.version)
 
         if (isBundledNewer || festivalDao.count() == 0) {
-            val festivals = loadBundledFestivals()
-            val muhurthams = loadBundledMuhurthams()
+            val festType = object : TypeToken<List<FestivalEntity>>() {}.type
+            val muhType = object : TypeToken<List<MuhurthamEntity>>() {}.type
+            val festivals = readAssetJson<List<FestivalEntity>>("tamil/festivals_core.json", festType) ?: emptyList()
+            val muhurthams = readAssetJson<List<MuhurthamEntity>>("tamil/muhurtham.json", muhType) ?: emptyList()
             db.runInTransaction {
                 festivalDao.clearAll()
                 festivalDao.insertAll(festivals)
@@ -53,24 +55,11 @@ class TamilPackRepository(private val context: Context) {
                     )
                 )
             }
-            seedDefaultVirathamReminders()
+            if (reminderDao.getAll().isEmpty()) {
+                reminderDao.insertAll(DEFAULT_VIRATHAM_REMINDERS)
+            }
             context.config.installedPackVersion = manifest.version
             TamilDayCache.invalidateAll()
-        }
-    }
-
-    private fun seedDefaultVirathamReminders() {
-        if (reminderDao.getAll().isEmpty()) {
-            val defaults = listOf(
-                VirathamReminderEntity(VirathamType.AMAVASAI.key, enabled = false, hour = 6, minute = 0, eveReminder = true),
-                VirathamReminderEntity(VirathamType.POURNAMI.key, enabled = false, hour = 6, minute = 0, eveReminder = false),
-                VirathamReminderEntity(VirathamType.EKADASHI.key, enabled = false, hour = 6, minute = 0, eveReminder = true),
-                VirathamReminderEntity(VirathamType.PRADOSHAM.key, enabled = false, hour = 16, minute = 30, eveReminder = false),
-                VirathamReminderEntity(VirathamType.SANKATAHARA_CHATURTHI.key, enabled = false, hour = 17, minute = 0, eveReminder = false),
-                VirathamReminderEntity(VirathamType.SASHTI.key, enabled = false, hour = 6, minute = 0, eveReminder = false),
-                VirathamReminderEntity(VirathamType.KRITHIGAI.key, enabled = false, hour = 6, minute = 0, eveReminder = false)
-            )
-            reminderDao.insertAll(defaults)
         }
     }
 
@@ -84,7 +73,11 @@ class TamilPackRepository(private val context: Context) {
         }
     }
 
-    fun getMonthDayMap(year: Int, month: Int, city: CityLocation = CityRepository.getSelectedCity(context)): Map<String, TamilDayInfo> {
+    fun getMonthDayMap(
+        year: Int,
+        month: Int,
+        city: CityLocation = CityRepository.getSelectedCity(context),
+    ): Map<String, TamilDayInfo> {
         ensureSeeded()
         val firstDay = LocalDate(year, month, 1)
         val maxDay = firstDay.dayOfMonth().maximumValue
@@ -138,24 +131,14 @@ class TamilPackRepository(private val context: Context) {
         TamilDayCache.invalidateAll()
     }
 
-    private fun loadBundledManifest(): PackManifest {
+    private fun loadManifest(): PackManifest {
         return context.assets.open("tamil/manifest.json").bufferedReader().use {
             gson.fromJson(it, PackManifest::class.java)
         }
     }
 
-    private fun loadBundledFestivals(): List<FestivalEntity> {
-        val type = object : TypeToken<List<FestivalEntity>>() {}.type
-        return context.assets.open("tamil/festivals_core.json").bufferedReader().use {
-            gson.fromJson<List<FestivalEntity>>(it, type) ?: emptyList()
-        }
-    }
-
-    private fun loadBundledMuhurthams(): List<MuhurthamEntity> {
-        val type = object : TypeToken<List<MuhurthamEntity>>() {}.type
-        return context.assets.open("tamil/muhurtham.json").bufferedReader().use {
-            gson.fromJson<List<MuhurthamEntity>>(it, type) ?: emptyList()
-        }
+    private fun <T> readAssetJson(path: String, type: java.lang.reflect.Type): T? {
+        return context.assets.open(path).bufferedReader().use { gson.fromJson(it, type) }
     }
 
     private fun FestivalEntity.toObservance(): DayObservance {
@@ -177,5 +160,39 @@ class TamilPackRepository(private val context: Context) {
         const val BUNDLED_PACK_ID = "yaazh_core_pack"
         const val SOURCE_BUNDLED = "bundled"
         const val SOURCE_ONLINE = "online_updated"
+
+        private val DEFAULT_VIRATHAM_REMINDERS = listOf(
+            VirathamReminderEntity(VirathamType.AMAVASAI.key, enabled = false, hour = 6, minute = 0, eveReminder = true),
+            VirathamReminderEntity(
+                VirathamType.POURNAMI.key,
+                enabled = false,
+                hour = 6,
+                minute = 0,
+                eveReminder = false
+            ),
+            VirathamReminderEntity(VirathamType.EKADASHI.key, enabled = false, hour = 6, minute = 0, eveReminder = true),
+            VirathamReminderEntity(
+                VirathamType.PRADOSHAM.key,
+                enabled = false,
+                hour = 16,
+                minute = 30,
+                eveReminder = false
+            ),
+            VirathamReminderEntity(
+                VirathamType.SANKATAHARA_CHATURTHI.key,
+                enabled = false,
+                hour = 17,
+                minute = 0,
+                eveReminder = false
+            ),
+            VirathamReminderEntity(VirathamType.SASHTI.key, enabled = false, hour = 6, minute = 0, eveReminder = false),
+            VirathamReminderEntity(
+                VirathamType.KRITHIGAI.key,
+                enabled = false,
+                hour = 6,
+                minute = 0,
+                eveReminder = false
+            )
+        )
     }
 }

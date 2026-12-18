@@ -11,6 +11,7 @@ data class BilingualText(
     }
 }
 
+@Suppress("MagicNumber")
 object TamilConstants {
     const val DAYS_IN_WEEK = 7
     const val MONTHS_IN_YEAR = 12

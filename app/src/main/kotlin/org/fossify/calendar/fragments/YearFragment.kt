@@ -65,8 +65,8 @@ class YearFragment : Fragment(), YearlyCalendar {
                 "சித்திரை-வைகாசி", "வைகாசி-ஆனி", "ஆனி-ஆடி", "ஆடி-ஆவணி",
                 "ஆவணி-புரட்டாசி", "புரட்டாசி-ஐப்பசி", "ஐப்பசி-கார்த்திகை", "கார்த்திகை-மார்கழி"
             )
-            forEachIndexed { index, it ->
-                it.monthLabel.text = "${getString(monthResIds[index])}\n${tamilHints[index]}"
+            forEachIndexed { index, holder ->
+                holder.monthLabel.text = "${getString(monthResIds[index])}\n${tamilHints[index]}"
             }
         }
 

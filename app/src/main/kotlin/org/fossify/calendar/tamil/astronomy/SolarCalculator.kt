@@ -52,7 +52,7 @@ object SolarCalculator {
      */
     fun findSolarIngressJde(approxJde: Double, targetSiderealDegrees: Double): Double {
         var jde = approxJde
-        for (i in 0 until MAX_SOLVER_ITERATIONS) {
+        repeat(MAX_SOLVER_ITERATIONS) {
             val current = sunSiderealLongitudeDegrees(jde)
             val diff = JulianDay.normalizeSignedDegrees(current - targetSiderealDegrees)
             jde -= diff / MEAN_SOLAR_MOTION_DEG_PER_DAY

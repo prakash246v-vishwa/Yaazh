@@ -14,7 +14,10 @@ import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.PanchangamCalculator
 import org.fossify.calendar.tamil.engine.TamilDateCalculator
+import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.engine.VirathamRulesEngine
+import org.fossify.calendar.tamil.models.BilingualText
+import org.fossify.calendar.tamil.models.CityLocation
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -32,8 +35,8 @@ class FestivalsVirathamFragment : Fragment() {
 
     private var _binding: FragmentYaazhFestivalsBinding? = null
     private val binding get() = _binding!!
-    private var selectedYear = LocalDate.now().year.coerceIn(2026, 2028)
-    private var activeTab = 0 // 0=Festivals, 1=Viratham, 2=Muhurtham
+    private var selectedYear = LocalDate.now().year.coerceIn(MIN_SUPPORTED_YEAR, MAX_SUPPORTED_YEAR)
+    private var activeTab = TAB_FESTIVALS
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,15 +53,15 @@ class FestivalsVirathamFragment : Fragment() {
         binding.festivalsYearBtn.text = selectedYear.toString()
         binding.festivalsYearBtn.setOnClickListener { showYearPicker() }
         binding.tabFestivals.setOnClickListener {
-            activeTab = 0
+            activeTab = TAB_FESTIVALS
             loadData()
         }
         binding.tabViratham.setOnClickListener {
-            activeTab = 1
+            activeTab = TAB_VIRATHAM
             loadData()
         }
         binding.tabMuhurtham.setOnClickListener {
-            activeTab = 2
+            activeTab = TAB_MUHURTHAM
             loadData()
         }
     }
@@ -70,9 +73,8 @@ class FestivalsVirathamFragment : Fragment() {
 
     private fun showYearPicker() {
         val act = activity ?: return
-        val years = listOf(2026, 2027, 2028)
-        val items = years.mapIndexed { idx, y -> RadioItem(idx, y.toString(), y) } as ArrayList<RadioItem>
-        RadioGroupDialog(act, items, years.indexOf(selectedYear).coerceAtLeast(0)) { chosen ->
+        val items = SUPPORTED_YEARS.mapIndexed { idx, y -> RadioItem(idx, y.toString(), y) } as ArrayList<RadioItem>
+        RadioGroupDialog(act, items, SUPPORTED_YEARS.indexOf(selectedYear).coerceAtLeast(0)) { chosen ->
             val yr = chosen as? Int ?: return@RadioGroupDialog
             selectedYear = yr
             binding.festivalsYearBtn.text = yr.toString()
@@ -93,8 +95,8 @@ class FestivalsVirathamFragment : Fragment() {
         ensureBackgroundThread {
             val repo = TamilPackRepository(ctx)
             val rows = when (tabToLoad) {
-                0 -> buildFestivalRows(repo, yearToLoad, city)
-                1 -> buildVirathamRows(yearToLoad, city)
+                TAB_FESTIVALS -> buildFestivalRows(repo, yearToLoad, city)
+                TAB_VIRATHAM -> buildVirathamRows(yearToLoad, city)
                 else -> buildMuhurthamRows(repo, yearToLoad, city)
             }
             activity?.runOnUiThread {
@@ -130,21 +132,13 @@ class FestivalsVirathamFragment : Fragment() {
     private fun buildFestivalRows(
         repo: TamilPackRepository,
         year: Int,
-        city: org.fossify.calendar.tamil.models.CityLocation,
+        city: CityLocation,
     ): List<ObservanceRow> {
         val ctx = requireContext()
         return repo.getFestivalsForYear(year).mapNotNull { item ->
-            if (item.dateCode.length != 8) return@mapNotNull null
-            val date = LocalDate(
-                item.dateCode.substring(0, 4).toInt(),
-                item.dateCode.substring(4, 6).toInt(),
-                item.dateCode.substring(6, 8).toInt()
-            )
+            val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
             val td = TamilDateCalculator.computeTamilDate(date, city)
-            val title = YaazhThemeHelper.formatBilingual(
-                ctx,
-                org.fossify.calendar.tamil.models.BilingualText(item.titleTa, item.titleEn)
-            )
+            val title = YaazhThemeHelper.formatBilingual(ctx, BilingualText(item.titleTa, item.titleEn))
             ObservanceRow(
                 date = date,
                 badge = if (item.isGovtHoliday) "★" else "☀",
@@ -163,12 +157,12 @@ class FestivalsVirathamFragment : Fragment() {
 
     private fun buildVirathamRows(
         year: Int,
-        city: org.fossify.calendar.tamil.models.CityLocation,
+        city: CityLocation,
     ): List<ObservanceRow> {
         val ctx = requireContext()
         val rows = ArrayList<ObservanceRow>()
         var date = LocalDate(year, 1, 1)
-        val end = LocalDate(year, 12, 31)
+        val end = LocalDate(year, LAST_MONTH_DEC, LAST_DAY_DEC)
         while (!date.isAfter(end)) {
             val td = TamilDateCalculator.computeTamilDate(date, city)
             val pan = PanchangamCalculator.computePanchangam(date, city)
@@ -202,15 +196,10 @@ class FestivalsVirathamFragment : Fragment() {
     private fun buildMuhurthamRows(
         repo: TamilPackRepository,
         year: Int,
-        city: org.fossify.calendar.tamil.models.CityLocation,
+        city: CityLocation,
     ): List<ObservanceRow> {
         return repo.getMuhurthamsForYear(year).mapNotNull { item ->
-            if (item.dateCode.length != 8) return@mapNotNull null
-            val date = LocalDate(
-                item.dateCode.substring(0, 4).toInt(),
-                item.dateCode.substring(4, 6).toInt(),
-                item.dateCode.substring(6, 8).toInt()
-            )
+            val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
             val td = TamilDateCalculator.computeTamilDate(date, city)
             ObservanceRow(
                 date = date,
@@ -268,5 +257,16 @@ class FestivalsVirathamFragment : Fragment() {
         }
 
         override fun getItemCount(): Int = items.size
+    }
+
+    companion object {
+        private const val TAB_FESTIVALS = 0
+        private const val TAB_VIRATHAM = 1
+        private const val TAB_MUHURTHAM = 2
+        private const val MIN_SUPPORTED_YEAR = 2026
+        private const val MAX_SUPPORTED_YEAR = 2028
+        private const val LAST_MONTH_DEC = 12
+        private const val LAST_DAY_DEC = 31
+        private val SUPPORTED_YEARS = listOf(2026, 2027, 2028)
     }
 }

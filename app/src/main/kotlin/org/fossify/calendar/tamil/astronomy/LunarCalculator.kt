@@ -140,7 +140,7 @@ object LunarCalculator {
         val (loInit, hiInit) = bracket ?: return null
         var lo = loInit
         var hi = hiInit
-        for (i in 0 until 24) {
+        repeat(24) {
             val mid = 0.5 * (lo + hi)
             val midDiff = JulianDay.normalizeSignedDegrees(angleFn(mid) - targetDeg)
             if (midDiff >= 0.0) hi = mid else lo = mid

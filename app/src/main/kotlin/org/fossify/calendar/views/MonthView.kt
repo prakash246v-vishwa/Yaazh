@@ -34,6 +34,12 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val BG_CORNER_RADIUS = 8f
         private const val EVENT_DOT_COLUMN_COUNT = 3
         private const val EVENT_DOT_ROW_COUNT = 1
+        private const val TAMIL_TEXT_SCALE = 0.85f
+        private const val VIRATHAM_TEXT_SCALE = 0.9f
+        private const val GOLD_STROKE_DP = 1.5f
+        private const val TAMIL_LINE_Y_FACTOR = 1.15f
+        private const val TAMIL_OFFSET_FACTOR = 1.25f
+        private const val BADGE_RIGHT_PAD_MULT = 3f
     }
 
     private var textPaint: Paint
@@ -124,21 +130,21 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
         tamilDatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = resources.getColor(R.color.yaazh_text_gold, null)
-            textSize = smallerTextSize * 0.85f
+            textSize = smallerTextSize * TAMIL_TEXT_SCALE
             textAlign = Paint.Align.CENTER
             typeface = FontHelper.getTypeface(context)
         }
 
         virathamBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = resources.getColor(R.color.yaazh_viratham_purple, null)
-            textSize = smallerTextSize * 0.9f
+            textSize = smallerTextSize * VIRATHAM_TEXT_SCALE
             textAlign = Paint.Align.RIGHT
             typeface = FontHelper.getTypeface(context)
         }
 
         goldBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = resources.displayMetrics.density * 1.5f
+            strokeWidth = resources.displayMetrics.density * GOLD_STROKE_DP
             color = resources.getColor(R.color.yaazh_antique_gold, null)
         }
 
@@ -298,39 +304,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     }
 
                     canvas.drawText(dayNumber, xPosCenter, textY, textPaint)
-                    var extraTamilOffset = 0
-                    if (!isMonthDayView) {
-                        val tInfo = tamilInfoMap[day.code]
-                        if (tInfo != null && (config.showTamilInMonth || config.showVirathamBadges)) {
-                            val tamilLineY = textY + tamilDatePaint.textSize * 1.15f
-                            if (config.showTamilInMonth) {
-                                tamilDatePaint.color = if (day.isToday && !isPrintVersion) {
-                                    resources.getColor(R.color.yaazh_emerald_primary, null)
-                                } else {
-                                    resources.getColor(R.color.yaazh_text_gold, null)
-                                }.let { if (day.isThisMonth) it else it.adjustAlpha(MEDIUM_ALPHA) }
-                                val label = "${tInfo.tamilDate.dayOfMonth}"
-                                canvas.drawText(label, xPosCenter, tamilLineY, tamilDatePaint)
-                            }
-                            if (config.showVirathamBadges) {
-                                val badge = pickCellBadge(tInfo)
-                                if (badge != null) {
-                                    virathamBadgePaint.color = if (tInfo.isSubhaMuhurtham) {
-                                        resources.getColor(R.color.yaazh_muhurtham_teal, null)
-                                    } else {
-                                        resources.getColor(R.color.yaazh_viratham_purple, null)
-                                    }.let { if (day.isThisMonth) it else it.adjustAlpha(MEDIUM_ALPHA) }
-                                    canvas.drawText(badge, xPos + dayWidth - smallPadding * 3f, textY, virathamBadgePaint)
-                                }
-                            }
-                            extraTamilOffset = (tamilDatePaint.textSize * 1.25f).toInt()
-                        }
-                        if (day.isToday && !isPrintVersion && config.dateBoxStyle == org.fossify.calendar.helpers.DATE_BOX_GOLD_FRAME) {
-                            val inset = smallPadding * 2f
-                            bgRectF.set(xPos + inset, y * dayHeight + weekDaysLetterHeight + inset, xPos + dayWidth - inset, (y + 1) * dayHeight + weekDaysLetterHeight - inset)
-                            canvas.drawRoundRect(bgRectF, BG_CORNER_RADIUS, BG_CORNER_RADIUS, goldBoxPaint)
-                        }
-                    }
+                    val extraTamilOffset = drawTamilCellOverlay(canvas, day, y, xPos, xPosCenter, textY)
                     dayVerticalOffsets.put(
                         day.indexOnMonthView,
                         (verticalOffset + textPaint.textSize * 2 + extraTamilOffset).toInt()
@@ -576,6 +550,61 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     fun updateCurrentlySelectedDay(x: Int, y: Int) {
         selectedDayCoords = Point(x, y)
         invalidate()
+    }
+
+    private fun drawTamilCellOverlay(
+        canvas: Canvas,
+        day: DayMonthly,
+        y: Int,
+        xPos: Float,
+        xPosCenter: Float,
+        textY: Float,
+    ): Int {
+        if (isMonthDayView) return 0
+        var extraTamilOffset = 0
+        val tInfo = tamilInfoMap[day.code]
+        if (tInfo != null && (config.showTamilInMonth || config.showVirathamBadges)) {
+            val tamilLineY = textY + tamilDatePaint.textSize * TAMIL_LINE_Y_FACTOR
+            if (config.showTamilInMonth) {
+                val baseColor = if (day.isToday && !isPrintVersion) {
+                    resources.getColor(R.color.yaazh_emerald_primary, null)
+                } else {
+                    resources.getColor(R.color.yaazh_text_gold, null)
+                }
+                tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
+                canvas.drawText("${tInfo.tamilDate.dayOfMonth}", xPosCenter, tamilLineY, tamilDatePaint)
+            }
+            if (config.showVirathamBadges) {
+                val badge = pickCellBadge(tInfo)
+                if (badge != null) {
+                    val badgeColor = if (tInfo.isSubhaMuhurtham) {
+                        resources.getColor(R.color.yaazh_muhurtham_teal, null)
+                    } else {
+                        resources.getColor(R.color.yaazh_viratham_purple, null)
+                    }
+                    virathamBadgePaint.color =
+                        if (day.isThisMonth) badgeColor else badgeColor.adjustAlpha(MEDIUM_ALPHA)
+                    canvas.drawText(
+                        badge,
+                        xPos + dayWidth - smallPadding * BADGE_RIGHT_PAD_MULT,
+                        textY,
+                        virathamBadgePaint
+                    )
+                }
+            }
+            extraTamilOffset = (tamilDatePaint.textSize * TAMIL_OFFSET_FACTOR).toInt()
+        }
+        val useGoldBox = config.dateBoxStyle == org.fossify.calendar.helpers.DATE_BOX_GOLD_FRAME
+        if (day.isToday && !isPrintVersion && useGoldBox) {
+            val inset = smallPadding * 2f
+            val left = xPos + inset
+            val top = y * dayHeight + weekDaysLetterHeight + inset
+            val right = xPos + dayWidth - inset
+            val bottom = (y + 1) * dayHeight + weekDaysLetterHeight - inset
+            bgRectF.set(left, top, right, bottom)
+            canvas.drawRoundRect(bgRectF, BG_CORNER_RADIUS, BG_CORNER_RADIUS, goldBoxPaint)
+        }
+        return extraTamilOffset
     }
 
     private fun pickCellBadge(info: TamilDayInfo): String? {

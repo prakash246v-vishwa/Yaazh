@@ -30,12 +30,16 @@ import org.joda.time.DateTime
 class ReminderManagerFragment : Fragment() {
     sealed class ReminderRow {
         data class EventRow(val event: Event, val subtitle: String) : ReminderRow()
-        data class VirathamRow(val entity: VirathamReminderEntity, val title: String, val subtitle: String) : ReminderRow()
+        data class VirathamRow(
+            val entity: VirathamReminderEntity,
+            val title: String,
+            val subtitle: String,
+        ) : ReminderRow()
     }
 
     private var _binding: FragmentYaazhRemindersBinding? = null
     private val binding get() = _binding!!
-    private var activeTab = 0 // 0=Upcoming, 1=Completed/Past, 2=Viratham toggles
+    private var activeTab = TAB_UPCOMING
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,15 +54,15 @@ class ReminderManagerFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.remindersRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.remindersTabUpcoming.setOnClickListener {
-            activeTab = 0
+            activeTab = TAB_UPCOMING
             loadData()
         }
         binding.remindersTabCompleted.setOnClickListener {
-            activeTab = 1
+            activeTab = TAB_COMPLETED
             loadData()
         }
         binding.remindersTabViratham.setOnClickListener {
-            activeTab = 2
+            activeTab = TAB_VIRATHAM
             loadData()
         }
         binding.remindersAddNewBtn.setOnClickListener {
@@ -80,48 +84,59 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersAddNewBtn.setTextColor(android.graphics.Color.WHITE)
         updateTabButtons(palette)
 
-        val tab = activeTab
-        if (tab == 2) {
-            ensureBackgroundThread {
-                TamilPackRepository(ctx).ensureSeeded()
-                val entities = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
-                val rows = entities.map { entity ->
-                    val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
-                    val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
-                    val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
-                    val eveSuffix = if (entity.eveReminder) " • Eve reminder" else ""
-                    ReminderRow.VirathamRow(entity, title, "Daily alert at $timeStr$eveSuffix")
-                }
-                activity?.runOnUiThread {
-                    if (_binding != null) {
-                        binding.remindersRecycler.adapter = ReminderAdapter(rows, palette, ::onVirathamToggle, ::openEvent)
-                    }
+        if (activeTab == TAB_VIRATHAM) {
+            loadVirathamReminders(palette)
+        } else {
+            loadEventReminders(activeTab, palette)
+        }
+    }
+
+    private fun loadVirathamReminders(palette: YaazhThemeHelper.HeritagePalette) {
+        val ctx = context ?: return
+        ensureBackgroundThread {
+            TamilPackRepository(ctx).ensureSeeded()
+            val entities = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
+            val rows = entities.map { entity ->
+                val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
+                val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
+                val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
+                val eveSuffix = if (entity.eveReminder) " • Eve reminder" else ""
+                ReminderRow.VirathamRow(entity, title, "Daily alert at $timeStr$eveSuffix")
+            }
+            activity?.runOnUiThread {
+                if (_binding != null) {
+                    binding.remindersRecycler.adapter =
+                        ReminderAdapter(rows, palette, ::onVirathamToggle, ::openEvent)
                 }
             }
-        } else {
-            val now = getNowSeconds()
-            val fromTS = if (tab == 0) now else DateTime().minusMonths(2).seconds()
-            val toTS = if (tab == 0) DateTime().plusMonths(3).seconds() else now
-            ctx.eventsHelper.getEvents(fromTS, toTS) { events ->
-                val filtered = events.filter { ev ->
-                    if (tab == 0) {
-                        !ev.isTaskCompleted() && ev.endTS >= now
-                    } else {
-                        ev.isTaskCompleted() || ev.endTS < now
-                    }
-                }.sortedBy { it.startTS }
+        }
+    }
 
-                val rows = filtered.map { ev ->
-                    val dateStr = Formatter.getDateFromCode(ctx, Formatter.getDayCodeFromTS(ev.startTS))
-                    val timeStr = if (ev.getIsAllDay()) "All-day" else Formatter.getTimeFromTS(ctx, ev.startTS)
-                    val remCount = ev.getReminders().size
-                    val remText = if (remCount > 0) " • 🔔 $remCount" else ""
-                    ReminderRow.EventRow(ev, "$dateStr • $timeStr$remText")
+    private fun loadEventReminders(tab: Int, palette: YaazhThemeHelper.HeritagePalette) {
+        val ctx = context ?: return
+        val now = getNowSeconds()
+        val fromTS = if (tab == TAB_UPCOMING) now else DateTime().minusMonths(PAST_MONTHS_WINDOW).seconds()
+        val toTS = if (tab == TAB_UPCOMING) DateTime().plusMonths(FUTURE_MONTHS_WINDOW).seconds() else now
+        ctx.eventsHelper.getEvents(fromTS, toTS) { events ->
+            val filtered = events.filter { ev ->
+                if (tab == TAB_UPCOMING) {
+                    !ev.isTaskCompleted() && ev.endTS >= now
+                } else {
+                    ev.isTaskCompleted() || ev.endTS < now
                 }
-                activity?.runOnUiThread {
-                    if (_binding != null) {
-                        binding.remindersRecycler.adapter = ReminderAdapter(rows, palette, ::onVirathamToggle, ::openEvent)
-                    }
+            }.sortedBy { it.startTS }
+
+            val rows = filtered.map { ev ->
+                val dateStr = Formatter.getDateFromCode(ctx, Formatter.getDayCodeFromTS(ev.startTS))
+                val timeStr = if (ev.getIsAllDay()) "All-day" else Formatter.getTimeFromTS(ctx, ev.startTS)
+                val remCount = ev.getReminders().size
+                val remText = if (remCount > 0) " • 🔔 $remCount" else ""
+                ReminderRow.EventRow(ev, "$dateStr • $timeStr$remText")
+            }
+            activity?.runOnUiThread {
+                if (_binding != null) {
+                    binding.remindersRecycler.adapter =
+                        ReminderAdapter(rows, palette, ::onVirathamToggle, ::openEvent)
                 }
             }
         }
@@ -209,5 +224,13 @@ class ReminderManagerFragment : Fragment() {
         }
 
         override fun getItemCount(): Int = items.size
+    }
+
+    companion object {
+        private const val TAB_UPCOMING = 0
+        private const val TAB_COMPLETED = 1
+        private const val TAB_VIRATHAM = 2
+        private const val PAST_MONTHS_WINDOW = 2
+        private const val FUTURE_MONTHS_WINDOW = 3
     }
 }

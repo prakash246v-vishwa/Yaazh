@@ -1600,18 +1600,18 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun setupYaazhBottomNav() {
-        binding.navCalendar.setOnClickListener { switchBottomTab(0) }
-        binding.navPanchangam.setOnClickListener { switchBottomTab(1) }
-        binding.navFestivals.setOnClickListener { switchBottomTab(2) }
-        binding.navReminders.setOnClickListener { switchBottomTab(3) }
-        binding.navMore.setOnClickListener { switchBottomTab(4) }
+        binding.navCalendar.setOnClickListener { switchBottomTab(TAB_CALENDAR) }
+        binding.navPanchangam.setOnClickListener { switchBottomTab(TAB_PANCHANGAM) }
+        binding.navFestivals.setOnClickListener { switchBottomTab(TAB_FESTIVALS) }
+        binding.navReminders.setOnClickListener { switchBottomTab(TAB_REMINDERS) }
+        binding.navMore.setOnClickListener { switchBottomTab(TAB_MORE) }
         updateBottomNavStyles()
     }
 
-    fun openFestivalsTab() = switchBottomTab(2)
+    fun openFestivalsTab() = switchBottomTab(TAB_FESTIVALS)
 
     fun openPanchangamForDay(date: org.joda.time.LocalDate) {
-        switchBottomTab(1)
+        switchBottomTab(TAB_PANCHANGAM)
         val frag = supportFragmentManager.findFragmentById(R.id.yaazh_tab_container) as? PanchangamFragment
         frag?.setDate(date)
     }
@@ -1619,7 +1619,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private fun switchBottomTab(tabIndex: Int) {
         activeBottomTab = tabIndex
         updateBottomNavStyles()
-        val isCalendar = tabIndex == 0
+        val isCalendar = tabIndex == TAB_CALENDAR
         binding.swipeRefreshLayout.beVisibleIf(isCalendar)
         binding.quickCalendarFilter.beVisibleIf(isCalendar)
         binding.yaazhTabContainer.beVisibleIf(!isCalendar)
@@ -1629,9 +1629,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         if (!isCalendar) {
             val fragment = when (tabIndex) {
-                1 -> PanchangamFragment()
-                2 -> FestivalsVirathamFragment()
-                3 -> ReminderManagerFragment()
+                TAB_PANCHANGAM -> PanchangamFragment()
+                TAB_FESTIVALS -> FestivalsVirathamFragment()
+                TAB_REMINDERS -> ReminderManagerFragment()
                 else -> YaazhMoreFragment()
             }
             supportFragmentManager.beginTransaction()
@@ -1652,7 +1652,20 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         )
         tabs.forEachIndexed { idx, tv ->
             tv.setTextColor(if (idx == activeBottomTab) gold else white)
-            tv.setTypeface(null, if (idx == activeBottomTab) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            val style = if (idx == activeBottomTab) {
+                android.graphics.Typeface.BOLD
+            } else {
+                android.graphics.Typeface.NORMAL
+            }
+            tv.setTypeface(null, style)
         }
+    }
+
+    companion object {
+        private const val TAB_CALENDAR = 0
+        private const val TAB_PANCHANGAM = 1
+        private const val TAB_FESTIVALS = 2
+        private const val TAB_REMINDERS = 3
+        private const val TAB_MORE = 4
     }
 }

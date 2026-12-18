@@ -12,6 +12,7 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
+import org.fossify.calendar.tamil.models.PanchangamInfo
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.LocalDate
@@ -32,13 +33,8 @@ class PanchangamFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val initialDayCode = arguments?.getString(ARG_DAY_CODE)
-        if (!initialDayCode.isNullOrEmpty() && initialDayCode.length == 8) {
-            currentDate = LocalDate(
-                initialDayCode.substring(0, 4).toInt(),
-                initialDayCode.substring(4, 6).toInt(),
-                initialDayCode.substring(6, 8).toInt()
-            )
+        TamilFormatter.parseDayCode(arguments?.getString(ARG_DAY_CODE))?.let {
+            currentDate = it
         }
 
         binding.panchangamPrevDay.setOnClickListener {
@@ -55,9 +51,7 @@ class PanchangamFragment : Fragment() {
         }
         binding.panchangamCityChip.setOnClickListener {
             activity?.let { act ->
-                CityPickerDialog.show(act) {
-                    loadPanchangam()
-                }
+                CityPickerDialog.show(act) { loadPanchangam() }
             }
         }
         binding.panchangamOpenConverterBtn.setOnClickListener {
@@ -109,76 +103,100 @@ class PanchangamFragment : Fragment() {
             info.gregorianYear,
             YaazhThemeHelper.formatBilingual(ctx, td.weekday)
         )
-        binding.panchangamTamilSubtitle.text = "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
+        binding.panchangamTamilSubtitle.text =
+            "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
         binding.panchangamCityChip.text = "📍 $cityName"
 
+        renderLimbsSection(p, palette, tzId, use24h)
+        renderTimingsSection(p, palette, use24h)
+        renderSpecialSection(info, palette)
+    }
+
+    private fun renderLimbsSection(
+        p: PanchangamInfo,
+        palette: YaazhThemeHelper.HeritagePalette,
+        tzId: String,
+        use24h: Boolean,
+    ) {
+        val ctx = requireContext()
         val tithiEnd = TamilFormatter.formatEpochTime(p.tithi.endEpochSeconds, tzId, use24h)
         val nakEnd = TamilFormatter.formatEpochTime(p.nakshatra.endEpochSeconds, tzId, use24h)
         val yogaEnd = TamilFormatter.formatEpochTime(p.yogam.endEpochSeconds, tzId, use24h)
         val karEnd = TamilFormatter.formatEpochTime(p.karanam.endEpochSeconds, tzId, use24h)
 
         binding.panchangamLimbsHeader.setTextColor(palette.primaryColor)
-        binding.panchangamTithiRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_tithi)}: ${YaazhThemeHelper.formatBilingual(ctx, p.paksha)} — " +
-                "${YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)} (until $tithiEnd)"
-        }
-        binding.panchangamNakshatraRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_nakshatra)}: ${YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)} " +
-                "(Padam ${p.nakshatraPadam}, until $nakEnd)"
-        }
-        binding.panchangamYogamRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_yogam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} (until $yogaEnd)"
-        }
-        binding.panchangamKaranamRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_karanam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)} (until $karEnd)"
-        }
-        binding.panchangamRasiRow.apply {
-            setTextColor(palette.mutedTextColor)
-            text = "சூரிய ராசி / Sun: ${YaazhThemeHelper.formatBilingual(ctx, p.sunRasi)}  |  " +
-                "சந்திர ராசி / Moon: ${YaazhThemeHelper.formatBilingual(ctx, p.moonRasi)}"
-        }
+        binding.panchangamTithiRow.setTextColor(palette.textColor)
+        binding.panchangamTithiRow.text =
+            "${getString(R.string.yaazh_tithi)}: ${YaazhThemeHelper.formatBilingual(ctx, p.paksha)} — " +
+            "${YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)} (until $tithiEnd)"
 
+        binding.panchangamNakshatraRow.setTextColor(palette.textColor)
+        binding.panchangamNakshatraRow.text =
+            "${getString(R.string.yaazh_nakshatra)}: ${YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)} " +
+            "(Padam ${p.nakshatraPadam}, until $nakEnd)"
+
+        binding.panchangamYogamRow.setTextColor(palette.textColor)
+        binding.panchangamYogamRow.text =
+            "${getString(R.string.yaazh_yogam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} (until $yogaEnd)"
+
+        binding.panchangamKaranamRow.setTextColor(palette.textColor)
+        binding.panchangamKaranamRow.text =
+            "${getString(R.string.yaazh_karanam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)} " +
+            "(until $karEnd)"
+
+        binding.panchangamRasiRow.setTextColor(palette.mutedTextColor)
+        binding.panchangamRasiRow.text =
+            "சூரிய ராசி / Sun: ${YaazhThemeHelper.formatBilingual(ctx, p.sunRasi)}  |  " +
+            "சந்திர ராசி / Moon: ${YaazhThemeHelper.formatBilingual(ctx, p.moonRasi)}"
+    }
+
+    private fun renderTimingsSection(
+        p: PanchangamInfo,
+        palette: YaazhThemeHelper.HeritagePalette,
+        use24h: Boolean,
+    ) {
+        val ctx = requireContext()
         val sunriseStr = TamilFormatter.formatMinutesOfDay(p.sunriseMinutes, use24h)
         val sunsetStr = TamilFormatter.formatMinutesOfDay(p.sunsetMinutes, use24h)
-        binding.panchangamSunRow.apply {
-            setTextColor(palette.primaryColor)
-            text = "☀ ${getString(R.string.yaazh_sunrise)}: $sunriseStr    🌇 ${getString(R.string.yaazh_sunset)}: $sunsetStr"
-        }
-        binding.panchangamNallaNeramRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_nalla_neram)}: ${TamilFormatter.formatWindow(p.nallaNeramMorning, use24h)}, " +
-                TamilFormatter.formatWindow(p.nallaNeramEvening, use24h)
-        }
-        binding.panchangamGowriRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_gowri_nalla_neram)}: ${TamilFormatter.formatWindow(p.gowriMorning, use24h)}, " +
-                TamilFormatter.formatWindow(p.gowriEvening, use24h)
-        }
-        binding.panchangamRahuRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_rahu_kalam)}: ${TamilFormatter.formatWindow(p.rahuKalam, use24h)}"
-        }
-        binding.panchangamYamaRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_yamagandam)}: ${TamilFormatter.formatWindow(p.yamagandam, use24h)}"
-        }
-        binding.panchangamKuligaiRow.apply {
-            setTextColor(palette.textColor)
-            text = "${getString(R.string.yaazh_kuligai)}: ${TamilFormatter.formatWindow(p.kuligai, use24h)}"
-        }
-        binding.panchangamShoolamRow.apply {
-            setTextColor(palette.mutedTextColor)
-            text = "${getString(R.string.yaazh_shoolam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.shoolam)}"
-        }
-        binding.panchangamChandrashtamamRow.apply {
-            setTextColor(palette.mutedTextColor)
-            text = "${getString(R.string.yaazh_chandrashtamam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.chandrashtamamRasi)}"
-        }
+        binding.panchangamSunRow.setTextColor(palette.primaryColor)
+        binding.panchangamSunRow.text =
+            "☀ ${getString(R.string.yaazh_sunrise)}: $sunriseStr    🌇 ${getString(R.string.yaazh_sunset)}: $sunsetStr"
 
+        binding.panchangamNallaNeramRow.setTextColor(palette.textColor)
+        binding.panchangamNallaNeramRow.text =
+            "${getString(R.string.yaazh_nalla_neram)}: ${TamilFormatter.formatWindow(p.nallaNeramMorning, use24h)}, " +
+            TamilFormatter.formatWindow(p.nallaNeramEvening, use24h)
+
+        binding.panchangamGowriRow.setTextColor(palette.textColor)
+        binding.panchangamGowriRow.text =
+            "${getString(R.string.yaazh_gowri_nalla_neram)}: " +
+            "${TamilFormatter.formatWindow(p.gowriMorning, use24h)}, " +
+            TamilFormatter.formatWindow(p.gowriEvening, use24h)
+
+        binding.panchangamRahuRow.setTextColor(palette.textColor)
+        binding.panchangamRahuRow.text =
+            "${getString(R.string.yaazh_rahu_kalam)}: ${TamilFormatter.formatWindow(p.rahuKalam, use24h)}"
+
+        binding.panchangamYamaRow.setTextColor(palette.textColor)
+        binding.panchangamYamaRow.text =
+            "${getString(R.string.yaazh_yamagandam)}: ${TamilFormatter.formatWindow(p.yamagandam, use24h)}"
+
+        binding.panchangamKuligaiRow.setTextColor(palette.textColor)
+        binding.panchangamKuligaiRow.text =
+            "${getString(R.string.yaazh_kuligai)}: ${TamilFormatter.formatWindow(p.kuligai, use24h)}"
+
+        binding.panchangamShoolamRow.setTextColor(palette.mutedTextColor)
+        binding.panchangamShoolamRow.text =
+            "${getString(R.string.yaazh_shoolam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.shoolam)}"
+
+        binding.panchangamChandrashtamamRow.setTextColor(palette.mutedTextColor)
+        binding.panchangamChandrashtamamRow.text =
+            "${getString(R.string.yaazh_chandrashtamam)}: " +
+            YaazhThemeHelper.formatBilingual(ctx, p.chandrashtamamRasi)
+    }
+
+    private fun renderSpecialSection(info: TamilDayInfo, palette: YaazhThemeHelper.HeritagePalette) {
+        val ctx = requireContext()
         binding.panchangamSpecialHeader.setTextColor(palette.primaryColor)
         val lines = ArrayList<String>()
         if (info.isSubhaMuhurtham) {
@@ -188,9 +206,11 @@ class PanchangamFragment : Fragment() {
             val symbol = obs.virathamType?.badgeSymbol ?: "•"
             lines.add("$symbol ${YaazhThemeHelper.formatBilingual(ctx, obs.title)} — ${obs.description.ta}")
         }
-        binding.panchangamSpecialBody.apply {
-            setTextColor(palette.textColor)
-            text = if (lines.isEmpty()) "வழக்கமான சுப நாள் / Regular day" else lines.joinToString("\n")
+        binding.panchangamSpecialBody.setTextColor(palette.textColor)
+        binding.panchangamSpecialBody.text = if (lines.isEmpty()) {
+            "வழக்கமான சுப நாள் / Regular day"
+        } else {
+            lines.joinToString("\n")
         }
     }
 

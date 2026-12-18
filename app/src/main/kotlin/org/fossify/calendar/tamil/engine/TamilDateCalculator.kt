@@ -20,11 +20,14 @@ object TamilDateCalculator {
     private const val CHITHIRAI_MONTH_INDEX = 0
     private const val MAASI_OR_LATER_GREGORIAN_THRESHOLD = 4
     private const val CHITHIRAI_APPROX_GREGORIAN_DAY = 14
+    private const val NOON_HOUR = 12
+    private const val MILLIS_PER_MIN = 60_000
+    private const val MILLIS_PER_SEC = 1000L
 
     fun computeTamilDate(date: LocalDate, city: CityLocation): TamilDate {
         val tz = DateTimeZone.forID(city.timeZoneId)
-        val middayMillis = date.toDateTimeAtStartOfDay(tz).plusHours(12).millis
-        val tzOffsetMinutes = tz.getOffset(middayMillis) / 60_000
+        val middayMillis = date.toDateTimeAtStartOfDay(tz).plusHours(NOON_HOUR).millis
+        val tzOffsetMinutes = tz.getOffset(middayMillis) / MILLIS_PER_MIN
 
         val riseSet = RiseSetCalculator.calculate(
             year = date.year,
@@ -50,8 +53,8 @@ object TamilDateCalculator {
         val ingressEpochSec = JulianDay.toEpochSeconds(JulianDay.jdeToUt(ingressJde))
 
         // Find civil date containing ingressEpochSec in city's timezone
-        val ingressLocalDate = org.joda.time.DateTime(ingressEpochSec * 1000L, tz).toLocalDate()
-        val ingressDayOffsetMin = tz.getOffset(ingressEpochSec * 1000L) / 60_000
+        val ingressLocalDate = org.joda.time.DateTime(ingressEpochSec * MILLIS_PER_SEC, tz).toLocalDate()
+        val ingressDayOffsetMin = tz.getOffset(ingressEpochSec * MILLIS_PER_SEC) / MILLIS_PER_MIN
         val ingressDayRiseSet = RiseSetCalculator.calculate(
             year = ingressLocalDate.year,
             month = ingressLocalDate.monthOfYear,

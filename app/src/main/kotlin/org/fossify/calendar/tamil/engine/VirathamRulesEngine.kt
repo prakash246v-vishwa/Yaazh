@@ -7,6 +7,7 @@ import org.fossify.calendar.tamil.models.BilingualText
 import org.fossify.calendar.tamil.models.DayObservance
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.PanchangamInfo
+import org.fossify.calendar.tamil.models.TamilConstants
 import org.fossify.calendar.tamil.models.TamilDate
 import org.fossify.calendar.tamil.models.VirathamType
 import kotlin.math.floor
@@ -42,8 +43,8 @@ object VirathamRulesEngine {
     private const val DAY_2 = 2
     private const val DAY_18 = 18
 
-    private const val PRADOSHAM_HALF_WINDOW_SEC = 4500L // +/- 75 min around sunset
-    private const val MOONRISE_APPROX_OFFSET_SEC = 7200L // ~2 hours after sunset for Chaturthi check
+    private const val PRADOSHAM_HALF_WINDOW_SEC = 4500L
+    private const val MOONRISE_APPROX_OFFSET_SEC = 7200L
 
     fun detectObservances(tamilDate: TamilDate, panchangam: PanchangamInfo): List<DayObservance> {
         val list = ArrayList<DayObservance>()
@@ -53,27 +54,91 @@ object VirathamRulesEngine {
         val tithiAfterSunset = tithiAtEpoch(panchangam.sunsetEpochSeconds + MOONRISE_APPROX_OFFSET_SEC)
         val tithiPreSunset = tithiAtEpoch(panchangam.sunsetEpochSeconds - PRADOSHAM_HALF_WINDOW_SEC)
 
-        // Amavasai & Pournami
+        addMoonPhaseObservances(tithiAtSunrise, tithiAtSunset, list)
+        addLunarDayObservances(tithiAtSunrise, nakAtSunrise, list)
+        addEveningObservances(tamilDate, tithiAtSunset, tithiPreSunset, tithiAfterSunset, list)
+        addSolarObservances(tamilDate, list)
+
+        return list.distinctBy { it.id }
+    }
+
+    private fun addMoonPhaseObservances(
+        tithiAtSunrise: Int,
+        tithiAtSunset: Int,
+        list: MutableList<DayObservance>,
+    ) {
         if (tithiAtSunrise == AMAVASAI || tithiAtSunset == AMAVASAI) {
-            list.add(virathamObservance(VirathamType.AMAVASAI, "அமாவாசை விரதம் / முன்னோர் தர்ப்பணம்", "New Moon observance"))
+            list.add(
+                virathamObservance(
+                    VirathamType.AMAVASAI,
+                    "அமாவாசை விரதம் / முன்னோர் தர்ப்பணம்",
+                    "New Moon observance"
+                )
+            )
         }
         if (tithiAtSunrise == POURNAMI || tithiAtSunset == POURNAMI) {
-            list.add(virathamObservance(VirathamType.POURNAMI, "பௌர்ணமி விரதம் / கிரிவலம்", "Full Moon observance"))
+            list.add(
+                virathamObservance(
+                    VirathamType.POURNAMI,
+                    "பௌர்ணமி விரதம் / கிரிவலம்",
+                    "Full Moon observance"
+                )
+            )
         }
+    }
 
-        // Ekadashi
+    private fun addLunarDayObservances(
+        tithiAtSunrise: Int,
+        nakAtSunrise: Int,
+        list: MutableList<DayObservance>,
+    ) {
         if (tithiAtSunrise == SHUKLA_EKADASHI || tithiAtSunrise == KRISHNA_EKADASHI) {
             list.add(virathamObservance(VirathamType.EKADASHI, "ஏகாதசி விரதம்", "Fasting on 11th lunar day"))
         }
+        if (tithiAtSunrise == SHUKLA_SASHTI) {
+            list.add(virathamObservance(VirathamType.SASHTI, "சஷ்டி விரதம் (முருகன்)", "Murugan Sashti fasting"))
+        }
+        if (nakAtSunrise == NAK_KRITHIGAI) {
+            list.add(virathamObservance(VirathamType.KRITHIGAI, "கிருத்திகை நட்சத்திர விரதம்", "Krithigai star day"))
+        }
+        if (nakAtSunrise == NAK_THIRUVONAM) {
+            list.add(
+                virathamObservance(
+                    VirathamType.THIRUVONAM,
+                    "திருவோண விரதம் (பெருமாள்)",
+                    "Thiruvonam star day"
+                )
+            )
+        }
+        if (tithiAtSunrise == SHUKLA_ASHTAMI || tithiAtSunrise == KRISHNA_ASHTAMI) {
+            list.add(virathamObservance(VirathamType.ASHTAMI, "அஷ்டமி", "8th lunar day"))
+        }
+        if (tithiAtSunrise == SHUKLA_NAVAMI || tithiAtSunrise == KRISHNA_NAVAMI) {
+            list.add(virathamObservance(VirathamType.NAVAMI, "நவமி", "9th lunar day"))
+        }
+        if (tithiAtSunrise == SHUKLA_CHATURTHI) {
+            list.add(virathamObservance(VirathamType.CHATURTHI, "சதுர்த்தி விரதம்", "Shukla Chaturthi"))
+        }
+    }
 
-        // Pradosham (Trayodashi during twilight window around sunset)
-        if (tithiAtSunset == SHUKLA_TRAYODASHI || tithiAtSunset == KRISHNA_TRAYODASHI ||
-            tithiPreSunset == SHUKLA_TRAYODASHI || tithiPreSunset == KRISHNA_TRAYODASHI
-        ) {
-            list.add(virathamObservance(VirathamType.PRADOSHAM, "மாலை பிரதோஷம் (சிவன் வழிபாடு)", "Twilight Shiva worship"))
+    private fun addEveningObservances(
+        tamilDate: TamilDate,
+        tithiAtSunset: Int,
+        tithiPreSunset: Int,
+        tithiAfterSunset: Int,
+        list: MutableList<DayObservance>,
+    ) {
+        val trayodashiSet = setOf(SHUKLA_TRAYODASHI, KRISHNA_TRAYODASHI)
+        if (tithiAtSunset in trayodashiSet || tithiPreSunset in trayodashiSet) {
+            list.add(
+                virathamObservance(
+                    VirathamType.PRADOSHAM,
+                    "மாலை பிரதோஷம் (சிவன் வழிபாடு)",
+                    "Twilight Shiva worship"
+                )
+            )
         }
 
-        // Sankatahara Chaturthi (Krishna Chaturthi at moonrise/evening)
         if (tithiAfterSunset == KRISHNA_CHATURTHI || tithiAtSunset == KRISHNA_CHATURTHI) {
             list.add(
                 virathamObservance(
@@ -82,24 +147,8 @@ object VirathamRulesEngine {
                     "Evening Ganesha worship"
                 )
             )
-        } else if (tithiAtSunrise == SHUKLA_CHATURTHI) {
-            list.add(virathamObservance(VirathamType.CHATURTHI, "சதுர்த்தி விரதம்", "Shukla Chaturthi"))
         }
 
-        // Sashti
-        if (tithiAtSunrise == SHUKLA_SASHTI) {
-            list.add(virathamObservance(VirathamType.SASHTI, "சஷ்டி விரதம் (முருகன்)", "Murugan Sashti fasting"))
-        }
-
-        // Krithigai & Thiruvonam Nakshatras
-        if (nakAtSunrise == NAK_KRITHIGAI) {
-            list.add(virathamObservance(VirathamType.KRITHIGAI, "கிருத்திகை நட்சத்திர விரதம்", "Krithigai star day"))
-        }
-        if (nakAtSunrise == NAK_THIRUVONAM) {
-            list.add(virathamObservance(VirathamType.THIRUVONAM, "திருவோண விரதம் (பெருமாள்)", "Thiruvonam star day"))
-        }
-
-        // Masa Shivaratri (Krishna Chaturdashi at night)
         if (tithiAfterSunset == KRISHNA_CHATURDASHI) {
             val isMaha = tamilDate.monthIndex == MONTH_MAASI
             list.add(
@@ -116,19 +165,6 @@ object VirathamRulesEngine {
                 )
             )
         }
-
-        // Ashtami & Navami markers
-        if (tithiAtSunrise == SHUKLA_ASHTAMI || tithiAtSunrise == KRISHNA_ASHTAMI) {
-            list.add(virathamObservance(VirathamType.ASHTAMI, "அஷ்டமி", "8th lunar day"))
-        }
-        if (tithiAtSunrise == SHUKLA_NAVAMI || tithiAtSunrise == KRISHNA_NAVAMI) {
-            list.add(virathamObservance(VirathamType.NAVAMI, "நவமி", "9th lunar day"))
-        }
-
-        // Solar Tamil fixed-month observances
-        addSolarObservances(tamilDate, list)
-
-        return list.distinctBy { it.id }
     }
 
     private fun addSolarObservances(tamilDate: TamilDate, list: MutableList<DayObservance>) {
@@ -185,7 +221,7 @@ object VirathamRulesEngine {
         val phase = JulianDay.normalizeDegrees(
             LunarCalculator.moonSiderealLongitudeDegrees(jde) - SolarCalculator.sunSiderealLongitudeDegrees(jde)
         )
-        return floor(phase / TITHI_DEG).toInt().mod(30)
+        return floor(phase / TITHI_DEG).toInt().mod(TamilConstants.TITHIS_IN_MONTH)
     }
 
     private fun virathamObservance(type: VirathamType, descTa: String, descEn: String) = DayObservance(

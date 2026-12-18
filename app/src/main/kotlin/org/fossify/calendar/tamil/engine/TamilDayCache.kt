@@ -13,7 +13,9 @@ object TamilDayCache {
     fun getOrCompute(
         date: LocalDate,
         city: CityLocation,
-        extraObservancesProvider: (String) -> Pair<List<DayObservance>, String?> = { emptyList<DayObservance>() to null },
+        extraObservancesProvider: (String) -> Pair<List<DayObservance>, String?> = {
+            emptyList<DayObservance>() to null
+        },
     ): TamilDayInfo {
         val dayCode = "%04d%02d%02d".format(date.year, date.monthOfYear, date.dayOfMonth)
         val key = "${dayCode}_${city.id}"

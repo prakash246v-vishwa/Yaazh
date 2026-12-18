@@ -23,6 +23,7 @@ import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
@@ -32,7 +33,6 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
-import org.joda.time.LocalDate
 
 class MonthFragment : Fragment(), MonthlyCalendar {
     private var mTextColor = 0
@@ -163,7 +163,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         val ctx = context ?: return
         val targetDate = Formatter.getDateTimeFromCode(mDayCode)
         val palette = YaazhThemeHelper.getPalette(ctx)
-        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette, cornerDp = 12f)
+        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
         binding.monthImportantHeader.setTextColor(palette.primaryColor)
         binding.monthImportantViewAll.setTextColor(palette.accentColor)
         binding.monthImportantSummary.setTextColor(palette.textColor)
@@ -176,12 +176,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val repo = TamilPackRepository(ctx)
             val infoMap = HashMap<String, TamilDayInfo>(days.size)
             for (day in days) {
-                if (day.code.length == 8) {
-                    val ld = LocalDate(
-                        day.code.substring(0, 4).toInt(),
-                        day.code.substring(4, 6).toInt(),
-                        day.code.substring(6, 8).toInt()
-                    )
+                val ld = TamilFormatter.parseDayCode(day.code)
+                if (ld != null) {
                     infoMap[day.code] = repo.getDayInfo(ld, city)
                 }
             }
@@ -205,10 +201,14 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
             val highlights = thisMonthInfos.flatMap { info ->
                 info.observances
-                    .filter { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday || it.virathamType != null }
+                    .filter {
+                        it.category == ObservanceCategory.FESTIVAL ||
+                            it.isGovtHoliday ||
+                            it.virathamType != null
+                    }
                     .take(1)
                     .map { obs -> "${info.gregorianDay}: ${obs.title.ta}" }
-            }.distinct().take(4)
+            }.distinct().take(MAX_MONTH_HIGHLIGHTS)
 
             activity?.runOnUiThread {
                 if (isAdded) {
@@ -241,5 +241,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             topValue.setTextColor(requireContext().getProperTextColor())
             binding.monthViewWrapper.togglePrintMode()
         }
+    }
+
+    companion object {
+        private const val MAX_MONTH_HIGHLIGHTS = 4
     }
 }

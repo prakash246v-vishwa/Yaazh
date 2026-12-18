@@ -25,7 +25,6 @@ import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.*
-import org.joda.time.LocalDate
 
 class DayFragment : Fragment() {
     var mListener: NavigationListener? = null
@@ -47,14 +46,9 @@ class DayFragment : Fragment() {
 
     private fun loadTamilDaySummary() {
         val ctx = context ?: return
-        if (mDayCode.length != 8) return
-        val date = LocalDate(
-            mDayCode.substring(0, 4).toInt(),
-            mDayCode.substring(4, 6).toInt(),
-            mDayCode.substring(6, 8).toInt()
-        )
+        val date = TamilFormatter.parseDayCode(mDayCode) ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette, cornerDp = 12f)
+        YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette)
         binding.dayTamilDateHeader.setTextColor(palette.primaryColor)
         binding.dayPanchangamMoreLink.setTextColor(palette.accentColor)
         binding.dayPanchangamGridSummary.setTextColor(palette.textColor)

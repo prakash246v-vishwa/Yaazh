@@ -74,7 +74,7 @@ class DateConverterActivity : SimpleActivity() {
 
     private fun convertTamilToGreg() {
         val monthIdx = binding.converterTamilMonthSpinner.selectedItemPosition
-        val day = binding.converterTamilDayInput.text.toString().toIntOrNull()?.coerceIn(1, 32) ?: 1
+        val day = binding.converterTamilDayInput.text.toString().toIntOrNull()?.coerceIn(1, MAX_TAMIL_DAY) ?: 1
         val anchorYear = binding.converterTamilYearInput.text.toString().toIntOrNull() ?: LocalDate.now().year
         val city = CityRepository.getSelectedCity(this)
         val greg = TamilFormatter.tamilToGregorian(monthIdx, day, anchorYear, city)
@@ -91,5 +91,9 @@ class DateConverterActivity : SimpleActivity() {
         } else {
             "Date not found for that month/day"
         }
+    }
+
+    companion object {
+        private const val MAX_TAMIL_DAY = 32
     }
 }
