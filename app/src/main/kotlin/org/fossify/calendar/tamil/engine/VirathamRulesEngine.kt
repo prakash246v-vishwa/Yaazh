@@ -17,6 +17,7 @@ import kotlin.math.floor
  */
 object VirathamRulesEngine {
     private const val TITHI_DEG = 12.0
+    private const val NAKSHATRA_DEG = 360.0 / 27.0
     private const val SHUKLA_CHATURTHI = 3
     private const val SHUKLA_SASHTI = 5
     private const val SHUKLA_ASHTAMI = 7
@@ -45,29 +46,43 @@ object VirathamRulesEngine {
 
     private const val PRADOSHAM_HALF_WINDOW_SEC = 4500L
     private const val MOONRISE_APPROX_OFFSET_SEC = 7200L
+    private const val SECONDS_PER_DAY = 86_400L
 
     fun detectObservances(tamilDate: TamilDate, panchangam: PanchangamInfo): List<DayObservance> {
         val list = ArrayList<DayObservance>()
         val tithiAtSunrise = panchangam.tithi.index
+        val tithiAtPrevSunrise = tithiAtEpoch(panchangam.sunriseEpochSeconds - SECONDS_PER_DAY)
+        val tithiAtNextSunrise = tithiAtEpoch(panchangam.sunriseEpochSeconds + SECONDS_PER_DAY)
         val nakAtSunrise = panchangam.nakshatra.index
-        val tithiAtSunset = tithiAtEpoch(panchangam.sunsetEpochSeconds)
-        val tithiAfterSunset = tithiAtEpoch(panchangam.sunsetEpochSeconds + MOONRISE_APPROX_OFFSET_SEC)
-        val tithiPreSunset = tithiAtEpoch(panchangam.sunsetEpochSeconds - PRADOSHAM_HALF_WINDOW_SEC)
+        val nakAtPrevSunrise = nakshatraAtEpoch(panchangam.sunriseEpochSeconds - SECONDS_PER_DAY)
 
-        addMoonPhaseObservances(tithiAtSunrise, tithiAtSunset, list)
-        addLunarDayObservances(tithiAtSunrise, nakAtSunrise, list)
-        addEveningObservances(tamilDate, tithiAtSunset, tithiPreSunset, tithiAfterSunset, list)
+        addMoonPhaseObservances(panchangam, list)
+        addLunarDayObservances(
+            tithiAtPrevSunrise = tithiAtPrevSunrise,
+            tithiAtSunrise = tithiAtSunrise,
+            tithiAtNextSunrise = tithiAtNextSunrise,
+            nakAtPrevSunrise = nakAtPrevSunrise,
+            nakAtSunrise = nakAtSunrise,
+            list = list
+        )
+        addEveningObservances(tamilDate, panchangam, list)
         addSolarObservances(tamilDate, list)
 
         return list.distinctBy { it.id }
     }
 
     private fun addMoonPhaseObservances(
-        tithiAtSunrise: Int,
-        tithiAtSunset: Int,
+        panchangam: PanchangamInfo,
         list: MutableList<DayObservance>,
     ) {
-        if (tithiAtSunrise == AMAVASAI || tithiAtSunset == AMAVASAI) {
+        val middayEpoch = (panchangam.sunriseEpochSeconds + panchangam.sunsetEpochSeconds) / 2L
+        val isAmavasai = matchesSingleDayTithi(
+            prevTithi = tithiAtEpoch(middayEpoch - SECONDS_PER_DAY),
+            currTithi = tithiAtEpoch(middayEpoch),
+            nextTithi = tithiAtEpoch(middayEpoch + SECONDS_PER_DAY),
+            targetTithi = AMAVASAI
+        )
+        if (isAmavasai) {
             list.add(
                 virathamObservance(
                     VirathamType.AMAVASAI,
@@ -76,7 +91,14 @@ object VirathamRulesEngine {
                 )
             )
         }
-        if (tithiAtSunrise == POURNAMI || tithiAtSunset == POURNAMI) {
+
+        val isPournami = matchesSingleDayTithi(
+            prevTithi = tithiAtEpoch(panchangam.sunsetEpochSeconds - SECONDS_PER_DAY),
+            currTithi = tithiAtEpoch(panchangam.sunsetEpochSeconds),
+            nextTithi = tithiAtEpoch(panchangam.sunsetEpochSeconds + SECONDS_PER_DAY),
+            targetTithi = POURNAMI
+        )
+        if (isPournami) {
             list.add(
                 virathamObservance(
                     VirathamType.POURNAMI,
@@ -88,20 +110,34 @@ object VirathamRulesEngine {
     }
 
     private fun addLunarDayObservances(
+        tithiAtPrevSunrise: Int,
         tithiAtSunrise: Int,
+        tithiAtNextSunrise: Int,
+        nakAtPrevSunrise: Int,
         nakAtSunrise: Int,
         list: MutableList<DayObservance>,
     ) {
-        if (tithiAtSunrise == SHUKLA_EKADASHI || tithiAtSunrise == KRISHNA_EKADASHI) {
+        val isEkadashi = matchesSingleDayTithi(
+            tithiAtPrevSunrise,
+            tithiAtSunrise,
+            tithiAtNextSunrise,
+            SHUKLA_EKADASHI
+        ) || matchesSingleDayTithi(
+            tithiAtPrevSunrise,
+            tithiAtSunrise,
+            tithiAtNextSunrise,
+            KRISHNA_EKADASHI
+        )
+        if (isEkadashi) {
             list.add(virathamObservance(VirathamType.EKADASHI, "ஏகாதசி விரதம்", "Fasting on 11th lunar day"))
         }
-        if (tithiAtSunrise == SHUKLA_SASHTI) {
+        if (matchesSingleDayTithi(tithiAtPrevSunrise, tithiAtSunrise, tithiAtNextSunrise, SHUKLA_SASHTI)) {
             list.add(virathamObservance(VirathamType.SASHTI, "சஷ்டி விரதம் (முருகன்)", "Murugan Sashti fasting"))
         }
-        if (nakAtSunrise == NAK_KRITHIGAI) {
+        if (nakAtSunrise == NAK_KRITHIGAI && nakAtPrevSunrise != NAK_KRITHIGAI) {
             list.add(virathamObservance(VirathamType.KRITHIGAI, "கிருத்திகை நட்சத்திர விரதம்", "Krithigai star day"))
         }
-        if (nakAtSunrise == NAK_THIRUVONAM) {
+        if (nakAtSunrise == NAK_THIRUVONAM && nakAtPrevSunrise != NAK_THIRUVONAM) {
             list.add(
                 virathamObservance(
                     VirathamType.THIRUVONAM,
@@ -110,26 +146,58 @@ object VirathamRulesEngine {
                 )
             )
         }
-        if (tithiAtSunrise == SHUKLA_ASHTAMI || tithiAtSunrise == KRISHNA_ASHTAMI) {
+        val isAshtami = matchesSingleDayTithi(
+            tithiAtPrevSunrise,
+            tithiAtSunrise,
+            tithiAtNextSunrise,
+            SHUKLA_ASHTAMI
+        ) || matchesSingleDayTithi(
+            tithiAtPrevSunrise,
+            tithiAtSunrise,
+            tithiAtNextSunrise,
+            KRISHNA_ASHTAMI
+        )
+        if (isAshtami) {
             list.add(virathamObservance(VirathamType.ASHTAMI, "அஷ்டமி", "8th lunar day"))
         }
-        if (tithiAtSunrise == SHUKLA_NAVAMI || tithiAtSunrise == KRISHNA_NAVAMI) {
+        val isNavami = matchesSingleDayTithi(
+            tithiAtPrevSunrise,
+            tithiAtSunrise,
+            tithiAtNextSunrise,
+            SHUKLA_NAVAMI
+        ) || matchesSingleDayTithi(
+            tithiAtPrevSunrise,
+            tithiAtSunrise,
+            tithiAtNextSunrise,
+            KRISHNA_NAVAMI
+        )
+        if (isNavami) {
             list.add(virathamObservance(VirathamType.NAVAMI, "நவமி", "9th lunar day"))
         }
-        if (tithiAtSunrise == SHUKLA_CHATURTHI) {
+        if (matchesSingleDayTithi(tithiAtPrevSunrise, tithiAtSunrise, tithiAtNextSunrise, SHUKLA_CHATURTHI)) {
             list.add(virathamObservance(VirathamType.CHATURTHI, "சதுர்த்தி விரதம்", "Shukla Chaturthi"))
         }
     }
 
     private fun addEveningObservances(
         tamilDate: TamilDate,
-        tithiAtSunset: Int,
-        tithiPreSunset: Int,
-        tithiAfterSunset: Int,
+        panchangam: PanchangamInfo,
         list: MutableList<DayObservance>,
     ) {
+        val sunset = panchangam.sunsetEpochSeconds
+        val tithiAtSunset = tithiAtEpoch(sunset)
+        val tithiPreSunset = tithiAtEpoch(sunset - PRADOSHAM_HALF_WINDOW_SEC)
+        val tithiAfterSunset = tithiAtEpoch(sunset + MOONRISE_APPROX_OFFSET_SEC)
+
+        val prevSunset = sunset - SECONDS_PER_DAY
+        val prevTithiAtSunset = tithiAtEpoch(prevSunset)
+        val prevTithiPreSunset = tithiAtEpoch(prevSunset - PRADOSHAM_HALF_WINDOW_SEC)
+        val prevTithiAfterSunset = tithiAtEpoch(prevSunset + MOONRISE_APPROX_OFFSET_SEC)
+
         val trayodashiSet = setOf(SHUKLA_TRAYODASHI, KRISHNA_TRAYODASHI)
-        if (tithiAtSunset in trayodashiSet || tithiPreSunset in trayodashiSet) {
+        val pradoshamNow = tithiAtSunset in trayodashiSet || tithiPreSunset in trayodashiSet
+        val pradoshamPrev = prevTithiAtSunset in trayodashiSet || prevTithiPreSunset in trayodashiSet
+        if (pradoshamNow && !pradoshamPrev) {
             list.add(
                 virathamObservance(
                     VirathamType.PRADOSHAM,
@@ -139,7 +207,9 @@ object VirathamRulesEngine {
             )
         }
 
-        if (tithiAfterSunset == KRISHNA_CHATURTHI || tithiAtSunset == KRISHNA_CHATURTHI) {
+        val sankataharaNow = tithiAfterSunset == KRISHNA_CHATURTHI || tithiAtSunset == KRISHNA_CHATURTHI
+        val sankataharaPrev = prevTithiAfterSunset == KRISHNA_CHATURTHI || prevTithiAtSunset == KRISHNA_CHATURTHI
+        if (sankataharaNow && !sankataharaPrev) {
             list.add(
                 virathamObservance(
                     VirathamType.SANKATAHARA_CHATURTHI,
@@ -149,7 +219,7 @@ object VirathamRulesEngine {
             )
         }
 
-        if (tithiAfterSunset == KRISHNA_CHATURDASHI) {
+        if (tithiAfterSunset == KRISHNA_CHATURDASHI && prevTithiAfterSunset != KRISHNA_CHATURDASHI) {
             val isMaha = tamilDate.monthIndex == MONTH_MAASI
             list.add(
                 DayObservance(
@@ -216,12 +286,30 @@ object VirathamRulesEngine {
         }
     }
 
+    private fun matchesSingleDayTithi(
+        prevTithi: Int,
+        currTithi: Int,
+        nextTithi: Int,
+        targetTithi: Int,
+    ): Boolean {
+        val prevTarget = (targetTithi - 1).mod(TamilConstants.TITHIS_IN_MONTH)
+        val nextTarget = (targetTithi + 1).mod(TamilConstants.TITHIS_IN_MONTH)
+        return (currTithi == targetTithi && prevTithi != targetTithi) ||
+            (currTithi == prevTarget && nextTithi == nextTarget)
+    }
+
     private fun tithiAtEpoch(epochSeconds: Long): Int {
         val jde = JulianDay.utToJde(JulianDay.fromEpochSeconds(epochSeconds))
         val phase = JulianDay.normalizeDegrees(
             LunarCalculator.moonSiderealLongitudeDegrees(jde) - SolarCalculator.sunSiderealLongitudeDegrees(jde)
         )
         return floor(phase / TITHI_DEG).toInt().mod(TamilConstants.TITHIS_IN_MONTH)
+    }
+
+    private fun nakshatraAtEpoch(epochSeconds: Long): Int {
+        val jde = JulianDay.utToJde(JulianDay.fromEpochSeconds(epochSeconds))
+        val moonSidereal = LunarCalculator.moonSiderealLongitudeDegrees(jde)
+        return floor(moonSidereal / NAKSHATRA_DEG).toInt().mod(TamilConstants.NAKSHATRAS_IN_ZODIAC)
     }
 
     private fun virathamObservance(type: VirathamType, descTa: String, descEn: String) = DayObservance(

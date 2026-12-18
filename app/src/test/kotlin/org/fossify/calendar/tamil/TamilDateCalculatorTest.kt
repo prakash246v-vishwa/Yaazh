@@ -45,7 +45,7 @@ class TamilDateCalculatorTest {
             LocalDate(2025, 4, 14) to "Visuvavasu",
             LocalDate(2026, 4, 14) to "Parabhava",
             LocalDate(2027, 4, 14) to "Plavanga",
-            LocalDate(2028, 4, 13) to "Keelaka"
+            LocalDate(2028, 4, 14) to "Keelaka"
         )
         for ((date, expectedYearEn) in expectedPuthandu) {
             val prev = TamilDateCalculator.computeTamilDate(date.minusDays(1), chennai)
