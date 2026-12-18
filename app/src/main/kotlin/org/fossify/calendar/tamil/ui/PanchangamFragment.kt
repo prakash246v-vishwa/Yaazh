@@ -137,7 +137,8 @@ class PanchangamFragment : Fragment() {
 
         binding.panchangamYogamRow.setTextColor(palette.textColor)
         binding.panchangamYogamRow.text =
-            "${getString(R.string.yaazh_yogam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} (until $yogaEnd)"
+            "${getString(R.string.yaazh_yogam)}: " +
+            "${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} (until $yogaEnd)"
 
         binding.panchangamKaranamRow.setTextColor(palette.textColor)
         binding.panchangamKaranamRow.text =

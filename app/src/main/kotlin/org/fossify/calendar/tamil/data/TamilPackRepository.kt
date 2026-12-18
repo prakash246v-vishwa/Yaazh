@@ -162,7 +162,13 @@ class TamilPackRepository(private val context: Context) {
         const val SOURCE_ONLINE = "online_updated"
 
         private val DEFAULT_VIRATHAM_REMINDERS = listOf(
-            VirathamReminderEntity(VirathamType.AMAVASAI.key, enabled = false, hour = 6, minute = 0, eveReminder = true),
+            VirathamReminderEntity(
+                VirathamType.AMAVASAI.key,
+                enabled = false,
+                hour = 6,
+                minute = 0,
+                eveReminder = true
+            ),
             VirathamReminderEntity(
                 VirathamType.POURNAMI.key,
                 enabled = false,
@@ -170,7 +176,13 @@ class TamilPackRepository(private val context: Context) {
                 minute = 0,
                 eveReminder = false
             ),
-            VirathamReminderEntity(VirathamType.EKADASHI.key, enabled = false, hour = 6, minute = 0, eveReminder = true),
+            VirathamReminderEntity(
+                VirathamType.EKADASHI.key,
+                enabled = false,
+                hour = 6,
+                minute = 0,
+                eveReminder = true
+            ),
             VirathamReminderEntity(
                 VirathamType.PRADOSHAM.key,
                 enabled = false,

@@ -50,18 +50,19 @@ object PackUpdateManager {
     private fun performUpdateCheck(context: Context, baseUrl: String): UpdateOutcome {
         val gson = Gson()
         val manifestJson = httpGet("$baseUrl/manifest.json")
-            ?: return UpdateOutcome.SkippedOrFailed("Unable to reach update manifest")
-        val remoteManifest = gson.fromJson(manifestJson, PackManifest::class.java)
-            ?: return UpdateOutcome.SkippedOrFailed("Invalid manifest format")
+        val remoteManifest = manifestJson?.let { gson.fromJson(it, PackManifest::class.java) }
+        if (remoteManifest != null) {
+            context.config.lastPackCheckTs = System.currentTimeMillis()
+        }
 
-        context.config.lastPackCheckTs = System.currentTimeMillis()
-        if (remoteManifest.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
-            return UpdateOutcome.SkippedOrFailed("Incompatible pack schema version")
+        return when {
+            manifestJson == null -> UpdateOutcome.SkippedOrFailed("Unable to reach update manifest")
+            remoteManifest == null -> UpdateOutcome.SkippedOrFailed("Invalid manifest format")
+            remoteManifest.schemaVersion != SUPPORTED_SCHEMA_VERSION ->
+                UpdateOutcome.SkippedOrFailed("Incompatible pack schema version")
+            remoteManifest.version == context.config.installedPackVersion -> UpdateOutcome.AlreadyUpToDate
+            else -> downloadAndApplyPacks(context, baseUrl, remoteManifest, gson)
         }
-        if (remoteManifest.version == context.config.installedPackVersion) {
-            return UpdateOutcome.AlreadyUpToDate
-        }
-        return downloadAndApplyPacks(context, baseUrl, remoteManifest, gson)
     }
 
     private fun downloadAndApplyPacks(
