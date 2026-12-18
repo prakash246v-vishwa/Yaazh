@@ -23,7 +23,7 @@ data class FestivalEntity(
 
 @Entity(
     tableName = "muhurtham_entries",
-    indices = [Index(value = ["date_code"])]
+    indices = [Index(value = ["dateCode"])]
 )
 data class MuhurthamEntity(
     @PrimaryKey val dateCode: String,
