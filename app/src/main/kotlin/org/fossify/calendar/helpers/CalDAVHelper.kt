@@ -425,10 +425,11 @@ class CalDAVHelper(val context: Context) {
     fun insertCalDAVEvent(event: Event, originalInstanceTime: Long? = null) {
         val uri = Events.CONTENT_URI
         val values = fillEventContentValues(event, originalInstanceTime)
-        val newUri = context.contentResolver.insert(uri, values)
+        val newUri = context.contentResolver.insert(uri, values) ?: return
+        val remoteIdStr = newUri.lastPathSegment ?: return
 
         val calendarId = event.getCalDAVCalendarId()
-        val eventRemoteID = java.lang.Long.parseLong(newUri!!.lastPathSegment!!)
+        val eventRemoteID = remoteIdStr.toLongOrNull() ?: return
         event.importId = getCalDAVEventImportId(calendarId, eventRemoteID)
 
         setupCalDAVEventReminders(event)
@@ -524,9 +525,11 @@ class CalDAVHelper(val context: Context) {
             if (event.color == 0) {
                 put(Events.EVENT_COLOR_KEY, "")
             } else {
-                val calendar = eventsHelper.getCalendarWithCalDAVCalendarId(calendarId)!!
-                val colors = getAvailableCalDAVCalendarColors(calendar, Colors.TYPE_EVENT)
-                put(Events.EVENT_COLOR_KEY, colors[event.color])
+                val calendar = eventsHelper.getCalendarWithCalDAVCalendarId(calendarId)
+                if (calendar != null) {
+                    val colors = getAvailableCalDAVCalendarColors(calendar, Colors.TYPE_EVENT)
+                    put(Events.EVENT_COLOR_KEY, colors[event.color] ?: "")
+                }
             }
 
             val repeatRule = Parser().getRepeatCode(event)

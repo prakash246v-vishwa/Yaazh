@@ -17,6 +17,9 @@ import org.fossify.calendar.extensions.recheckCalDAVCalendars
 import org.fossify.calendar.extensions.scheduleAllEvents
 import org.fossify.calendar.extensions.scheduleDummyAlarm
 import org.fossify.calendar.extensions.scheduleNextAutomaticBackup
+import org.fossify.calendar.extensions.updateWidgets
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.reminders.VirathamAlarmScheduler
 import org.fossify.commons.extensions.notificationManager
 
 /**
@@ -33,6 +36,9 @@ class AppStartupWorker(
             scheduleDummyAlarm()
             scheduleNextAutomaticBackup()
             checkAndBackupEventsOnBoot()
+            TamilPackRepository(this).ensureSeeded()
+            VirathamAlarmScheduler.rescheduleAll(this)
+            updateWidgets()
         } catch (_: Throwable) {
             return Result.retry()
         }

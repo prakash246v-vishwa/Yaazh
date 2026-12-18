@@ -17,6 +17,7 @@ import org.fossify.calendar.helpers.ROW_COUNT
 import org.fossify.calendar.helpers.TYPE_EVENT
 import org.fossify.calendar.helpers.TYPE_TASK
 import org.fossify.calendar.models.DayMonthly
+import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.compose.extensions.getActivity
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.onGlobalLayout
@@ -35,6 +36,7 @@ class MonthViewWrapper(
     private var wereViewsAdded = false
     private var isMonthDayView = true
     private var days = ArrayList<DayMonthly>()
+    private var tamilInfoMap: Map<String, TamilDayInfo> = emptyMap()
     private var inflater: LayoutInflater
     private var binding: MonthViewBinding
     private var dayClickCallback: ((day: DayMonthly) -> Unit)? = null
@@ -55,6 +57,9 @@ class MonthViewWrapper(
                 measureSizes()
                 addClickableBackgrounds()
                 binding.monthView.updateDays(days, isMonthDayView)
+                if (tamilInfoMap.isNotEmpty()) {
+                    binding.monthView.updateTamilInfo(tamilInfoMap)
+                }
             }
         }
     }
@@ -119,6 +124,14 @@ class MonthViewWrapper(
 
         isMonthDayView = !addEvents
         binding.monthView.updateDays(days, isMonthDayView)
+        if (tamilInfoMap.isNotEmpty()) {
+            binding.monthView.updateTamilInfo(tamilInfoMap)
+        }
+    }
+
+    fun updateTamilInfo(infoMap: Map<String, TamilDayInfo>) {
+        tamilInfoMap = infoMap
+        binding.monthView.updateTamilInfo(infoMap)
     }
 
     private fun setupHorizontalOffset() {
@@ -133,6 +146,9 @@ class MonthViewWrapper(
     private fun addClickableBackgrounds() {
         removeAllViews()
         binding = MonthViewBinding.inflate(inflater, this, true)
+        if (tamilInfoMap.isNotEmpty()) {
+            binding.monthView.updateTamilInfo(tamilInfoMap)
+        }
         wereViewsAdded = true
         days.forEachIndexed { index, day ->
             addViewBackground(index % COLUMN_COUNT, index / COLUMN_COUNT, day)

@@ -21,11 +21,18 @@ import org.fossify.calendar.helpers.MonthlyCalendarImpl
 import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.models.DayMonthly
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.models.ObservanceCategory
+import org.fossify.calendar.tamil.models.TamilDayInfo
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
+import org.joda.time.LocalDate
 
 class MonthFragment : Fragment(), MonthlyCalendar {
     private var mTextColor = 0
@@ -149,12 +156,80 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         binding.monthViewWrapper.updateDays(days, true) {
             (activity as MainActivity).openDayFromMonthly(Formatter.getDateTimeFromCode(it.code))
         }
+        loadTamilMonthOverlay(days)
+    }
+
+    private fun loadTamilMonthOverlay(days: ArrayList<DayMonthly>) {
+        val ctx = context ?: return
+        val targetDate = Formatter.getDateTimeFromCode(mDayCode)
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette, cornerDp = 12f)
+        binding.monthImportantHeader.setTextColor(palette.primaryColor)
+        binding.monthImportantViewAll.setTextColor(palette.accentColor)
+        binding.monthImportantSummary.setTextColor(palette.textColor)
+        binding.monthImportantViewAll.setOnClickListener {
+            (activity as? MainActivity)?.openFestivalsTab()
+        }
+
+        ensureBackgroundThread {
+            val city = CityRepository.getSelectedCity(ctx)
+            val repo = TamilPackRepository(ctx)
+            val infoMap = HashMap<String, TamilDayInfo>(days.size)
+            for (day in days) {
+                if (day.code.length == 8) {
+                    val ld = LocalDate(
+                        day.code.substring(0, 4).toInt(),
+                        day.code.substring(4, 6).toInt(),
+                        day.code.substring(6, 8).toInt()
+                    )
+                    infoMap[day.code] = repo.getDayInfo(ld, city)
+                }
+            }
+
+            val thisMonthInfos = infoMap.values
+                .filter { it.gregorianYear == targetDate.year && it.gregorianMonth == targetDate.monthOfYear }
+                .sortedBy { it.dayCode }
+
+            val firstTamil = thisMonthInfos.firstOrNull()?.tamilDate
+            val lastTamil = thisMonthInfos.lastOrNull()?.tamilDate
+            val subtitle = if (firstTamil != null && lastTamil != null) {
+                val monthsLabel = if (firstTamil.monthIndex == lastTamil.monthIndex) {
+                    firstTamil.month.ta
+                } else {
+                    "${firstTamil.month.ta} – ${lastTamil.month.ta}"
+                }
+                "$monthsLabel • ${lastTamil.tamilYear.ta} (${lastTamil.tamilYear.en})"
+            } else {
+                ""
+            }
+
+            val highlights = thisMonthInfos.flatMap { info ->
+                info.observances
+                    .filter { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday || it.virathamType != null }
+                    .take(1)
+                    .map { obs -> "${info.gregorianDay}: ${obs.title.ta}" }
+            }.distinct().take(4)
+
+            activity?.runOnUiThread {
+                if (isAdded) {
+                    binding.monthViewWrapper.updateTamilInfo(infoMap)
+                    binding.monthTamilSubtitle.text = subtitle
+                    binding.monthTamilSubtitle.beVisible()
+                    binding.monthImportantSummary.text = if (highlights.isEmpty()) {
+                        getString(R.string.yaazh_subtitle)
+                    } else {
+                        highlights.joinToString("  •  ")
+                    }
+                }
+            }
+        }
     }
 
     fun printCurrentView() {
         topNavigationBinding.apply {
             topLeftArrow.beGone()
             topRightArrow.beGone()
+            binding.monthImportantDaysCard.beGone()
             topValue.setTextColor(resources.getColor(org.fossify.commons.R.color.theme_light_text_color))
             binding.monthViewWrapper.togglePrintMode()
 
@@ -162,6 +237,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
             topLeftArrow.beVisible()
             topRightArrow.beVisible()
+            binding.monthImportantDaysCard.beVisible()
             topValue.setTextColor(requireContext().getProperTextColor())
             binding.monthViewWrapper.togglePrintMode()
         }

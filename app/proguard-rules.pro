@@ -1,1 +1,3 @@
 -keep class org.fossify.calendar.models.** { *; }
+-keep class org.fossify.calendar.tamil.models.** { *; }
+-keep class org.fossify.calendar.tamil.data.** { *; }

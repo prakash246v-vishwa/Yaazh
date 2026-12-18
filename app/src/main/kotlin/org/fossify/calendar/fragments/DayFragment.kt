@@ -20,7 +20,12 @@ import org.fossify.calendar.extensions.printBitmap
 import org.fossify.calendar.helpers.*
 import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.models.Event
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.TamilFormatter
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.*
+import org.joda.time.LocalDate
 
 class DayFragment : Fragment() {
     var mListener: NavigationListener? = null
@@ -36,7 +41,59 @@ class DayFragment : Fragment() {
         topNavigationBinding = TopNavigationBinding.bind(binding.root)
         mDayCode = requireArguments().getString(DAY_CODE)!!
         setupButtons()
+        loadTamilDaySummary()
         return binding.root
+    }
+
+    private fun loadTamilDaySummary() {
+        val ctx = context ?: return
+        if (mDayCode.length != 8) return
+        val date = LocalDate(
+            mDayCode.substring(0, 4).toInt(),
+            mDayCode.substring(4, 6).toInt(),
+            mDayCode.substring(6, 8).toInt()
+        )
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette, cornerDp = 12f)
+        binding.dayTamilDateHeader.setTextColor(palette.primaryColor)
+        binding.dayPanchangamMoreLink.setTextColor(palette.accentColor)
+        binding.dayPanchangamGridSummary.setTextColor(palette.textColor)
+        binding.dayTamilSpecialLine.setTextColor(palette.primaryColor)
+        binding.dayTamilPanchangamCard.setOnClickListener {
+            (activity as? MainActivity)?.openPanchangamForDay(date)
+        }
+
+        ensureBackgroundThread {
+            val city = CityRepository.getSelectedCity(ctx)
+            val info = TamilPackRepository(ctx).getDayInfo(date, city)
+            val td = info.tamilDate
+            val p = info.panchangam
+            val use24h = ctx.config.use24HourFormat
+            val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
+            val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
+            val summary = "${getString(R.string.yaazh_tithi)}: ${p.tithi.name.ta}  •  " +
+                "${getString(R.string.yaazh_nakshatra)}: ${p.nakshatra.name.ta}\n" +
+                "${getString(R.string.yaazh_yogam)}: ${p.yogam.name.ta}  •  " +
+                "${getString(R.string.yaazh_karanam)}: ${p.karanam.name.ta}\n" +
+                "${getString(R.string.yaazh_rahu_kalam)}: $rahu  •  ${getString(R.string.yaazh_yamagandam)}: $yama"
+            val specials = buildList {
+                if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
+                info.observances.forEach { add("${it.virathamType?.badgeSymbol ?: "•"} ${it.title.ta}") }
+            }
+            activity?.runOnUiThread {
+                if (isAdded) {
+                    binding.dayTamilDateHeader.text =
+                        "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
+                    binding.dayPanchangamMoreLink.text = "${getString(R.string.yaazh_todays_panchangam)} →"
+                    binding.dayPanchangamGridSummary.text = summary
+                    binding.dayTamilSpecialLine.text = if (specials.isEmpty()) {
+                        "${td.weekday.ta} • ${p.paksha.ta}"
+                    } else {
+                        specials.joinToString("  |  ")
+                    }
+                }
+            }
+        }
     }
 
     override fun onResume() {

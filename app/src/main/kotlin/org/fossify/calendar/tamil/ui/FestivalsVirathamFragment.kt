@@ -1,0 +1,272 @@
+package org.fossify.calendar.tamil.ui
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import org.fossify.calendar.R
+import org.fossify.calendar.databinding.FragmentYaazhFestivalsBinding
+import org.fossify.calendar.databinding.ItemYaazhObservanceBinding
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.PanchangamCalculator
+import org.fossify.calendar.tamil.engine.TamilDateCalculator
+import org.fossify.calendar.tamil.engine.VirathamRulesEngine
+import org.fossify.calendar.tamil.models.ObservanceCategory
+import org.fossify.commons.dialogs.RadioGroupDialog
+import org.fossify.commons.helpers.ensureBackgroundThread
+import org.fossify.commons.models.RadioItem
+import org.joda.time.LocalDate
+
+class FestivalsVirathamFragment : Fragment() {
+    data class ObservanceRow(
+        val date: LocalDate,
+        val badge: String,
+        val title: String,
+        val dateSummary: String,
+        val description: String,
+    )
+
+    private var _binding: FragmentYaazhFestivalsBinding? = null
+    private val binding get() = _binding!!
+    private var selectedYear = LocalDate.now().year.coerceIn(2026, 2028)
+    private var activeTab = 0 // 0=Festivals, 1=Viratham, 2=Muhurtham
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        _binding = FragmentYaazhFestivalsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.festivalsRecycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.festivalsYearBtn.text = selectedYear.toString()
+        binding.festivalsYearBtn.setOnClickListener { showYearPicker() }
+        binding.tabFestivals.setOnClickListener {
+            activeTab = 0
+            loadData()
+        }
+        binding.tabViratham.setOnClickListener {
+            activeTab = 1
+            loadData()
+        }
+        binding.tabMuhurtham.setOnClickListener {
+            activeTab = 2
+            loadData()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadData()
+    }
+
+    private fun showYearPicker() {
+        val act = activity ?: return
+        val years = listOf(2026, 2027, 2028)
+        val items = years.mapIndexed { idx, y -> RadioItem(idx, y.toString(), y) } as ArrayList<RadioItem>
+        RadioGroupDialog(act, items, years.indexOf(selectedYear).coerceAtLeast(0)) { chosen ->
+            val yr = chosen as? Int ?: return@RadioGroupDialog
+            selectedYear = yr
+            binding.festivalsYearBtn.text = yr.toString()
+            loadData()
+        }
+    }
+
+    private fun loadData() {
+        val ctx = context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
+        binding.festivalsTitle.setTextColor(palette.primaryColor)
+        updateTabButtons(palette)
+
+        val yearToLoad = selectedYear
+        val tabToLoad = activeTab
+        val city = CityRepository.getSelectedCity(ctx)
+        ensureBackgroundThread {
+            val repo = TamilPackRepository(ctx)
+            val rows = when (tabToLoad) {
+                0 -> buildFestivalRows(repo, yearToLoad, city)
+                1 -> buildVirathamRows(yearToLoad, city)
+                else -> buildMuhurthamRows(repo, yearToLoad, city)
+            }
+            activity?.runOnUiThread {
+                if (_binding != null) {
+                    binding.festivalsRecycler.adapter = ObservanceAdapter(rows, palette) { row ->
+                        activity?.let { act ->
+                            YaazhThemeHelper.addObservanceToPersonalCalendar(
+                                act,
+                                row.date,
+                                row.title,
+                                row.description
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateTabButtons(palette: YaazhThemeHelper.HeritagePalette) {
+        val buttons = listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham)
+        buttons.forEachIndexed { idx, btn ->
+            if (idx == activeTab) {
+                btn.setBackgroundColor(palette.primaryColor)
+                btn.setTextColor(android.graphics.Color.WHITE)
+            } else {
+                btn.setBackgroundColor(palette.cardColor)
+                btn.setTextColor(palette.textColor)
+            }
+        }
+    }
+
+    private fun buildFestivalRows(
+        repo: TamilPackRepository,
+        year: Int,
+        city: org.fossify.calendar.tamil.models.CityLocation,
+    ): List<ObservanceRow> {
+        val ctx = requireContext()
+        return repo.getFestivalsForYear(year).mapNotNull { item ->
+            if (item.dateCode.length != 8) return@mapNotNull null
+            val date = LocalDate(
+                item.dateCode.substring(0, 4).toInt(),
+                item.dateCode.substring(4, 6).toInt(),
+                item.dateCode.substring(6, 8).toInt()
+            )
+            val td = TamilDateCalculator.computeTamilDate(date, city)
+            val title = YaazhThemeHelper.formatBilingual(
+                ctx,
+                org.fossify.calendar.tamil.models.BilingualText(item.titleTa, item.titleEn)
+            )
+            ObservanceRow(
+                date = date,
+                badge = if (item.isGovtHoliday) "★" else "☀",
+                title = title,
+                dateSummary = "%02d-%02d-%04d • %s %d".format(
+                    date.dayOfMonth,
+                    date.monthOfYear,
+                    date.year,
+                    td.month.ta,
+                    td.dayOfMonth
+                ),
+                description = "${item.descriptionTa} (${item.descriptionEn})"
+            )
+        }
+    }
+
+    private fun buildVirathamRows(
+        year: Int,
+        city: org.fossify.calendar.tamil.models.CityLocation,
+    ): List<ObservanceRow> {
+        val ctx = requireContext()
+        val rows = ArrayList<ObservanceRow>()
+        var date = LocalDate(year, 1, 1)
+        val end = LocalDate(year, 12, 31)
+        while (!date.isAfter(end)) {
+            val td = TamilDateCalculator.computeTamilDate(date, city)
+            val pan = PanchangamCalculator.computePanchangam(date, city)
+            val obs = VirathamRulesEngine.detectObservances(td, pan)
+                .filter { it.category == ObservanceCategory.VIRATHAM && it.virathamType != null }
+            obs.forEach { item ->
+                val vType = item.virathamType!!
+                if (vType.key == "ashtami" || vType.key == "navami") return@forEach
+                rows.add(
+                    ObservanceRow(
+                        date = date,
+                        badge = vType.badgeSymbol,
+                        title = YaazhThemeHelper.formatBilingual(ctx, item.title),
+                        dateSummary = "%02d-%02d-%04d • %s %d • %s".format(
+                            date.dayOfMonth,
+                            date.monthOfYear,
+                            date.year,
+                            td.month.ta,
+                            td.dayOfMonth,
+                            td.weekdayShort.ta
+                        ),
+                        description = item.description.ta
+                    )
+                )
+            }
+            date = date.plusDays(1)
+        }
+        return rows
+    }
+
+    private fun buildMuhurthamRows(
+        repo: TamilPackRepository,
+        year: Int,
+        city: org.fossify.calendar.tamil.models.CityLocation,
+    ): List<ObservanceRow> {
+        return repo.getMuhurthamsForYear(year).mapNotNull { item ->
+            if (item.dateCode.length != 8) return@mapNotNull null
+            val date = LocalDate(
+                item.dateCode.substring(0, 4).toInt(),
+                item.dateCode.substring(4, 6).toInt(),
+                item.dateCode.substring(6, 8).toInt()
+            )
+            val td = TamilDateCalculator.computeTamilDate(date, city)
+            ObservanceRow(
+                date = date,
+                badge = if (item.isPreferred) "✦" else "✧",
+                title = "${item.noteTa} (${item.noteEn})",
+                dateSummary = "%02d-%02d-%04d • %s %d • %s".format(
+                    date.dayOfMonth,
+                    date.monthOfYear,
+                    date.year,
+                    td.month.ta,
+                    td.dayOfMonth,
+                    td.weekday.ta
+                ),
+                description = "${td.tamilYear.ta} ஆண்டு"
+            )
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private class ObservanceAdapter(
+        private val items: List<ObservanceRow>,
+        private val palette: YaazhThemeHelper.HeritagePalette,
+        private val onAddClick: (ObservanceRow) -> Unit,
+    ) : RecyclerView.Adapter<ObservanceAdapter.Holder>() {
+        class Holder(val binding: ItemYaazhObservanceBinding) : RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val binding = ItemYaazhObservanceBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return Holder(binding)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val row = items[position]
+            val b = holder.binding
+            YaazhThemeHelper.styleCard(b.observanceCard, palette)
+            b.observanceBadge.text = row.badge
+            b.observanceBadge.setTextColor(palette.primaryColor)
+            b.observanceTitle.text = row.title
+            b.observanceTitle.setTextColor(palette.textColor)
+            b.observanceDates.text = row.dateSummary
+            b.observanceDates.setTextColor(palette.primaryColor)
+            b.observanceDesc.text = row.description
+            b.observanceDesc.setTextColor(palette.mutedTextColor)
+            b.observanceAddBtn.setTextColor(palette.accentColor)
+            b.observanceAddBtn.contentDescription = b.root.context.getString(R.string.yaazh_add_to_calendar)
+            b.observanceAddBtn.setOnClickListener { onAddClick(row) }
+        }
+
+        override fun getItemCount(): Int = items.size
+    }
+}

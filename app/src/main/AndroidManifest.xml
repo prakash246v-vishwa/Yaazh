@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
@@ -215,6 +216,20 @@
             android:parentActivityName=".activities.SettingsActivity" />
 
         <activity
+            android:name=".tamil.ui.YaazhCustomizationActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/yaazh_customization_title"
+            android:parentActivityName=".activities.SettingsActivity" />
+
+        <activity
+            android:name=".tamil.ui.DateConverterActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/yaazh_date_converter"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".activities.SnoozeReminderActivity"
             android:configChanges="orientation"
             android:excludeFromRecents="true"
@@ -316,6 +331,10 @@
 
         <receiver
             android:name=".receivers.DummyAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".tamil.reminders.VirathamNotificationReceiver"
             android:exported="false" />
 
         <provider

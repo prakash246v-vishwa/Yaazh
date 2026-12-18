@@ -60,8 +60,13 @@ class YearFragment : Fragment(), YearlyCalendar {
             binding.month1Holder, binding.month2Holder, binding.month3Holder, binding.month4Holder, binding.month5Holder, binding.month6Holder,
             binding.month7Holder, binding.month8Holder, binding.month9Holder, binding.month10Holder, binding.month11Holder, binding.month12Holder
         ).apply {
+            val tamilHints = arrayOf(
+                "மார்கழி-தை", "தை-மாசி", "மாசி-பங்குனி", "பங்குனி-சித்திரை",
+                "சித்திரை-வைகாசி", "வைகாசி-ஆனி", "ஆனி-ஆடி", "ஆடி-ஆவணி",
+                "ஆவணி-புரட்டாசி", "புரட்டாசி-ஐப்பசி", "ஐப்பசி-கார்த்திகை", "கார்த்திகை-மார்கழி"
+            )
             forEachIndexed { index, it ->
-                it.monthLabel.text = getString(monthResIds[index])
+                it.monthLabel.text = "${getString(monthResIds[index])}\n${tamilHints[index]}"
             }
         }
 

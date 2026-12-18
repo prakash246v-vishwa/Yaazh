@@ -81,6 +81,11 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
 import org.fossify.calendar.models.ListItem
 import org.fossify.calendar.models.ListSectionDay
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.ui.FestivalsVirathamFragment
+import org.fossify.calendar.tamil.ui.PanchangamFragment
+import org.fossify.calendar.tamil.ui.ReminderManagerFragment
+import org.fossify.calendar.tamil.ui.YaazhMoreFragment
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.adjustAlpha
@@ -159,6 +164,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private var mStoredHighlightWeekends = false
     private var mStoredStartWeekWithCurrentDay = false
     private var mStoredHighlightWeekendsColor = 0
+    private var activeBottomTab = 0
 
     // search results have endless scrolling, so reaching the top/bottom fetches further results
     private var minFetchedSearchTS = 0L
@@ -175,8 +181,12 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(
-            padBottomImeAndSystem = listOf(binding.searchHolder, binding.quickCalendarFilter),
+            padBottomImeAndSystem = listOf(binding.searchHolder, binding.yaazhBottomNav),
         )
+        setupYaazhBottomNav()
+        ensureBackgroundThread {
+            TamilPackRepository(applicationContext).ensureSeeded()
+        }
 
         config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
         checkWhatsNewDialog()
@@ -379,6 +389,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             binding.swipeRefreshLayout.isRefreshing = false
             checkSwipeRefreshAvailability()
             when {
+                activeBottomTab != 0 -> {
+                    switchBottomTab(0)
+                    true
+                }
+
                 binding.fabExtendedOverlay.isVisible() -> {
                     hideExtendedFab()
                     true
@@ -1318,6 +1333,10 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         val faqItems = arrayListOf(
             FAQItem(
+                title = getString(R.string.app_name),
+                text = R.string.yaazh_attribution_notice
+            ),
+            FAQItem(
                 title = "${getString(R.string.faq_2_title)} ${getString(R.string.faq_2_title_extra)}",
                 text = R.string.faq_2_text
             ),
@@ -1577,6 +1596,63 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private fun checkWhatsNewDialog() {
         arrayListOf<Release>().apply {
             checkWhatsNew(this, org.fossify.calendar.BuildConfig.VERSION_CODE)
+        }
+    }
+
+    private fun setupYaazhBottomNav() {
+        binding.navCalendar.setOnClickListener { switchBottomTab(0) }
+        binding.navPanchangam.setOnClickListener { switchBottomTab(1) }
+        binding.navFestivals.setOnClickListener { switchBottomTab(2) }
+        binding.navReminders.setOnClickListener { switchBottomTab(3) }
+        binding.navMore.setOnClickListener { switchBottomTab(4) }
+        updateBottomNavStyles()
+    }
+
+    fun openFestivalsTab() = switchBottomTab(2)
+
+    fun openPanchangamForDay(date: org.joda.time.LocalDate) {
+        switchBottomTab(1)
+        val frag = supportFragmentManager.findFragmentById(R.id.yaazh_tab_container) as? PanchangamFragment
+        frag?.setDate(date)
+    }
+
+    private fun switchBottomTab(tabIndex: Int) {
+        activeBottomTab = tabIndex
+        updateBottomNavStyles()
+        val isCalendar = tabIndex == 0
+        binding.swipeRefreshLayout.beVisibleIf(isCalendar)
+        binding.quickCalendarFilter.beVisibleIf(isCalendar)
+        binding.yaazhTabContainer.beVisibleIf(!isCalendar)
+        binding.calendarFab.beVisibleIf(
+            isCalendar && config.storedView != YEARLY_VIEW && config.storedView != WEEKLY_VIEW
+        )
+
+        if (!isCalendar) {
+            val fragment = when (tabIndex) {
+                1 -> PanchangamFragment()
+                2 -> FestivalsVirathamFragment()
+                3 -> ReminderManagerFragment()
+                else -> YaazhMoreFragment()
+            }
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.yaazh_tab_container, fragment)
+                .commit()
+        }
+    }
+
+    private fun updateBottomNavStyles() {
+        val gold = resources.getColor(R.color.yaazh_antique_gold_bright, null)
+        val white = resources.getColor(android.R.color.white, null)
+        val tabs = listOf(
+            binding.navCalendar,
+            binding.navPanchangam,
+            binding.navFestivals,
+            binding.navReminders,
+            binding.navMore
+        )
+        tabs.forEachIndexed { idx, tv ->
+            tv.setTextColor(if (idx == activeBottomTab) gold else white)
+            tv.setTypeface(null, if (idx == activeBottomTab) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
     }
 }

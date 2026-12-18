@@ -67,7 +67,14 @@ import org.fossify.calendar.helpers.VIBRATE
 import org.fossify.calendar.helpers.WEEKLY_VIEW
 import org.fossify.calendar.helpers.WEEK_NUMBERS
 import org.fossify.calendar.helpers.YEARLY_VIEW
+import org.fossify.calendar.helpers.TAMIL_LANG_BILINGUAL
+import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
+import org.fossify.calendar.helpers.TAMIL_LANG_TAMIL_ONLY
 import org.fossify.calendar.models.CalendarEntity
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.PackUpdateManager
+import org.fossify.calendar.tamil.ui.CityPickerDialog
+import org.fossify.calendar.tamil.ui.YaazhCustomizationActivity
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.CustomIntervalPickerDialog
@@ -229,9 +236,11 @@ class SettingsActivity : SimpleActivity() {
         setupImportEvents()
         setupExportSettings()
         setupImportSettings()
+        setupYaazhSettings()
 
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
+            binding.settingsYaazhSectionLabel,
             binding.settingsGeneralSettingsLabel,
             binding.settingsRemindersLabel,
             binding.settingsCaldavLabel,
@@ -1395,11 +1404,84 @@ class SettingsActivity : SimpleActivity() {
                         when (result) {
                             IcsExporter.ExportResult.EXPORT_OK -> org.fossify.commons.R.string.exporting_successful
                             IcsExporter.ExportResult.EXPORT_PARTIAL -> org.fossify.commons.R.string.exporting_some_entries_failed
-                            else -> org.fossify.commons.R.string.exporting_failed
+            else -> org.fossify.commons.R.string.exporting_failed
                         }
                     )
                 }
             }
         }
+    }
+
+    private fun setupYaazhSettings() = binding.apply {
+        settingsYaazhCustomizationHolder.setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, YaazhCustomizationActivity::class.java))
+        }
+
+        val currentCity = CityRepository.getSelectedCity(this@SettingsActivity)
+        settingsYaazhCityValue.text = "${currentCity.nameTa} (${currentCity.nameEn})"
+        settingsYaazhCityHolder.setOnClickListener {
+            CityPickerDialog.show(this@SettingsActivity) { chosen ->
+                settingsYaazhCityValue.text = "${chosen.nameTa} (${chosen.nameEn})"
+                updateWidgets()
+            }
+        }
+
+        settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
+        settingsYaazhLangModeHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(TAMIL_LANG_BILINGUAL, "தமிழ் + English (Bilingual)"),
+                RadioItem(TAMIL_LANG_TAMIL_ONLY, "தமிழ் மட்டும் (Tamil Only)"),
+                RadioItem(TAMIL_LANG_ENGLISH_ONLY, "English Only")
+            )
+            RadioGroupDialog(this@SettingsActivity, items, config.tamilLanguageMode) { chosen ->
+                config.tamilLanguageMode = chosen as Int
+                settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
+            }
+        }
+
+        settingsYaazhShowTamil.isChecked = config.showTamilInMonth
+        settingsYaazhShowTamilHolder.setOnClickListener {
+            settingsYaazhShowTamil.toggle()
+            config.showTamilInMonth = settingsYaazhShowTamil.isChecked
+        }
+
+        settingsYaazhShowViratham.isChecked = config.showVirathamBadges
+        settingsYaazhShowVirathamHolder.setOnClickListener {
+            settingsYaazhShowViratham.toggle()
+            config.showVirathamBadges = settingsYaazhShowViratham.isChecked
+        }
+
+        settingsYaazhOnlineUpdates.isChecked = config.onlineUpdatesEnabled
+        settingsYaazhOnlineUpdatesHolder.setOnClickListener {
+            settingsYaazhOnlineUpdates.toggle()
+            config.onlineUpdatesEnabled = settingsYaazhOnlineUpdates.isChecked
+        }
+
+        settingsYaazhCheckUpdatesHolder.setOnClickListener {
+            toast(R.string.syncing)
+            ensureBackgroundThread {
+                val outcome = PackUpdateManager.checkAndApplyOptionalUpdate(
+                    context = applicationContext,
+                    forceManual = true
+                )
+                runOnUiThread {
+                    val msg = when (outcome) {
+                        is PackUpdateManager.UpdateOutcome.Updated ->
+                            "Updated to ${outcome.version}"
+                        is PackUpdateManager.UpdateOutcome.AlreadyUpToDate ->
+                            "Offline pack is up to date (${config.installedPackVersion})"
+                        is PackUpdateManager.UpdateOutcome.SkippedOrFailed ->
+                            outcome.reason
+                    }
+                    toast(msg)
+                }
+            }
+        }
+    }
+
+    private fun getTamilLangModeText(mode: Int): String = when (mode) {
+        TAMIL_LANG_TAMIL_ONLY -> "தமிழ் மட்டும் (Tamil Only)"
+        TAMIL_LANG_ENGLISH_ONLY -> "English Only"
+        else -> "தமிழ் + English (Bilingual)"
     }
 }

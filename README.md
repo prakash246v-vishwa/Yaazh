@@ -1,59 +1,41 @@
-# Fossify Calendar
-<img alt="Logo" src="graphics/icon.webp" width="120" />
+# யாழ் – YAAZH Tamil Calendar
 
-<a href='https://play.google.com/store/apps/details?id=org.fossify.calendar'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' height=80/></a> <a href="https://f-droid.org/packages/org.fossify.calendar/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-en.svg" alt="Get it on F-Droid" height=80/></a> <a href="https://apt.izzysoft.de/fdroid/index/apk/org.fossify.calendar"><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height=80/></a>
+**யாழ் – YAAZH** is an offline-first, open-source (GPL-3.0) Tamil Calendar, Thirukanitha Panchangam, Festival/Viratham tracker, and personal schedule planner built on [Fossify Calendar](https://github.com/FossifyOrg/Calendar).
 
-Your Private & Powerful Schedule Planner
+- **Application ID**: `com.yaazh.calendar` (debug builds: `com.yaazh.calendar.debug`)
+- **Upstream Base**: Fossify Calendar (`1.12.2`), retaining `org.fossify.calendar` Kotlin namespace compatibility
+- **Design System**: Emerald Green, Antique Gold, and Warm Cream Heritage palette with the ancient Tamil Yaazh crest (`design/yaazh-logo.png`, `design/yaazh-master-ui.png`)
 
-Tired of cluttered calendars and privacy concerns?
+## Key Features
 
-Fossify Calendar is here to change that. Your open-source powerhouse for managing life, designed with privacy as its core and packed with powerful features to keep you organized.
+- **Full Fossify Calendar Parity**: Monthly, Monthly-Daily, Weekly, Daily, Yearly, and Event List views; Tasks; Recurrence rules; Exact reminders; ICS import/export; Automatic daily backups; Search; Home screen widgets.
+- **Google Calendar & CalDAV Sync**: Bidirectional sync through Android Calendar Provider (`CalendarContract`) supporting multiple Google accounts and read/write permissions.
+- **Offline Thirukanitha (Drik) Tamil Calendar**:
+  - Sankranti sunset-rule Tamil Solar Dates (60-year cycle *Prabhava–Akshaya*, *Chithirai–Panguni*)
+  - Sunrise-anchored **Tithi**, **Nakshatra** (+ *Padam*), **Yogam**, **Karanam**, **Rasi**, **Chandrashtamam**
+  - **Sunrise / Sunset**, **Rahu Kalam**, **Yamagandam**, **Kuligai**, **Nalla Neram**, **Gowri Nalla Neram**, and **Shoolam**
+  - 23+ offline Tamil Nadu & global Tamil diaspora city locations
+- **Festivals, Viratham & Subha Muhurtham**:
+  - Rule-based Viratham detection (*Amavasai*, *Pournami*, *Ekadashi*, *Pradosham*, *Sankatahara Chaturthi*, *Sashti*, *Krithigai*, *Thiruvonam*, *Maha Shivaratri*) + curated 2026–2028 festival & Muhurtham packs
+  - Dedicated Viratham reminder scheduler isolated from personal calendar sync
+  - One-tap *"Add to Calendar"* action when you want a festival copied into your personal calendar
+- **Optional Online Pack Updates**: Opt-in HTTPS JSON pack update check with SHA-256 verification; core calendar and Panchangam never require internet access.
 
-Here's what makes Fossify Calendar different:
+## Architecture & Build
 
-**🚫 AD-FREE AND PRIVATE:**  
-Your events remain yours. No ads, no tracking, no intrusive permissions.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full architecture, database isolation (`events.db` v11 vs `yaazh_tamil.db` v1), CI build instructions, and known limitations.
 
-**⏰ FLEXIBLE AND CUSTOMIZABLE:**  
-Craft events precisely with times, durations, reminders, and advanced repetition rules.
+### Build Commands (JDK 17/21 + Android SDK 36)
 
-**🔄 SEAMLESS SYNCING:**  
-Sync effortlessly with Google Calendar, Outlook, Nextcloud, Exchange, and more.
+```bash
+./gradlew detekt
+./gradlew lintFossDebug
+./gradlew testFossDebugUnitTest testGplayDebugUnitTest
+./gradlew assembleFossDebug assembleGplayDebug
+./gradlew assembleFossRelease bundleGplayRelease
+```
 
-**🎨 PERSONALIZE YOUR PLANNER:**  
-Set custom sounds, looping audio streams, vibrations, and themes to match your preferences.
+## License & Attribution
 
-**🌈 VIBRANT WIDGETS:**  
-Brighten your day with beautiful calendar widgets and themes for your home screen.
-
-**📅 EFFORTLESS DAY MANAGEMENT:**  
-Plan your day with ease, whether you're a busy professional or a family organizer.
-
-**🎉 IMPORT CELEBRATIONS:**  
-Never miss a birthday or anniversary! Easily import holidays and special dates.
-
-**🔍 FILTER VIEWS:**  
-Quickly find what you're looking for with event filters.
-
-**📆 MULTIPLE VIEWS:**  
-Switch between daily, weekly, monthly, yearly, and event views effortlessly.
-
-**✨ MATERIAL DESIGN ELEGANCE:**  
-Enjoy an intuitive and user-friendly interface with dynamic themes.
-
-**Plus, Fossify Calendar is open-source!**
-
-Join the vibrant community on GitHub, contribute to the project, and make it uniquely yours.
-
-Download Fossify Calendar now and experience the power of a private and customizable schedule.
-
-➡️ Explore more Fossify apps: https://www.fossify.org<br>
-➡️ Open-Source Code: https://www.github.com/FossifyOrg<br>
-➡️ Join the community on Reddit: https://www.reddit.com/r/Fossify<br>
-➡️ Connect on Telegram: https://t.me/Fossify
-
-<div align="center">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" width="30%">
-<img alt="App image" src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_en-US.png" width="30%">
-</div>
+Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE).
+Based on [Fossify Calendar](https://github.com/FossifyOrg/Calendar) and `org.fossify:commons`.

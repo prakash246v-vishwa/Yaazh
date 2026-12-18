@@ -15,6 +15,9 @@ import org.fossify.calendar.helpers.ROW_COUNT
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MonthViewEvent
+import org.fossify.calendar.tamil.models.ObservanceCategory
+import org.fossify.calendar.tamil.models.TamilDayInfo
+import org.fossify.calendar.tamil.models.VirathamType
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.FontHelper
 import org.fossify.commons.helpers.HIGHER_ALPHA
@@ -64,6 +67,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private var days = ArrayList<DayMonthly>()
     private var dayVerticalOffsets = SparseIntArray()
     private var selectedDayCoords = Point(-1, -1)
+    private var tamilInfoMap: Map<String, TamilDayInfo> = emptyMap()
+    private var tamilDatePaint: Paint
+    private var virathamBadgePaint: Paint
+    private var goldBoxPaint: Paint
 
     constructor(context: Context, attrs: AttributeSet) : this(context, attrs, 0)
 
@@ -115,8 +122,33 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             typeface = FontHelper.getTypeface(context)
         }
 
+        tamilDatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = resources.getColor(R.color.yaazh_text_gold, null)
+            textSize = smallerTextSize * 0.85f
+            textAlign = Paint.Align.CENTER
+            typeface = FontHelper.getTypeface(context)
+        }
+
+        virathamBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = resources.getColor(R.color.yaazh_viratham_purple, null)
+            textSize = smallerTextSize * 0.9f
+            textAlign = Paint.Align.RIGHT
+            typeface = FontHelper.getTypeface(context)
+        }
+
+        goldBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = resources.displayMetrics.density * 1.5f
+            color = resources.getColor(R.color.yaazh_antique_gold, null)
+        }
+
         initWeekDayLetters()
         setupCurrentDayOfWeekIndex()
+    }
+
+    fun updateTamilInfo(infoMap: Map<String, TamilDayInfo>) {
+        tamilInfoMap = infoMap
+        invalidate()
     }
 
     fun updateDays(newDays: ArrayList<DayMonthly>, isMonthDayView: Boolean) {
@@ -266,7 +298,43 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     }
 
                     canvas.drawText(dayNumber, xPosCenter, textY, textPaint)
-                    dayVerticalOffsets.put(day.indexOnMonthView, (verticalOffset + textPaint.textSize * 2).toInt())
+                    var extraTamilOffset = 0
+                    if (!isMonthDayView) {
+                        val tInfo = tamilInfoMap[day.code]
+                        if (tInfo != null && (config.showTamilInMonth || config.showVirathamBadges)) {
+                            val tamilLineY = textY + tamilDatePaint.textSize * 1.15f
+                            if (config.showTamilInMonth) {
+                                tamilDatePaint.color = if (day.isToday && !isPrintVersion) {
+                                    resources.getColor(R.color.yaazh_emerald_primary, null)
+                                } else {
+                                    resources.getColor(R.color.yaazh_text_gold, null)
+                                }.let { if (day.isThisMonth) it else it.adjustAlpha(MEDIUM_ALPHA) }
+                                val label = "${tInfo.tamilDate.dayOfMonth}"
+                                canvas.drawText(label, xPosCenter, tamilLineY, tamilDatePaint)
+                            }
+                            if (config.showVirathamBadges) {
+                                val badge = pickCellBadge(tInfo)
+                                if (badge != null) {
+                                    virathamBadgePaint.color = if (tInfo.isSubhaMuhurtham) {
+                                        resources.getColor(R.color.yaazh_muhurtham_teal, null)
+                                    } else {
+                                        resources.getColor(R.color.yaazh_viratham_purple, null)
+                                    }.let { if (day.isThisMonth) it else it.adjustAlpha(MEDIUM_ALPHA) }
+                                    canvas.drawText(badge, xPos + dayWidth - smallPadding * 3f, textY, virathamBadgePaint)
+                                }
+                            }
+                            extraTamilOffset = (tamilDatePaint.textSize * 1.25f).toInt()
+                        }
+                        if (day.isToday && !isPrintVersion && config.dateBoxStyle == org.fossify.calendar.helpers.DATE_BOX_GOLD_FRAME) {
+                            val inset = smallPadding * 2f
+                            bgRectF.set(xPos + inset, y * dayHeight + weekDaysLetterHeight + inset, xPos + dayWidth - inset, (y + 1) * dayHeight + weekDaysLetterHeight - inset)
+                            canvas.drawRoundRect(bgRectF, BG_CORNER_RADIUS, BG_CORNER_RADIUS, goldBoxPaint)
+                        }
+                    }
+                    dayVerticalOffsets.put(
+                        day.indexOnMonthView,
+                        (verticalOffset + textPaint.textSize * 2 + extraTamilOffset).toInt()
+                    )
                 }
                 curId++
             }
@@ -508,5 +576,26 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     fun updateCurrentlySelectedDay(x: Int, y: Int) {
         selectedDayCoords = Point(x, y)
         invalidate()
+    }
+
+    private fun pickCellBadge(info: TamilDayInfo): String? {
+        val priorityOrder = listOf(
+            VirathamType.AMAVASAI,
+            VirathamType.POURNAMI,
+            VirathamType.EKADASHI,
+            VirathamType.PRADOSHAM,
+            VirathamType.SANKATAHARA_CHATURTHI,
+            VirathamType.SASHTI,
+            VirathamType.KRITHIGAI
+        )
+        for (type in priorityOrder) {
+            if (info.observances.any { it.virathamType == type }) {
+                return type.badgeSymbol
+            }
+        }
+        if (info.observances.any { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday }) {
+            return "★"
+        }
+        return if (info.isSubhaMuhurtham) "✦" else null
     }
 }
