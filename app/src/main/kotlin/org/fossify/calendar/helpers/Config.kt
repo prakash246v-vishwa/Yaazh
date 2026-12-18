@@ -410,4 +410,27 @@ class Config(context: Context) : BaseConfig(context) {
     var installedPackVersion: String
         get() = prefs.getString(YAAZH_INSTALLED_PACK_VERSION, "bundled-1.0.0") ?: "bundled-1.0.0"
         set(value) = prefs.edit().putString(YAAZH_INSTALLED_PACK_VERSION, value).apply()
+
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean(YAAZH_ONBOARDING_COMPLETED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_ONBOARDING_COMPLETED, value).apply()
+
+    var yaazhTileAccentColor: Int
+        get() = prefs.getInt(
+            YAAZH_TILE_ACCENT_COLOR,
+            context.resources.getColor(org.fossify.calendar.R.color.yaazh_antique_gold, null)
+        )
+        set(value) = prefs.edit().putInt(YAAZH_TILE_ACCENT_COLOR, value).apply()
+
+    var yaazhYearViewMode: Int
+        get() = prefs.getInt(YAAZH_YEAR_VIEW_MODE, YEAR_MODE_TAMIL_CARDS)
+        set(value) = prefs.edit().putInt(YAAZH_YEAR_VIEW_MODE, value).apply()
+
+    var googleSyncEnabled: Boolean
+        get() = prefs.getBoolean(YAAZH_GOOGLE_SYNC_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_GOOGLE_SYNC_ENABLED, value).apply()
+
+    var lastGoogleSyncTs: Long
+        get() = prefs.getLong(YAAZH_LAST_GOOGLE_SYNC_TS, 0L)
+        set(value) = prefs.edit().putLong(YAAZH_LAST_GOOGLE_SYNC_TS, value).apply()
 }

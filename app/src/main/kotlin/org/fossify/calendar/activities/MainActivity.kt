@@ -81,22 +81,25 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
 import org.fossify.calendar.models.ListItem
 import org.fossify.calendar.models.ListSectionDay
+import android.content.res.ColorStateList
+import androidx.core.widget.TextViewCompat
+import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.ui.FestivalsVirathamFragment
 import org.fossify.calendar.tamil.ui.PanchangamFragment
 import org.fossify.calendar.tamil.ui.ReminderManagerFragment
+import org.fossify.calendar.tamil.ui.YaazhAboutActivity
 import org.fossify.calendar.tamil.ui.YaazhMoreFragment
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.adjustAlpha
-import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.areDigitsOnly
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.checkWhatsNew
 import org.fossify.commons.extensions.convertToBitmap
 import org.fossify.commons.extensions.fadeIn
 import org.fossify.commons.extensions.fadeOut
@@ -113,7 +116,6 @@ import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.isGone
 import org.fossify.commons.extensions.isVisible
-import org.fossify.commons.extensions.launchMoreAppsFromUsIntent
 import org.fossify.commons.extensions.queryCursor
 import org.fossify.commons.extensions.shortcutManager
 import org.fossify.commons.extensions.showErrorToast
@@ -131,9 +133,7 @@ import org.fossify.commons.helpers.getDateFormatsWithYear
 import org.fossify.commons.helpers.isNougatMR1Plus
 import org.fossify.commons.helpers.isNougatPlus
 import org.fossify.commons.interfaces.RefreshRecyclerViewListener
-import org.fossify.commons.models.FAQItem
 import org.fossify.commons.models.RadioItem
-import org.fossify.commons.models.Release
 import org.fossify.commons.models.SimpleContact
 import org.fossify.commons.views.MyLinearLayoutManager
 import org.fossify.commons.views.MyRecyclerView
@@ -177,7 +177,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        appLaunched(org.fossify.calendar.BuildConfig.APPLICATION_ID)
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(
@@ -187,9 +186,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         ensureBackgroundThread {
             TamilPackRepository(applicationContext).ensureSeeded()
         }
+        if (config.googleSyncEnabled) {
+            GoogleSyncWorker.ensurePeriodicScheduled(applicationContext)
+        }
 
         config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
-        checkWhatsNewDialog()
         binding.calendarFab.beVisibleIf(config.storedView != YEARLY_VIEW && config.storedView != WEEKLY_VIEW)
         binding.calendarFab.setOnClickListener {
             if (config.allowCreatingTasks) {
@@ -232,7 +233,15 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         binding.swipeRefreshLayout.setOnRefreshListener {
-            refreshCalDAVCalendars(true)
+            if (config.caldavSync) {
+                refreshCalDAVCalendars(true)
+            }
+            if (config.googleSyncEnabled) {
+                GoogleSyncWorker.enqueueImmediate(applicationContext)
+            }
+            if (!config.caldavSync) {
+                binding.swipeRefreshLayout.isRefreshing = false
+            }
         }
 
         checkIsViewIntent()
@@ -244,8 +253,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         if (supportFragmentManager.backStackEntryCount > 0) {
             showBackNavigationArrow()
         }
-
-        checkAppOnSDCard()
 
         if (savedInstanceState == null) {
             checkCalDAVUpdateListener()
@@ -342,9 +349,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             findItem(R.id.go_to_today).isVisible =
                 shouldGoToTodayBeVisible && !binding.mainMenu.isSearchOpen
             findItem(R.id.go_to_date).isVisible = config.storedView != EVENTS_LIST_VIEW
-            findItem(R.id.refresh_caldav_calendars).isVisible = config.caldavSync
-            findItem(R.id.more_apps_from_us).isVisible =
-                resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)
+            findItem(R.id.refresh_caldav_calendars).isVisible =
+                config.caldavSync || config.googleSyncEnabled
         }
     }
 
@@ -368,11 +374,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
                 R.id.go_to_date -> showGoToDateDialog()
                 R.id.print -> printView()
                 R.id.filter -> showFilterDialog()
-                R.id.refresh_caldav_calendars -> refreshCalDAVCalendars(true)
+                R.id.refresh_caldav_calendars -> {
+                    if (config.caldavSync) refreshCalDAVCalendars(true)
+                    if (config.googleSyncEnabled) GoogleSyncWorker.enqueueImmediate(applicationContext)
+                }
                 R.id.manage_holidays -> manageHolidays()
                 R.id.add_birthdays -> tryAddBirthdays()
                 R.id.add_anniversaries -> tryAddAnniversaries()
-                R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
                 R.id.settings -> launchSettings()
                 R.id.about -> launchAbout()
                 else -> return@setOnMenuItemClickListener false
@@ -1329,60 +1337,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun launchAbout() {
-        val licenses = LICENSE_JODA
-
-        val faqItems = arrayListOf(
-            FAQItem(
-                title = getString(R.string.app_name),
-                text = R.string.yaazh_attribution_notice
-            ),
-            FAQItem(
-                title = "${getString(R.string.faq_2_title)} ${getString(R.string.faq_2_title_extra)}",
-                text = R.string.faq_2_text
-            ),
-            FAQItem(R.string.faq_5_title, R.string.faq_5_text),
-            FAQItem(R.string.faq_3_title, R.string.faq_3_text),
-            FAQItem(R.string.faq_6_title, R.string.faq_6_text),
-            FAQItem(R.string.faq_1_title, R.string.faq_1_text),
-            FAQItem(
-                title = org.fossify.commons.R.string.faq_1_title_commons,
-                text = org.fossify.commons.R.string.faq_1_text_commons
-            ),
-            FAQItem(
-                title = org.fossify.commons.R.string.faq_4_title_commons,
-                text = org.fossify.commons.R.string.faq_4_text_commons
-            ),
-            FAQItem(R.string.faq_4_title, R.string.faq_4_text)
-        )
-
-        if (resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)) {
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_2_title_commons,
-                    text = org.fossify.commons.R.string.faq_2_text_commons
-                )
-            )
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_6_title_commons,
-                    text = org.fossify.commons.R.string.faq_6_text_commons
-                )
-            )
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_7_title_commons,
-                    text = org.fossify.commons.R.string.faq_7_text_commons
-                )
-            )
-        }
-
-        startAboutActivity(
-            appNameId = R.string.app_name,
-            licenseMask = licenses,
-            versionName = org.fossify.calendar.BuildConfig.VERSION_NAME,
-            faqItems = faqItems,
-            showFAQBeforeMail = true
-        )
+        hideKeyboard()
+        startActivity(Intent(applicationContext, YaazhAboutActivity::class.java))
     }
 
     private fun searchQueryChanged(text: String) {
@@ -1575,8 +1531,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun checkSwipeRefreshAvailability() {
+        val syncActive = config.caldavSync || config.googleSyncEnabled
         binding.swipeRefreshLayout.isEnabled =
-            config.caldavSync && config.pullToRefresh && config.storedView != WEEKLY_VIEW
+            syncActive && config.pullToRefresh && config.storedView != WEEKLY_VIEW
         if (!binding.swipeRefreshLayout.isEnabled) {
             binding.swipeRefreshLayout.isRefreshing = false
         }
@@ -1593,12 +1550,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         updateViewPager(dayCode)
     }
 
-    private fun checkWhatsNewDialog() {
-        arrayListOf<Release>().apply {
-            checkWhatsNew(this, org.fossify.calendar.BuildConfig.VERSION_CODE)
-        }
-    }
-
     private fun setupYaazhBottomNav() {
         binding.navCalendar.setOnClickListener { switchBottomTab(TAB_CALENDAR) }
         binding.navPanchangam.setOnClickListener { switchBottomTab(TAB_PANCHANGAM) }
@@ -1609,6 +1560,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     fun openFestivalsTab() = switchBottomTab(TAB_FESTIVALS)
+
+    fun openRemindersTab() = switchBottomTab(TAB_REMINDERS)
 
     fun openPanchangamForDay(date: org.joda.time.LocalDate) {
         switchBottomTab(TAB_PANCHANGAM)
@@ -1651,7 +1604,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             binding.navMore
         )
         tabs.forEachIndexed { idx, tv ->
-            tv.setTextColor(if (idx == activeBottomTab) gold else white)
+            val tint = if (idx == activeBottomTab) gold else white
+            tv.setTextColor(tint)
+            TextViewCompat.setCompoundDrawableTintList(tv, ColorStateList.valueOf(tint))
             val style = if (idx == activeBottomTab) {
                 android.graphics.Typeface.BOLD
             } else {
@@ -1659,6 +1614,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             }
             tv.setTypeface(null, style)
         }
+        val palette = YaazhThemeHelper.getPalette(this)
+        binding.calendarCoordinator.setBackgroundColor(palette.backgroundColor)
     }
 
     companion object {

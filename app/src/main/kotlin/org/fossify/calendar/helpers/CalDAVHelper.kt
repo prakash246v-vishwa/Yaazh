@@ -21,6 +21,8 @@ import org.fossify.calendar.extensions.scheduleCalDAVSync
 import org.fossify.calendar.extensions.toLocalAllDayEvent
 import org.fossify.calendar.extensions.toUtcAllDayEvent
 import org.fossify.calendar.extensions.updateWidgets
+import org.fossify.calendar.google.GoogleSyncConstants
+import org.fossify.calendar.google.GoogleSyncHook
 import org.fossify.calendar.models.Attendee
 import org.fossify.calendar.models.CalDAVCalendar
 import org.fossify.calendar.models.CalendarEntity
@@ -84,6 +86,19 @@ class CalDAVHelper(val context: Context) {
 
     @SuppressLint("MissingPermission")
     fun getCalDAVCalendars(ids: String, showToasts: Boolean): ArrayList<CalDAVCalendar> {
+        val suppressedGoogleEmails = GoogleSyncHook.getConnectedGoogleEmails(context)
+        val raw = getCalDAVCalendarsRaw(ids, showToasts)
+        if (suppressedGoogleEmails.isEmpty()) return raw
+        val filtered = ArrayList<CalDAVCalendar>(raw.size)
+        raw.filterNot {
+            it.accountType == GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE &&
+                suppressedGoogleEmails.contains(it.accountName.lowercase())
+        }.forEach { filtered.add(it) }
+        return filtered
+    }
+
+    @SuppressLint("MissingPermission")
+    fun getCalDAVCalendarsRaw(ids: String, showToasts: Boolean): ArrayList<CalDAVCalendar> {
         val calendars = ArrayList<CalDAVCalendar>()
         if (
             !context.hasPermission(PERMISSION_WRITE_CALENDAR) ||

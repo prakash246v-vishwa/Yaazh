@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import org.fossify.calendar.activities.ManageCalendarsActivity
 import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.databinding.FragmentYaazhMoreBinding
+import org.fossify.calendar.google.ui.GoogleSyncActivity
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.commons.extensions.toast
 
@@ -27,6 +28,9 @@ class YaazhMoreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.moreGoogleSyncBtn.setOnClickListener {
+            startActivity(Intent(requireContext(), GoogleSyncActivity::class.java))
+        }
         binding.moreSettingsBtn.setOnClickListener {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))
         }

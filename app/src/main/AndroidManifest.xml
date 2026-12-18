@@ -25,9 +25,7 @@
         android:name="android.permission.USE_FINGERPRINT"
         tools:node="remove" />
 
-    <uses-permission
-        android:name="android.permission.ACCESS_NETWORK_STATE"
-        tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"
@@ -220,6 +218,33 @@
             android:configChanges="orientation"
             android:exported="false"
             android:label="@string/yaazh_customization_title"
+            android:parentActivityName=".activities.SettingsActivity" />
+
+        <activity
+            android:name=".tamil.ui.YaazhWelcomeActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/app_name" />
+
+        <activity
+            android:name=".google.ui.GoogleSyncActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/yaazh_google_sync_title"
+            android:parentActivityName=".activities.SettingsActivity" />
+
+        <activity
+            android:name=".tamil.ui.YaazhAboutActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/about"
+            android:parentActivityName=".activities.SettingsActivity" />
+
+        <activity
+            android:name=".tamil.ui.YaazhPrivacyActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/yaazh_privacy_title"
             android:parentActivityName=".activities.SettingsActivity" />
 
         <activity

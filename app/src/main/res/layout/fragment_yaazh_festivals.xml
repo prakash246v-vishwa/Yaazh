@@ -3,14 +3,16 @@
     android:id="@+id/festivals_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/yaazh_emerald_dark"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
         <TextView
             android:id="@+id/festivals_title"
@@ -18,27 +20,34 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/yaazh_nav_festivals"
-            android:textSize="20sp"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <Button
             android:id="@+id/festivals_year_btn"
-            style="?android:attr/buttonBarButtonStyle"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="2026" />
+            android:layout_height="34dp"
+            android:background="@drawable/bg_yaazh_gold_pill"
+            android:paddingHorizontal="12dp"
+            android:text="2026"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="10dp">
 
         <Button
             android:id="@+id/tab_festivals"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:text="@string/yaazh_festivals_tab"
             android:textSize="12sp" />
@@ -46,7 +55,7 @@
         <Button
             android:id="@+id/tab_viratham"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="@string/yaazh_viratham_tab"
@@ -55,17 +64,81 @@
         <Button
             android:id="@+id/tab_muhurtham"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="@string/yaazh_muhurtham_tab"
             android:textSize="12sp" />
     </LinearLayout>
 
+    <EditText
+        android:id="@+id/festivals_search_input"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_yaazh_card"
+        android:hint="Search festival, Viratham or Tamil month..."
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:paddingHorizontal="12dp"
+        android:textColor="@color/yaazh_text_primary"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/muhurtham_filter_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/muhurtham_month_filter_btn"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_yaazh_gold_pill"
+            android:text="@string/yaazh_muhurtham_filter_all"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/muhurtham_preferred_filter_btn"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_yaazh_gold_pill"
+            android:text="@string/yaazh_muhurtham_filter_preferred"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/festivals_recycler"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:layout_weight="1" />
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="14dp" />
+
+    <Button
+        android:id="@+id/festivals_view_full_btn"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_yaazh_gold_pill"
+        android:text="@string/yaazh_view_full_list"
+        android:textColor="@color/yaazh_emerald_primary"
+        android:textSize="13sp"
+        android:textStyle="bold" />
 </LinearLayout>

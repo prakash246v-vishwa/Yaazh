@@ -50,10 +50,19 @@
         </LinearLayout>
 
         <Button
-            android:id="@+id/more_settings_btn"
+            android:id="@+id/more_google_sync_btn"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:backgroundTint="@color/yaazh_emerald_primary"
+            android:text="@string/yaazh_settings_google_sync"
+            android:textColor="@android:color/white" />
+
+        <Button
+            android:id="@+id/more_settings_btn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:text="@string/settings" />
 
         <Button

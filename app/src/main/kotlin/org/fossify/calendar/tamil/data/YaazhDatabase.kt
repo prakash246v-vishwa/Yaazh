@@ -4,27 +4,120 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Isolated Room database for YAAZH Tamil festivals, Muhurtham dates, Viratham reminder preferences,
- * and offline/optional-online pack metadata. Never shares tables with Fossify's events.db.
+ * pack metadata, and Google OAuth sync state. Never shares tables with Fossify's events.db.
  */
 @Database(
     entities = [
         FestivalEntity::class,
         MuhurthamEntity::class,
         VirathamReminderEntity::class,
-        PackStateEntity::class
+        PackStateEntity::class,
+        GoogleAccountEntity::class,
+        GoogleCalendarEntity::class,
+        GoogleEventLinkEntity::class,
+        ReminderStateEntity::class
     ],
-    version = 1
+    version = 2
 )
 abstract class YaazhDatabase : RoomDatabase() {
     abstract fun festivalDao(): FestivalDao
     abstract fun muhurthamDao(): MuhurthamDao
     abstract fun virathamReminderDao(): VirathamReminderDao
     abstract fun packStateDao(): PackStateDao
+    abstract fun googleAccountDao(): GoogleAccountDao
+    abstract fun googleCalendarDao(): GoogleCalendarDao
+    abstract fun googleEventLinkDao(): GoogleEventLinkDao
+    abstract fun reminderStateDao(): ReminderStateDao
 
     companion object {
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `google_accounts` (
+                        `email` TEXT NOT NULL PRIMARY KEY,
+                        `display_name` TEXT NOT NULL,
+                        `photo_url` TEXT NOT NULL,
+                        `granted_scopes` TEXT NOT NULL,
+                        `consent_granted` INTEGER NOT NULL,
+                        `is_connected` INTEGER NOT NULL,
+                        `last_synced_at` INTEGER NOT NULL,
+                        `last_error` TEXT NOT NULL,
+                        `added_at` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `google_calendars` (
+                        `compositeId` TEXT NOT NULL PRIMARY KEY,
+                        `account_email` TEXT NOT NULL,
+                        `google_calendar_id` TEXT NOT NULL,
+                        `summary` TEXT NOT NULL,
+                        `color_hex` TEXT NOT NULL,
+                        `access_role` TEXT NOT NULL,
+                        `is_primary` INTEGER NOT NULL,
+                        `is_enabled` INTEGER NOT NULL,
+                        `sync_token` TEXT NOT NULL,
+                        `last_synced_at` INTEGER NOT NULL,
+                        `local_calendar_id` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_google_calendars_account_email` " +
+                        "ON `google_calendars` (`account_email`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_google_calendars_local_calendar_id` " +
+                        "ON `google_calendars` (`local_calendar_id`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `google_event_links` (
+                        `localEventId` INTEGER NOT NULL PRIMARY KEY,
+                        `account_email` TEXT NOT NULL,
+                        `google_calendar_id` TEXT NOT NULL,
+                        `google_event_id` TEXT NOT NULL,
+                        `etag` TEXT NOT NULL,
+                        `ical_uid` TEXT NOT NULL,
+                        `recurring_event_id` TEXT NOT NULL,
+                        `sync_status` TEXT NOT NULL,
+                        `last_remote_updated` INTEGER NOT NULL,
+                        `last_synced_at` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_google_event_links_account_email` " +
+                        "ON `google_event_links` (`account_email`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_google_event_links_google_calendar_id_google_event_id` " +
+                        "ON `google_event_links` (`google_calendar_id`, `google_event_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_google_event_links_sync_status` " +
+                        "ON `google_event_links` (`sync_status`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `reminder_states` (
+                        `reminderKey` TEXT NOT NULL PRIMARY KEY,
+                        `snoozed_until_ts` INTEGER NOT NULL,
+                        `is_completed` INTEGER NOT NULL,
+                        `updated_at` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var instance: YaazhDatabase? = null
 
@@ -34,7 +127,9 @@ abstract class YaazhDatabase : RoomDatabase() {
                     context.applicationContext,
                     YaazhDatabase::class.java,
                     "yaazh_tamil.db"
-                ).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { instance = it }
             }
         }
     }

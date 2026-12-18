@@ -16,6 +16,7 @@ import org.fossify.calendar.databinding.TopNavigationBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.getViewBitmap
+import org.fossify.calendar.extensions.launchNewEventIntent
 import org.fossify.calendar.extensions.printBitmap
 import org.fossify.calendar.helpers.*
 import org.fossify.calendar.interfaces.NavigationListener
@@ -42,6 +43,9 @@ class DayFragment : Fragment() {
         mDayCode = requireArguments().getString(DAY_CODE)!!
         setupButtons()
         loadTamilDaySummary()
+        binding.dayAddEventCta.setOnClickListener {
+            requireContext().launchNewEventIntent(mDayCode)
+        }
         return binding.root
     }
 
@@ -49,12 +53,14 @@ class DayFragment : Fragment() {
         val ctx = context ?: return
         val date = TamilFormatter.parseDayCode(mDayCode) ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.dayHolder.setBackgroundColor(palette.backgroundColor)
         YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette)
-        binding.dayTamilDateHeader.setTextColor(palette.primaryColor)
-        binding.dayPanchangamMoreLink.setTextColor(palette.accentColor)
-        binding.dayPanchangamGridSummary.setTextColor(palette.textColor)
-        binding.dayTamilSpecialLine.setTextColor(palette.primaryColor)
+        binding.dayEventsHeading.setTextColor(palette.primaryColor)
+        binding.dayEventsCount.setTextColor(palette.primaryColor)
         binding.dayTamilPanchangamCard.setOnClickListener {
+            (activity as? MainActivity)?.openPanchangamForDay(date)
+        }
+        binding.dayPanchangamMoreLink.setOnClickListener {
             (activity as? MainActivity)?.openPanchangamForDay(date)
         }
 
@@ -66,11 +72,6 @@ class DayFragment : Fragment() {
             val use24h = ctx.config.use24HourFormat
             val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
-            val summary = "${getString(R.string.yaazh_tithi)}: ${p.tithi.name.ta}  •  " +
-                "${getString(R.string.yaazh_nakshatra)}: ${p.nakshatra.name.ta}\n" +
-                "${getString(R.string.yaazh_yogam)}: ${p.yogam.name.ta}  •  " +
-                "${getString(R.string.yaazh_karanam)}: ${p.karanam.name.ta}\n" +
-                "${getString(R.string.yaazh_rahu_kalam)}: $rahu  •  ${getString(R.string.yaazh_yamagandam)}: $yama"
             val specials = buildList {
                 if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
                 info.observances.forEach { add("${it.virathamType?.badgeSymbol ?: "•"} ${it.title.ta}") }
@@ -78,9 +79,16 @@ class DayFragment : Fragment() {
             activity?.runOnUiThread {
                 if (isAdded) {
                     binding.dayTamilDateHeader.text =
-                        "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
+                        "${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
+                    binding.dayTamilWeekdaySub.text =
+                        "${td.tamilYear.ta} (${td.tamilYear.en}) • ${td.weekday.ta}"
                     binding.dayPanchangamMoreLink.text = "${getString(R.string.yaazh_todays_panchangam)} →"
-                    binding.dayPanchangamGridSummary.text = summary
+                    binding.dayCellTithi.text = YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)
+                    binding.dayCellNakshatra.text = YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)
+                    binding.dayCellYogam.text = YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)
+                    binding.dayCellKaranam.text = YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)
+                    binding.dayCellRahu.text = rahu
+                    binding.dayCellYama.text = yama
                     binding.dayTamilSpecialLine.text = if (specials.isEmpty()) {
                         "${td.weekday.ta} • ${p.paksha.ta}"
                     } else {
@@ -165,6 +173,7 @@ class DayFragment : Fragment() {
         if (activity == null)
             return
 
+        binding.dayEventsCount.text = events.size.toString()
         DayEventsAdapter(activity as SimpleActivity, events, binding.dayEvents, mDayCode) {
             editEvent(it as Event)
         }.apply {

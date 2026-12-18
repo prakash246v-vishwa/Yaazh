@@ -1,6 +1,7 @@
 package org.fossify.calendar.fragments
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Resources
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,6 +10,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.MainActivity
+import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.databinding.FragmentMonthBinding
 import org.fossify.calendar.databinding.TopNavigationBinding
 import org.fossify.calendar.extensions.config
@@ -150,6 +152,13 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 (activity as MainActivity).showGoToDateDialog()
             }
         }
+
+        binding.monthSettingsBtn.setOnClickListener {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java))
+        }
+        binding.monthReminderStrip.setOnClickListener {
+            (activity as? MainActivity)?.openRemindersTab()
+        }
     }
 
     private fun updateDays(days: ArrayList<DayMonthly>) {
@@ -163,7 +172,11 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         val ctx = context ?: return
         val targetDate = Formatter.getDateTimeFromCode(mDayCode)
         val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
+        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, 10f)
         YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
+        binding.monthReminderText.setTextColor(palette.primaryColor)
+        binding.monthReminderChevron.setTextColor(palette.accentColor)
         binding.monthImportantHeader.setTextColor(palette.primaryColor)
         binding.monthImportantViewAll.setTextColor(palette.accentColor)
         binding.monthImportantSummary.setTextColor(palette.textColor)
@@ -210,11 +223,24 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     .map { obs -> "${info.gregorianDay}: ${obs.title.ta}" }
             }.distinct().take(MAX_MONTH_HIGHLIGHTS)
 
+            val nextReminderHighlight = thisMonthInfos
+                .flatMap { info ->
+                    info.observances
+                        .filter { it.virathamType != null || it.isGovtHoliday }
+                        .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
+                }
+                .firstOrNull()
+
             activity?.runOnUiThread {
                 if (isAdded) {
                     binding.monthViewWrapper.updateTamilInfo(infoMap)
                     binding.monthTamilSubtitle.text = subtitle
                     binding.monthTamilSubtitle.beVisible()
+                    binding.monthReminderText.text = if (nextReminderHighlight != null) {
+                        "${getString(R.string.yaazh_vidhi_reminder)} • $nextReminderHighlight"
+                    } else {
+                        getString(R.string.yaazh_vidhi_reminder)
+                    }
                     binding.monthImportantSummary.text = if (highlights.isEmpty()) {
                         getString(R.string.yaazh_subtitle)
                     } else {
@@ -229,6 +255,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         topNavigationBinding.apply {
             topLeftArrow.beGone()
             topRightArrow.beGone()
+            binding.monthHeritageBanner.beGone()
+            binding.monthReminderStrip.beGone()
             binding.monthImportantDaysCard.beGone()
             topValue.setTextColor(resources.getColor(org.fossify.commons.R.color.theme_light_text_color))
             binding.monthViewWrapper.togglePrintMode()
@@ -237,6 +265,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
             topLeftArrow.beVisible()
             topRightArrow.beVisible()
+            binding.monthHeritageBanner.beVisible()
+            binding.monthReminderStrip.beVisible()
             binding.monthImportantDaysCard.beVisible()
             topValue.setTextColor(requireContext().getProperTextColor())
             binding.monthViewWrapper.togglePrintMode()

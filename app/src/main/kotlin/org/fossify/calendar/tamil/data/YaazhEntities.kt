@@ -51,3 +51,66 @@ data class PackStateEntity(
     @ColumnInfo(name = "source") val source: String,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )
+
+@Entity(tableName = "google_accounts")
+data class GoogleAccountEntity(
+    @PrimaryKey val email: String,
+    @ColumnInfo(name = "display_name") val displayName: String,
+    @ColumnInfo(name = "photo_url") val photoUrl: String = "",
+    @ColumnInfo(name = "granted_scopes") val grantedScopes: String = "",
+    @ColumnInfo(name = "consent_granted") val consentGranted: Boolean = false,
+    @ColumnInfo(name = "is_connected") val isConnected: Boolean = true,
+    @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long = 0L,
+    @ColumnInfo(name = "last_error") val lastError: String = "",
+    @ColumnInfo(name = "added_at") val addedAt: Long = 0L,
+)
+
+@Entity(
+    tableName = "google_calendars",
+    indices = [
+        Index(value = ["account_email"]),
+        Index(value = ["local_calendar_id"])
+    ]
+)
+data class GoogleCalendarEntity(
+    @PrimaryKey val compositeId: String,
+    @ColumnInfo(name = "account_email") val accountEmail: String,
+    @ColumnInfo(name = "google_calendar_id") val googleCalendarId: String,
+    @ColumnInfo(name = "summary") val summary: String,
+    @ColumnInfo(name = "color_hex") val colorHex: String,
+    @ColumnInfo(name = "access_role") val accessRole: String,
+    @ColumnInfo(name = "is_primary") val isPrimary: Boolean = false,
+    @ColumnInfo(name = "is_enabled") val isEnabled: Boolean = true,
+    @ColumnInfo(name = "sync_token") val syncToken: String = "",
+    @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long = 0L,
+    @ColumnInfo(name = "local_calendar_id") val localCalendarId: Long = 0L,
+)
+
+@Entity(
+    tableName = "google_event_links",
+    indices = [
+        Index(value = ["account_email"]),
+        Index(value = ["google_calendar_id", "google_event_id"]),
+        Index(value = ["sync_status"])
+    ]
+)
+data class GoogleEventLinkEntity(
+    @PrimaryKey val localEventId: Long,
+    @ColumnInfo(name = "account_email") val accountEmail: String,
+    @ColumnInfo(name = "google_calendar_id") val googleCalendarId: String,
+    @ColumnInfo(name = "google_event_id") val googleEventId: String,
+    @ColumnInfo(name = "etag") val etag: String = "",
+    @ColumnInfo(name = "ical_uid") val iCalUid: String = "",
+    @ColumnInfo(name = "recurring_event_id") val recurringEventId: String = "",
+    @ColumnInfo(name = "sync_status") val syncStatus: String,
+    @ColumnInfo(name = "last_remote_updated") val lastRemoteUpdated: Long = 0L,
+    @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long = 0L,
+)
+
+@Entity(tableName = "reminder_states")
+data class ReminderStateEntity(
+    @PrimaryKey val reminderKey: String,
+    @ColumnInfo(name = "snoozed_until_ts") val snoozedUntilTs: Long = 0L,
+    @ColumnInfo(name = "is_completed") val isCompleted: Boolean = false,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long = 0L,
+)

@@ -1,6 +1,8 @@
 package org.fossify.calendar.tamil.ui
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,7 +21,10 @@ import org.fossify.calendar.tamil.engine.VirathamRulesEngine
 import org.fossify.calendar.tamil.models.BilingualText
 import org.fossify.calendar.tamil.models.CityLocation
 import org.fossify.calendar.tamil.models.ObservanceCategory
+import org.fossify.calendar.tamil.models.TamilConstants
 import org.fossify.commons.dialogs.RadioGroupDialog
+import org.fossify.commons.extensions.beGone
+import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.RadioItem
 import org.joda.time.LocalDate
@@ -31,12 +36,19 @@ class FestivalsVirathamFragment : Fragment() {
         val title: String,
         val dateSummary: String,
         val description: String,
+        val tamilMonthIndex: Int = -1,
+        val isPreferred: Boolean = false,
     )
 
     private var _binding: FragmentYaazhFestivalsBinding? = null
     private val binding get() = _binding!!
     private var selectedYear = LocalDate.now().year.coerceIn(MIN_SUPPORTED_YEAR, MAX_SUPPORTED_YEAR)
     private var activeTab = TAB_FESTIVALS
+    private var searchQuery = ""
+    private var selectedTamilMonthFilter = -1
+    private var preferredOnlyFilter = false
+    private var showFullList = false
+    private var cachedRows: List<ObservanceRow> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -54,16 +66,37 @@ class FestivalsVirathamFragment : Fragment() {
         binding.festivalsYearBtn.setOnClickListener { showYearPicker() }
         binding.tabFestivals.setOnClickListener {
             activeTab = TAB_FESTIVALS
+            showFullList = false
             loadData()
         }
         binding.tabViratham.setOnClickListener {
             activeTab = TAB_VIRATHAM
+            showFullList = false
             loadData()
         }
         binding.tabMuhurtham.setOnClickListener {
             activeTab = TAB_MUHURTHAM
+            showFullList = false
             loadData()
         }
+        binding.muhurthamMonthFilterBtn.setOnClickListener { showTamilMonthFilterDialog() }
+        binding.muhurthamPreferredFilterBtn.setOnClickListener {
+            preferredOnlyFilter = !preferredOnlyFilter
+            applyFilterAndRender()
+        }
+        binding.festivalsViewFullBtn.setOnClickListener {
+            showFullList = !showFullList
+            applyFilterAndRender()
+        }
+        binding.festivalsSearchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                applyFilterAndRender()
+            }
+
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
     }
 
     override fun onResume() {
@@ -82,12 +115,35 @@ class FestivalsVirathamFragment : Fragment() {
         }
     }
 
+    private fun showTamilMonthFilterDialog() {
+        val act = activity ?: return
+        val items = ArrayList<RadioItem>().apply {
+            add(RadioItem(-1, getString(R.string.yaazh_muhurtham_filter_all), -1))
+            TamilConstants.TAMIL_MONTHS.forEachIndexed { idx, m ->
+                add(RadioItem(idx, "${m.ta} (${m.en})", idx))
+            }
+        }
+        RadioGroupDialog(act, items, selectedTamilMonthFilter + 1) { chosen ->
+            selectedTamilMonthFilter = chosen as? Int ?: -1
+            applyFilterAndRender()
+        }
+    }
+
     private fun loadData() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
-        binding.festivalsTitle.setTextColor(palette.primaryColor)
-        updateTabButtons(palette)
+        val buttons = listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham)
+        buttons.forEachIndexed { idx, btn ->
+            if (idx == activeTab) {
+                btn.setBackgroundColor(palette.primaryColor)
+                btn.setTextColor(android.graphics.Color.WHITE)
+            } else {
+                btn.setBackgroundColor(palette.cardColor)
+                btn.setTextColor(palette.textColor)
+            }
+        }
+        if (activeTab == TAB_MUHURTHAM) binding.muhurthamFilterBar.beVisible() else binding.muhurthamFilterBar.beGone()
 
         val yearToLoad = selectedYear
         val tabToLoad = activeTab
@@ -101,22 +157,13 @@ class FestivalsVirathamFragment : Fragment() {
             }
             activity?.runOnUiThread {
                 if (_binding != null) {
-                    binding.festivalsRecycler.adapter = ObservanceAdapter(rows, palette) { row ->
-                        activity?.let { act ->
-                            YaazhThemeHelper.addObservanceToPersonalCalendar(
-                                act,
-                                row.date,
-                                row.title,
-                                row.description
-                            )
-                        }
-                    }
+                    cachedRows = rows
+                    applyFilterAndRender()
                 }
             }
         }
     }
 
-    private fun updateTabButtons(palette: YaazhThemeHelper.HeritagePalette) {
         val buttons = listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham)
         buttons.forEachIndexed { idx, btn ->
             if (idx == activeTab) {
@@ -129,12 +176,55 @@ class FestivalsVirathamFragment : Fragment() {
         }
     }
 
+    private fun applyFilterAndRender() {
+        val ctx = context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.muhurthamMonthFilterBtn.text = if (selectedTamilMonthFilter in 0 until TamilConstants.MONTHS_IN_YEAR) {
+            TamilConstants.TAMIL_MONTHS[selectedTamilMonthFilter].ta
+        } else {
+            getString(R.string.yaazh_muhurtham_filter_all)
+        }
+        binding.muhurthamPreferredFilterBtn.text = if (preferredOnlyFilter) {
+            "★ ${getString(R.string.yaazh_muhurtham_filter_preferred)}"
+        } else {
+            getString(R.string.yaazh_muhurtham_filter_preferred)
+        }
+
+        val q = searchQuery.lowercase()
+        val filtered = cachedRows.filter { row ->
+            val matchQuery = q.isEmpty() ||
+                row.title.lowercase().contains(q) ||
+                row.dateSummary.lowercase().contains(q) ||
+                row.description.lowercase().contains(q)
+            val matchMonth = activeTab != TAB_MUHURTHAM ||
+                selectedTamilMonthFilter < 0 ||
+                row.tamilMonthIndex == selectedTamilMonthFilter
+            val matchPreferred = activeTab != TAB_MUHURTHAM || !preferredOnlyFilter || row.isPreferred
+            matchQuery && matchMonth && matchPreferred
+        }
+
+        val displayList = if (showFullList || q.isNotEmpty() || filtered.size <= COLLAPSED_LIMIT) {
+            binding.festivalsViewFullBtn.beGone()
+            filtered
+        } else {
+            binding.festivalsViewFullBtn.text = "${getString(R.string.yaazh_view_full_list)} (${filtered.size}) →"
+            binding.festivalsViewFullBtn.beVisible()
+            filtered.take(COLLAPSED_LIMIT)
+        }
+
+        binding.festivalsRecycler.adapter = ObservanceAdapter(displayList, palette) { row ->
+            activity?.let { act ->
+                YaazhThemeHelper.addObservanceToPersonalCalendar(act, row.date, row.title, row.description)
+            }
+        }
+    }
+
     private fun buildFestivalRows(
         repo: TamilPackRepository,
         year: Int,
         city: CityLocation,
     ): List<ObservanceRow> {
-        val ctx = requireContext()
+        val ctx = context ?: return emptyList()
         return repo.getFestivalsForYear(year).mapNotNull { item ->
             val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
             val td = TamilDateCalculator.computeTamilDate(date, city)
@@ -150,7 +240,8 @@ class FestivalsVirathamFragment : Fragment() {
                     td.month.ta,
                     td.dayOfMonth
                 ),
-                description = "${item.descriptionTa} (${item.descriptionEn})"
+                description = "${item.descriptionTa} (${item.descriptionEn})",
+                tamilMonthIndex = td.monthIndex
             )
         }
     }
@@ -159,7 +250,7 @@ class FestivalsVirathamFragment : Fragment() {
         year: Int,
         city: CityLocation,
     ): List<ObservanceRow> {
-        val ctx = requireContext()
+        val ctx = context ?: return emptyList()
         val rows = ArrayList<ObservanceRow>()
         var date = LocalDate(year, 1, 1)
         val end = LocalDate(year, LAST_MONTH_DEC, LAST_DAY_DEC)
@@ -184,7 +275,8 @@ class FestivalsVirathamFragment : Fragment() {
                             td.dayOfMonth,
                             td.weekdayShort.ta
                         ),
-                        description = item.description.ta
+                        description = item.description.ta,
+                        tamilMonthIndex = td.monthIndex
                     )
                 )
             }
@@ -213,7 +305,9 @@ class FestivalsVirathamFragment : Fragment() {
                     td.dayOfMonth,
                     td.weekday.ta
                 ),
-                description = "${td.tamilYear.ta} ஆண்டு"
+                description = "${td.tamilYear.ta} • ${item.paksha}",
+                tamilMonthIndex = td.monthIndex,
+                isPreferred = item.isPreferred
             )
         }
     }
@@ -267,6 +361,7 @@ class FestivalsVirathamFragment : Fragment() {
         private const val MAX_SUPPORTED_YEAR = 2028
         private const val LAST_MONTH_DEC = 12
         private const val LAST_DAY_DEC = 31
+        private const val COLLAPSED_LIMIT = 15
         private val SUPPORTED_YEARS = listOf(2026, 2027, 2028)
     }
 }

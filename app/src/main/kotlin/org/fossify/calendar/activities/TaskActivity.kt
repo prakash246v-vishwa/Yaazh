@@ -78,7 +78,6 @@ import org.fossify.commons.extensions.addBitIf
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getDatePickerDialogTheme
 import org.fossify.commons.extensions.getFormattedMinutes
@@ -142,10 +141,6 @@ class TaskActivity : SimpleActivity() {
         setContentView(binding.root)
         setupOptionsMenu()
         refreshMenuItems()
-
-        if (checkAppSideloading()) {
-            return
-        }
 
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.taskNestedScrollview))
         setupMaterialScrollListener(binding.taskNestedScrollview, binding.taskAppbar)

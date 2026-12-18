@@ -1,8 +1,10 @@
 package org.fossify.calendar.activities
 
 import android.content.Intent
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.getNewEventTimestampFromCode
 import org.fossify.calendar.helpers.*
+import org.fossify.calendar.tamil.ui.YaazhWelcomeActivity
 import org.fossify.commons.activities.BaseSplashActivity
 import org.joda.time.DateTime
 
@@ -38,6 +40,7 @@ class SplashActivity : BaseSplashActivity() {
                 }
             }
 
+            !config.onboardingCompleted -> startActivity(Intent(this, YaazhWelcomeActivity::class.java))
             else -> startActivity(Intent(this, MainActivity::class.java))
         }
         finish()

@@ -60,6 +60,9 @@ import org.fossify.calendar.interfaces.WeekFragmentListener
 import org.fossify.calendar.interfaces.WeeklyCalendar
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.EventWeeklyView
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.calendar.views.CurrentTimeIndicatorView
 import org.fossify.calendar.views.MyScrollView
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -308,6 +311,65 @@ class WeekFragment : Fragment(), WeeklyCalendar {
 
             binding.weekLettersHolder.addView(label)
             curDay = curDay.plusDays(1)
+        }
+        populateTamilWeekStrip()
+    }
+
+    private fun populateTamilWeekStrip() {
+        val ctx = context ?: return
+        val stripHolder = binding.weekTamilStripHolder
+        val daysCount = config.weeklyViewDays
+        val startDay = weekDateTime
+        ensureBackgroundThread {
+            val city = CityRepository.getSelectedCity(ctx)
+            val repo = TamilPackRepository(ctx)
+            val palette = YaazhThemeHelper.getPalette(ctx)
+            val daySummaries = (0 until daysCount).map { offset ->
+                val dt = startDay.plusDays(offset)
+                val info = repo.getDayInfo(dt.toLocalDate(), city)
+                val badge = info.observances.firstOrNull()?.title?.ta
+                    ?: if (info.isSubhaMuhurtham) "✦ முகூர்த்தம்" else ""
+                Triple(dt, info.tamilDate, badge)
+            }
+            activity?.runOnUiThread {
+                if (isAdded && !mWasDestroyed) {
+                    stripHolder.removeAllViews()
+                    val density = resources.displayMetrics.density
+                    for ((dt, td, badge) in daySummaries) {
+                        val dayCode = Formatter.getDayCodeFromDateTime(dt)
+                        val card = android.widget.TextView(ctx).apply {
+                            val label = buildString {
+                                append("${td.weekdayShort.ta} ${dt.dayOfMonth} • ${td.month.ta} ${td.dayOfMonth}")
+                                if (badge.isNotBlank()) {
+                                    append("\n$badge")
+                                }
+                            }
+                            text = label
+                            textSize = 11f
+                            setTextColor(palette.primaryColor)
+                            setPadding(
+                                (10 * density).toInt(),
+                                (5 * density).toInt(),
+                                (10 * density).toInt(),
+                                (5 * density).toInt()
+                            )
+                            YaazhThemeHelper.styleCard(this, palette, 10f)
+                            val lp = android.widget.LinearLayout.LayoutParams(
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                marginEnd = (6 * density).toInt()
+                            }
+                            layoutParams = lp
+                            setOnClickListener {
+                                (activity as? MainActivity)?.openDayFromWeekly(Formatter.getDateTimeFromCode(dayCode))
+                            }
+                        }
+                        stripHolder.addView(card)
+                    }
+                    listener?.updateHoursTopMargin(binding.weekTopHolder.height)
+                }
+            }
         }
     }
 

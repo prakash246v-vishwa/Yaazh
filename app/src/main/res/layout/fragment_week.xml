@@ -11,10 +11,26 @@
         android:background="@drawable/stroke_bottom"
         android:gravity="center_vertical">
 
+        <HorizontalScrollView
+            android:id="@+id/week_tamil_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="4dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/week_tamil_strip_holder"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
         <LinearLayout
             android:id="@+id/week_letters_holder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_below="@+id/week_tamil_scroll"
             android:background="@drawable/stroke_bottom"
             android:gravity="center_vertical"
             android:orientation="horizontal"

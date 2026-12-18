@@ -9,7 +9,15 @@ import android.util.SparseIntArray
 import android.view.View
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.*
+import org.fossify.calendar.helpers.BORDER_STYLE_DASHED
+import org.fossify.calendar.helpers.BORDER_STYLE_NONE
 import org.fossify.calendar.helpers.COLUMN_COUNT
+import org.fossify.calendar.helpers.DATE_BOX_EMERALD_PILL
+import org.fossify.calendar.helpers.DATE_BOX_GOLD_FRAME
+import org.fossify.calendar.helpers.DATE_BOX_MINIMAL
+import org.fossify.calendar.helpers.DATE_BOX_ROUNDED
+import org.fossify.calendar.helpers.FONT_STYLE_BOLD_HERITAGE
+import org.fossify.calendar.helpers.FONT_STYLE_SERIF
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.ROW_COUNT
 import org.fossify.calendar.models.DayMonthly
@@ -40,6 +48,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val BADGE_RIGHT_PAD_MULT = 3f
+        private const val PILL_INSET_DP = 2f
+        private const val PILL_RADIUS_DP = 6f
+        private const val DASH_INTERVAL = 10f
+        private const val TILE_FILL_ALPHA = 0.72f
     }
 
     private var textPaint: Paint
@@ -77,6 +89,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private var tamilDatePaint: Paint
     private var virathamBadgePaint: Paint
     private var goldBoxPaint: Paint
+    private var tileFillPaint: Paint
+    private var tileBorderPaint: Paint
+    private var weekdayPillPaint: Paint
+    private var customTypeface: Typeface = FontHelper.getTypeface(context)
 
     constructor(context: Context, attrs: AttributeSet) : this(context, attrs, 0)
 
@@ -145,19 +161,54 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         goldBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = resources.displayMetrics.density * GOLD_STROKE_DP
-            color = resources.getColor(R.color.yaazh_antique_gold, null)
+            color = config.yaazhTileAccentColor
         }
 
+        tileFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = resources.getColor(R.color.yaazh_warm_cream_card, null).adjustAlpha(TILE_FILL_ALPHA)
+        }
+
+        tileBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = resources.displayMetrics.density
+            color = resources.getColor(R.color.yaazh_warm_cream_border, null)
+        }
+
+        weekdayPillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+
+        applyCustomizationStyles()
         initWeekDayLetters()
         setupCurrentDayOfWeekIndex()
     }
 
+    private fun applyCustomizationStyles() {
+        customTypeface = when (config.yaazhFontStyle) {
+            FONT_STYLE_BOLD_HERITAGE -> Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
+            FONT_STYLE_SERIF -> Typeface.SERIF
+            else -> FontHelper.getTypeface(context)
+        }
+        textPaint.typeface = customTypeface
+        tamilDatePaint.typeface = customTypeface
+        goldBoxPaint.color = config.yaazhTileAccentColor
+        circleStrokePaint.color = config.yaazhTileAccentColor
+
+        tileBorderPaint.pathEffect = when (config.borderStyle) {
+            BORDER_STYLE_DASHED -> DashPathEffect(floatArrayOf(DASH_INTERVAL, DASH_INTERVAL), 0f)
+            else -> null
+        }
+    }
+
     fun updateTamilInfo(infoMap: Map<String, TamilDayInfo>) {
+        applyCustomizationStyles()
         tamilInfoMap = infoMap
         invalidate()
     }
 
     fun updateDays(newDays: ArrayList<DayMonthly>, isMonthDayView: Boolean) {
+        applyCustomizationStyles()
         this.isMonthDayView = isMonthDayView
         days = newDays
         showWeekNumbers = config.showWeekNumbers
@@ -230,6 +281,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             for (x in 0 until COLUMN_COUNT) {
                 val day = days.getOrNull(curId)
                 if (day != null) {
+                    drawDayTileCard(canvas, day, x, y)
                     val dayNumber = day.value.toString()
                     val textPaint = getTextPaint(day)
                     textPaint.getTextBounds(dayNumber, 0, dayNumber.length, dayTextRect)
@@ -340,15 +392,42 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     private fun addWeekDayLetters(canvas: Canvas) {
+        val pillColors = intArrayOf(
+            Color.parseColor("#D97706"),
+            Color.parseColor("#15803D"),
+            Color.parseColor("#0F766E"),
+            Color.parseColor("#1D4ED8"),
+            Color.parseColor("#4F46E5"),
+            Color.parseColor("#6B2D90"),
+            Color.parseColor("#B22222")
+        )
+        val firstDayIdx = (config.firstDayOfWeek - 1).mod(COLUMN_COUNT)
+        val pad = resources.displayMetrics.density * PILL_INSET_DP
+        val radius = resources.displayMetrics.density * PILL_RADIUS_DP
         for (i in 0 until COLUMN_COUNT) {
-            val xPos = horizontalOffset + (i + 1) * dayWidth - dayWidth / 2
-            var weekDayLetterPaint = textPaint
-            if (i == currDayOfWeek && !isPrintVersion) {
-                weekDayLetterPaint = getColoredPaint(primaryColor)
-            } else if (highlightWeekends && context.isWeekendIndex(i)) {
-                weekDayLetterPaint = getColoredPaint(weekendsTextColor)
+            val left = horizontalOffset + i * dayWidth + pad
+            val right = horizontalOffset + (i + 1) * dayWidth - pad
+            val xPos = (left + right) / 2f
+            val weekdayOrdinal = (firstDayIdx + i).mod(COLUMN_COUNT)
+
+            if (!isPrintVersion && !isMonthDayView) {
+                weekdayPillPaint.color = pillColors[weekdayOrdinal]
+                bgRectF.set(left, pad * 2f, right, weekDaysLetterHeight - pad * 2f)
+                canvas.drawRoundRect(bgRectF, radius, radius, weekdayPillPaint)
             }
-            canvas.drawText(dayLetters[i], xPos, weekDaysLetterHeight * 0.7f, weekDayLetterPaint)
+
+            val weekDayLetterPaint = if (!isPrintVersion && !isMonthDayView) {
+                getColoredPaint(Color.WHITE).apply {
+                    isFakeBoldText = true
+                }
+            } else if (i == currDayOfWeek && !isPrintVersion) {
+                getColoredPaint(primaryColor)
+            } else if (highlightWeekends && context.isWeekendIndex(i)) {
+                getColoredPaint(weekendsTextColor)
+            } else {
+                textPaint
+            }
+            canvas.drawText(dayLetters[i], xPos, weekDaysLetterHeight * 0.68f, weekDayLetterPaint)
         }
     }
 
@@ -610,16 +689,48 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         canvas.drawText(badge, xPos + dayWidth - smallPadding * BADGE_RIGHT_PAD_MULT, textY, virathamBadgePaint)
     }
 
+    private fun drawDayTileCard(canvas: Canvas, day: DayMonthly, x: Int, y: Int) {
+        if (isMonthDayView || isPrintVersion) return
+        val inset = smallPadding * 1.5f
+        val left = horizontalOffset + x * dayWidth + inset
+        val top = y * dayHeight + weekDaysLetterHeight + inset
+        val right = horizontalOffset + (x + 1) * dayWidth - inset
+        val bottom = (y + 1) * dayHeight + weekDaysLetterHeight - inset
+        val radius = resources.displayMetrics.density * PILL_RADIUS_DP
+        bgRectF.set(left, top, right, bottom)
+
+        val boxStyle = config.dateBoxStyle
+        if (boxStyle != DATE_BOX_MINIMAL) {
+            tileFillPaint.color = if (day.isToday && boxStyle == DATE_BOX_EMERALD_PILL) {
+                resources.getColor(R.color.yaazh_emerald_surface, null)
+            } else {
+                resources.getColor(R.color.yaazh_warm_cream_card, null).adjustAlpha(TILE_FILL_ALPHA)
+            }
+            canvas.drawRoundRect(bgRectF, radius, radius, tileFillPaint)
+        }
+
+        if (config.borderStyle != BORDER_STYLE_NONE) {
+            tileBorderPaint.color = if (day.isToday) {
+                config.yaazhTileAccentColor
+            } else {
+                resources.getColor(R.color.yaazh_warm_cream_border, null)
+            }
+            canvas.drawRoundRect(bgRectF, radius, radius, tileBorderPaint)
+        }
+    }
+
     private fun drawTodayGoldBox(canvas: Canvas, day: DayMonthly, y: Int, xPos: Float) {
-        val useGoldBox = config.dateBoxStyle == org.fossify.calendar.helpers.DATE_BOX_GOLD_FRAME
-        if (!day.isToday || isPrintVersion || !useGoldBox) return
+        val boxStyle = config.dateBoxStyle
+        if (!day.isToday || isPrintVersion) return
+        if (boxStyle != DATE_BOX_GOLD_FRAME && boxStyle != DATE_BOX_ROUNDED) return
         val inset = smallPadding * 2f
         val left = xPos + inset
         val top = y * dayHeight + weekDaysLetterHeight + inset
         val right = xPos + dayWidth - inset
         val bottom = (y + 1) * dayHeight + weekDaysLetterHeight - inset
         bgRectF.set(left, top, right, bottom)
-        canvas.drawRoundRect(bgRectF, BG_CORNER_RADIUS, BG_CORNER_RADIUS, goldBoxPaint)
+        val radius = if (boxStyle == DATE_BOX_ROUNDED) BG_CORNER_RADIUS * 2f else BG_CORNER_RADIUS
+        canvas.drawRoundRect(bgRectF, radius, radius, goldBoxPaint)
     }
 
     private fun pickCellBadge(info: TamilDayInfo): String? {

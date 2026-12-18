@@ -9,7 +9,10 @@
 ## Key Features
 
 - **Full Fossify Calendar Parity**: Monthly, Monthly-Daily, Weekly, Daily, Yearly, and Event List views; Tasks; Recurrence rules; Exact reminders; ICS import/export; Automatic daily backups; Search; Home screen widgets.
-- **Google Calendar & CalDAV Sync**: Bidirectional sync through Android Calendar Provider (`CalendarContract`) supporting multiple Google accounts and read/write permissions.
+- **Google Calendar OAuth Sync & CalDAV**:
+  - Official in-app Google OAuth 2.0 (`CredentialManager` + `AuthorizationClient` + Google Calendar API v3) with multi-account support, per-calendar enable/disable toggles, incremental sync tokens, bidirectional CRUD/recurrence exceptions, token revocation, and zero password storage.
+  - Third-party CalDAV support (DAVx5, Nextcloud, etc.) preserved with automatic duplicate suppression for OAuth-connected Google accounts.
+  - See [docs/GOOGLE_CLOUD_SETUP.md](docs/GOOGLE_CLOUD_SETUP.md) for Google Cloud Console OAuth client IDs and `YAAZH_GOOGLE_WEB_CLIENT_ID` build setup.
 - **Offline Thirukanitha (Drik) Tamil Calendar**:
   - Sankranti sunset-rule Tamil Solar Dates (60-year cycle *Prabhava–Akshaya*, *Chithirai–Panguni*)
   - Sunrise-anchored **Tithi**, **Nakshatra** (+ *Padam*), **Yogam**, **Karanam**, **Rasi**, **Chandrashtamam**

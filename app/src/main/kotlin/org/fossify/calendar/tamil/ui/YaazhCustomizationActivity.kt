@@ -1,7 +1,15 @@
 package org.fossify.calendar.tamil.ui
 
+import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.RoundRectShape
 import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.ActivityYaazhCustomizationBinding
@@ -26,16 +34,60 @@ import org.fossify.commons.extensions.viewBinding
 
 class YaazhCustomizationActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityYaazhCustomizationBinding::inflate)
+    private var selectedAccentColor: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        title = getString(R.string.yaazh_customization_title)
+        supportActionBar?.hide()
+
+        selectedAccentColor = config.yaazhTileAccentColor
+        binding.customBackBtn.setOnClickListener { finish() }
 
         loadBoxAndBorderSelections()
         loadFontAndThemeSelections()
+        renderColorSwatches()
         setupListeners()
         refreshPreview()
+    }
+
+    private fun renderColorSwatches() {
+        val swatches = listOf(
+            getColor(R.color.yaazh_antique_gold),
+            getColor(R.color.yaazh_emerald_primary),
+            getColor(R.color.yaazh_viratham_purple),
+            getColor(R.color.yaazh_festival_crimson),
+            getColor(R.color.yaazh_muhurtham_teal),
+            Color.parseColor("#1D4ED8"),
+            getColor(R.color.yaazh_rahu_amber)
+        )
+        val density = resources.displayMetrics.density
+        val sizePx = (SWATCH_SIZE_DP * density).toInt()
+        val marginPx = (SWATCH_MARGIN_DP * density).toInt()
+        val row = binding.customColorSwatchesRow
+        row.removeAllViews()
+
+        for (colorVal in swatches) {
+            val selected = colorVal == selectedAccentColor
+            val swatchView = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply {
+                    marginEnd = marginPx
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(colorVal)
+                    val strokePx = if (selected) (SWATCH_SELECTED_STROKE_DP * density).toInt() else 1
+                    val strokeColor = if (selected) Color.BLACK else Color.LTGRAY
+                    setStroke(strokePx, strokeColor)
+                }
+                setOnClickListener {
+                    selectedAccentColor = colorVal
+                    renderColorSwatches()
+                    refreshPreview()
+                }
+            }
+            row.addView(swatchView)
+        }
     }
 
     private fun loadBoxAndBorderSelections() {
@@ -108,18 +160,46 @@ class YaazhCustomizationActivity : SimpleActivity() {
             else -> FONT_STYLE_CLASSIC
         }
         config.heritageBgPreset = selectedThemePreset()
+        config.yaazhTileAccentColor = selectedAccentColor
     }
 
     private fun refreshPreview() {
         saveChoices()
         val palette = YaazhThemeHelper.getPalette(this)
+        binding.customRoot.setBackgroundColor(palette.backgroundColor)
         binding.customScroll.setBackgroundColor(palette.backgroundColor)
-        binding.customHeader.setTextColor(palette.primaryColor)
-        YaazhThemeHelper.styleCard(binding.customPreviewCard, palette)
+
+        val density = resources.displayMetrics.density
+        val corner = if (config.dateBoxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
+        val radiusPx = corner * density
+
+        if (config.borderStyle == BORDER_STYLE_DASHED) {
+            val radii = FloatArray(RADII_COUNT) { radiusPx }
+            val shape = ShapeDrawable(RoundRectShape(radii, null, null)).apply {
+                paint.color = selectedAccentColor
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = PREVIEW_STROKE_DP * density
+                paint.pathEffect = DashPathEffect(floatArrayOf(DASH_LEN, DASH_LEN), 0f)
+            }
+            binding.customPreviewCard.background = shape
+        } else {
+            binding.customPreviewCard.background = GradientDrawable().apply {
+                setColor(
+                    if (config.dateBoxStyle == DATE_BOX_EMERALD_PILL) {
+                        getColor(R.color.yaazh_emerald_surface)
+                    } else {
+                        palette.cardColor
+                    }
+                )
+                cornerRadius = radiusPx
+                if (config.borderStyle != BORDER_STYLE_NONE) {
+                    setStroke((PREVIEW_STROKE_DP * density).toInt(), selectedAccentColor)
+                }
+            }
+        }
 
         binding.customPreviewTamil.setTextColor(palette.primaryColor)
         binding.customPreviewGregorian.setTextColor(palette.textColor)
-
         val tf = when (config.yaazhFontStyle) {
             FONT_STYLE_BOLD_HERITAGE -> Typeface.DEFAULT_BOLD
             FONT_STYLE_SERIF -> Typeface.SERIF
@@ -127,5 +207,16 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
         binding.customPreviewTamil.typeface = tf
         binding.customPreviewGregorian.typeface = tf
+    }
+
+    companion object {
+        private const val SWATCH_SIZE_DP = 34
+        private const val SWATCH_MARGIN_DP = 10
+        private const val SWATCH_SELECTED_STROKE_DP = 3
+        private const val PREVIEW_ROUND_CORNER_DP = 22f
+        private const val PREVIEW_STD_CORNER_DP = 12f
+        private const val PREVIEW_STROKE_DP = 2f
+        private const val RADII_COUNT = 8
+        private const val DASH_LEN = 12f
     }
 }

@@ -76,3 +76,97 @@ interface PackStateDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun upsert(state: PackStateEntity)
 }
+
+@Dao
+interface GoogleAccountDao {
+    @Query("SELECT * FROM google_accounts ORDER BY added_at ASC")
+    fun getAll(): List<GoogleAccountEntity>
+
+    @Query("SELECT * FROM google_accounts WHERE is_connected = 1 ORDER BY added_at ASC")
+    fun getConnected(): List<GoogleAccountEntity>
+
+    @Query("SELECT email FROM google_accounts WHERE is_connected = 1")
+    fun getConnectedEmails(): List<String>
+
+    @Query("SELECT * FROM google_accounts WHERE email = :email")
+    fun getByEmail(email: String): GoogleAccountEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsert(account: GoogleAccountEntity)
+
+    @Query("DELETE FROM google_accounts WHERE email = :email")
+    fun deleteByEmail(email: String)
+}
+
+@Dao
+interface GoogleCalendarDao {
+    @Query("SELECT * FROM google_calendars WHERE account_email = :email ORDER BY is_primary DESC, summary ASC")
+    fun getByAccount(email: String): List<GoogleCalendarEntity>
+
+    @Query("SELECT * FROM google_calendars WHERE is_enabled = 1")
+    fun getEnabled(): List<GoogleCalendarEntity>
+
+    @Query("SELECT * FROM google_calendars WHERE local_calendar_id = :localCalendarId LIMIT 1")
+    fun getByLocalCalendarId(localCalendarId: Long): GoogleCalendarEntity?
+
+    @Query("SELECT * FROM google_calendars WHERE compositeId = :compositeId")
+    fun getByCompositeId(compositeId: String): GoogleCalendarEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsert(calendar: GoogleCalendarEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsertAll(calendars: List<GoogleCalendarEntity>)
+
+    @Query("DELETE FROM google_calendars WHERE account_email = :email")
+    fun deleteByAccount(email: String)
+}
+
+@Dao
+interface GoogleEventLinkDao {
+    @Query("SELECT * FROM google_event_links WHERE localEventId = :localEventId")
+    fun getByLocalEventId(localEventId: Long): GoogleEventLinkEntity?
+
+    @Query(
+        "SELECT * FROM google_event_links WHERE account_email = :email " +
+            "AND google_calendar_id = :googleCalendarId AND google_event_id = :googleEventId LIMIT 1"
+    )
+    fun getByRemoteId(
+        email: String,
+        googleCalendarId: String,
+        googleEventId: String,
+    ): GoogleEventLinkEntity?
+
+    @Query(
+        "SELECT * FROM google_event_links WHERE account_email = :email " +
+            "AND google_calendar_id = :googleCalendarId"
+    )
+    fun getByCalendar(email: String, googleCalendarId: String): List<GoogleEventLinkEntity>
+
+    @Query("SELECT * FROM google_event_links WHERE sync_status != 'SYNCED'")
+    fun getPendingDirty(): List<GoogleEventLinkEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsert(link: GoogleEventLinkEntity)
+
+    @Query("DELETE FROM google_event_links WHERE localEventId = :localEventId")
+    fun deleteByLocalEventId(localEventId: Long)
+
+    @Query("DELETE FROM google_event_links WHERE account_email = :email")
+    fun deleteByAccount(email: String)
+}
+
+@Dao
+interface ReminderStateDao {
+    @Query("SELECT * FROM reminder_states")
+    fun getAll(): List<ReminderStateEntity>
+
+    @Query("SELECT * FROM reminder_states WHERE reminderKey = :key")
+    fun getByKey(key: String): ReminderStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsert(state: ReminderStateEntity)
+
+    @Query("DELETE FROM reminder_states WHERE reminderKey = :key")
+    fun deleteByKey(key: String)
+}

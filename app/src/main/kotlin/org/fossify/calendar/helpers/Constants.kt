@@ -168,6 +168,13 @@ const val YAAZH_HERITAGE_BG_PRESET = "yaazh_heritage_bg_preset"
 const val YAAZH_ONLINE_UPDATES_ENABLED = "yaazh_online_updates_enabled"
 const val YAAZH_LAST_PACK_CHECK_TS = "yaazh_last_pack_check_ts"
 const val YAAZH_INSTALLED_PACK_VERSION = "yaazh_installed_pack_version"
+const val YAAZH_ONBOARDING_COMPLETED = "yaazh_onboarding_completed"
+const val YAAZH_TILE_ACCENT_COLOR = "yaazh_tile_accent_color"
+const val YAAZH_YEAR_VIEW_MODE = "yaazh_year_view_mode"
+const val YAAZH_GOOGLE_SYNC_ENABLED = "yaazh_google_sync_enabled"
+const val YAAZH_LAST_GOOGLE_SYNC_TS = "yaazh_last_google_sync_ts"
+const val YEAR_MODE_TAMIL_CARDS = 0
+const val YEAR_MODE_MINI_GRIDS = 1
 
 const val TAMIL_LANG_BILINGUAL = 0
 const val TAMIL_LANG_TAMIL_ONLY = 1
@@ -211,7 +218,7 @@ const val FLAG_TASK_COMPLETED = 8
 // constants related to ICS file exporting / importing
 const val BEGIN_CALENDAR = "BEGIN:VCALENDAR"
 const val END_CALENDAR = "END:VCALENDAR"
-const val CALENDAR_PRODID = "PRODID:-//Fossify//NONSGML Event Calendar//EN"
+const val CALENDAR_PRODID = "PRODID:-//YAAZH//NONSGML Yaazh Tamil Calendar//EN"
 const val CALENDAR_VERSION = "VERSION:2.0"
 const val BEGIN_EVENT = "BEGIN:VEVENT"
 const val END_EVENT = "END:VEVENT"

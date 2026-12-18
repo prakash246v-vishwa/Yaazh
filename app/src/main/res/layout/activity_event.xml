@@ -15,9 +15,9 @@
             android:id="@+id/event_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/color_primary"
+            android:background="@color/yaazh_emerald_dark"
             app:menu="@menu/menu_event"
-            app:title="@string/app_launcher_name"
+            app:title="@string/new_event"
             app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
 
     </org.fossify.commons.views.MyAppBarLayout>
@@ -688,6 +688,20 @@
                 android:layout_marginTop="@dimen/medium_margin"
                 android:background="@color/divider_grey"
                 android:importantForAccessibility="no" />
+
+            <Button
+                android:id="@+id/event_save_cta"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_below="@+id/event_color_divider"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="20dp"
+                android:backgroundTint="@color/yaazh_emerald_primary"
+                android:text="@string/yaazh_save_button"
+                android:textColor="@android:color/white"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
         </RelativeLayout>
     </androidx.core.widget.NestedScrollView>

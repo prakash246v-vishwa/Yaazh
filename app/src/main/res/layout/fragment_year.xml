@@ -6,14 +6,59 @@
 
     <include layout="@layout/top_navigation" />
 
+    <LinearLayout
+        android:id="@+id/year_mode_toggle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/top_left_arrow"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="6dp">
+
+        <Button
+            android:id="@+id/year_mode_tamil_btn"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:text="@string/yaazh_year_tamil_grid"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/year_mode_grid_btn"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/yaazh_year_gregorian_grid"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/year_tamil_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/year_mode_toggle"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="10dp">
+
+        <GridLayout
+            android:id="@+id/year_tamil_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="3"
+            android:rowCount="4" />
+    </ScrollView>
+
     <GridLayout
         android:id="@+id/calendar_wrapper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@+id/top_left_arrow"
+        android:layout_below="@+id/year_mode_toggle"
         android:columnCount="3"
         android:padding="@dimen/yearly_padding_side"
-        android:rowCount="4">
+        android:rowCount="4"
+        android:visibility="gone">
 
         <include
             android:id="@+id/month_1_holder"

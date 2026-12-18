@@ -111,6 +111,7 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MyTimeZone
 import org.fossify.calendar.models.Reminder
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
@@ -121,7 +122,6 @@ import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getDatePickerDialogTheme
 import org.fossify.commons.extensions.getFormattedMinutes
@@ -217,10 +217,6 @@ class EventActivity : SimpleActivity() {
         setContentView(binding.root)
         setupOptionsMenu()
         refreshMenuItems()
-
-        if (checkAppSideloading()) {
-            return
-        }
 
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.eventNestedScrollview))
         setupMaterialScrollListener(binding.eventNestedScrollview, binding.eventAppbar)
@@ -571,6 +567,16 @@ class EventActivity : SimpleActivity() {
         eventColorHolder.setOnClickListener {
             showEventColorDialog()
         }
+
+        eventSaveCta.setOnClickListener {
+            if (::mEvent.isInitialized) {
+                saveCurrentEvent()
+            }
+        }
+
+        val palette = YaazhThemeHelper.getPalette(this@EventActivity)
+        eventCoordinator.setBackgroundColor(palette.backgroundColor)
+        YaazhThemeHelper.styleCard(eventHolder, palette, 16f)
 
         updateTextColors(eventNestedScrollview)
         updateIconColors()
