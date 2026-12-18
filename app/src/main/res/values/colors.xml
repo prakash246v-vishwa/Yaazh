@@ -2,6 +2,39 @@
 <resources>
     <color name="red_text">@color/md_red_400_dark</color>
     <color name="default_birthdays_color">@color/md_blue_800</color>
-    <color name="default_holidays_color">@color/md_green_700</color>
+    <color name="default_holidays_color">@color/yaazh_emerald_primary</color>
     <color name="default_anniversaries_color">@color/md_red_400_dark</color>
+
+    <!-- YAAZH Heritage Design System -->
+    <color name="yaazh_emerald_primary">#0F5132</color>
+    <color name="yaazh_emerald_dark">#093420</color>
+    <color name="yaazh_emerald_light">#1A6B45</color>
+    <color name="yaazh_emerald_surface">#E8F2EC</color>
+
+    <color name="yaazh_antique_gold">#C9972C</color>
+    <color name="yaazh_antique_gold_bright">#E6B84D</color>
+    <color name="yaazh_antique_gold_soft">#F7EBD0</color>
+    <color name="yaazh_antique_gold_border">#D9B86C</color>
+
+    <color name="yaazh_warm_cream">#FAF4E6</color>
+    <color name="yaazh_warm_cream_card">#FFFDF7</color>
+    <color name="yaazh_warm_cream_elevated">#F3E9D2</color>
+    <color name="yaazh_warm_cream_border">#E3D2AA</color>
+
+    <color name="yaazh_text_primary">#1D241E</color>
+    <color name="yaazh_text_secondary">#556157</color>
+    <color name="yaazh_text_gold">#8E6411</color>
+
+    <color name="yaazh_viratham_purple">#6B2D90</color>
+    <color name="yaazh_viratham_purple_soft">#EFE3F7</color>
+    <color name="yaazh_festival_crimson">#B22222</color>
+    <color name="yaazh_muhurtham_teal">#0E7490</color>
+    <color name="yaazh_rahu_amber">#B45309</color>
+
+    <!-- Heritage Dark Mode -->
+    <color name="yaazh_dark_bg">#0A1712</color>
+    <color name="yaazh_dark_card">#12261E</color>
+    <color name="yaazh_dark_border">#254537</color>
+    <color name="yaazh_dark_text">#F4ECD8</color>
+    <color name="yaazh_dark_text_muted">#B6C3B9</color>
 </resources>

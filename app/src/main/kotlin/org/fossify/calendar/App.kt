@@ -1,14 +1,33 @@
 package org.fossify.calendar
 
+import androidx.core.content.ContextCompat
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.hasDummyAlarm
 import org.fossify.calendar.jobs.AppStartupWorker
 import org.fossify.commons.FossifyApp
 
 class App : FossifyApp() {
     override fun onCreate() {
+        initializeYaazhHeritageDefaults()
         super.onCreate()
         if (!hasDummyAlarm()) {
             AppStartupWorker.start(this)
+        }
+    }
+
+    private fun initializeYaazhHeritageDefaults() {
+        val cfg = config
+        if (!cfg.yaazhThemeInitialized) {
+            cfg.primaryColor = ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
+            cfg.accentColor = ContextCompat.getColor(this, R.color.yaazh_antique_gold)
+            cfg.backgroundColor = ContextCompat.getColor(this, R.color.yaazh_warm_cream)
+            cfg.textColor = ContextCompat.getColor(this, R.color.yaazh_text_primary)
+            cfg.appIconColor = ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
+            cfg.widgetBgColor = ContextCompat.getColor(this, R.color.yaazh_warm_cream_card)
+            cfg.widgetTextColor = ContextCompat.getColor(this, R.color.yaazh_text_primary)
+            cfg.highlightWeekends = true
+            cfg.highlightWeekendsColor = ContextCompat.getColor(this, R.color.yaazh_festival_crimson)
+            cfg.yaazhThemeInitialized = true
         }
     }
 }

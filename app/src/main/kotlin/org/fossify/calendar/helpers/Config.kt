@@ -362,4 +362,52 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(LAST_USED_SHOW_LIST_WIDGET_HEADER, true)
         set(lastUsedShowListWidgetHeader) = prefs.edit()
             .putBoolean(LAST_USED_SHOW_LIST_WIDGET_HEADER, lastUsedShowListWidgetHeader).apply()
+
+    var yaazhThemeInitialized: Boolean
+        get() = prefs.getBoolean(YAAZH_THEME_INITIALIZED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_THEME_INITIALIZED, value).apply()
+
+    var showTamilInMonth: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_TAMIL_IN_MONTH, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_TAMIL_IN_MONTH, value).apply()
+
+    var showVirathamBadges: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_VIRATHAM_BADGES, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_VIRATHAM_BADGES, value).apply()
+
+    var tamilLanguageMode: Int
+        get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_BILINGUAL)
+        set(value) = prefs.edit().putInt(YAAZH_TAMIL_LANGUAGE_MODE, value).apply()
+
+    var panchangamCityId: String
+        get() = prefs.getString(YAAZH_PANCHANGAM_CITY_ID, "chennai") ?: "chennai"
+        set(value) = prefs.edit().putString(YAAZH_PANCHANGAM_CITY_ID, value).apply()
+
+    var dateBoxStyle: Int
+        get() = prefs.getInt(YAAZH_DATE_BOX_STYLE, DATE_BOX_GOLD_FRAME)
+        set(value) = prefs.edit().putInt(YAAZH_DATE_BOX_STYLE, value).apply()
+
+    var borderStyle: Int
+        get() = prefs.getInt(YAAZH_BORDER_STYLE, BORDER_STYLE_SOLID)
+        set(value) = prefs.edit().putInt(YAAZH_BORDER_STYLE, value).apply()
+
+    var yaazhFontStyle: Int
+        get() = prefs.getInt(YAAZH_FONT_STYLE, FONT_STYLE_CLASSIC)
+        set(value) = prefs.edit().putInt(YAAZH_FONT_STYLE, value).apply()
+
+    var heritageBgPreset: Int
+        get() = prefs.getInt(YAAZH_HERITAGE_BG_PRESET, HERITAGE_BG_CREAM)
+        set(value) = prefs.edit().putInt(YAAZH_HERITAGE_BG_PRESET, value).apply()
+
+    var onlineUpdatesEnabled: Boolean
+        get() = prefs.getBoolean(YAAZH_ONLINE_UPDATES_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_ONLINE_UPDATES_ENABLED, value).apply()
+
+    var lastPackCheckTs: Long
+        get() = prefs.getLong(YAAZH_LAST_PACK_CHECK_TS, 0L)
+        set(value) = prefs.edit().putLong(YAAZH_LAST_PACK_CHECK_TS, value).apply()
+
+    var installedPackVersion: String
+        get() = prefs.getString(YAAZH_INSTALLED_PACK_VERSION, "bundled-1.0.0") ?: "bundled-1.0.0"
+        set(value) = prefs.edit().putString(YAAZH_INSTALLED_PACK_VERSION, value).apply()
 }

@@ -155,6 +155,44 @@ const val AUTO_BACKUP_PAST_ENTRIES = "auto_backup_past_entries"
 const val LAST_AUTO_BACKUP_TIME = "last_auto_backup_time"
 const val LAST_USED_SHOW_LIST_WIDGET_HEADER = "last_used_show_widget_header"
 
+// YAAZH Tamil Calendar & Heritage Preferences
+const val YAAZH_THEME_INITIALIZED = "yaazh_theme_initialized"
+const val YAAZH_SHOW_TAMIL_IN_MONTH = "yaazh_show_tamil_in_month"
+const val YAAZH_SHOW_VIRATHAM_BADGES = "yaazh_show_viratham_badges"
+const val YAAZH_TAMIL_LANGUAGE_MODE = "yaazh_tamil_language_mode"
+const val YAAZH_PANCHANGAM_CITY_ID = "yaazh_panchangam_city_id"
+const val YAAZH_DATE_BOX_STYLE = "yaazh_date_box_style"
+const val YAAZH_BORDER_STYLE = "yaazh_border_style"
+const val YAAZH_FONT_STYLE = "yaazh_font_style"
+const val YAAZH_HERITAGE_BG_PRESET = "yaazh_heritage_bg_preset"
+const val YAAZH_ONLINE_UPDATES_ENABLED = "yaazh_online_updates_enabled"
+const val YAAZH_LAST_PACK_CHECK_TS = "yaazh_last_pack_check_ts"
+const val YAAZH_INSTALLED_PACK_VERSION = "yaazh_installed_pack_version"
+
+const val TAMIL_LANG_BILINGUAL = 0
+const val TAMIL_LANG_TAMIL_ONLY = 1
+const val TAMIL_LANG_ENGLISH_ONLY = 2
+
+const val DATE_BOX_ROUNDED = 0
+const val DATE_BOX_GOLD_FRAME = 1
+const val DATE_BOX_EMERALD_PILL = 2
+const val DATE_BOX_MINIMAL = 3
+
+const val BORDER_STYLE_SOLID = 0
+const val BORDER_STYLE_DASHED = 1
+const val BORDER_STYLE_NONE = 2
+
+const val FONT_STYLE_CLASSIC = 0
+const val FONT_STYLE_BOLD_HERITAGE = 1
+const val FONT_STYLE_SERIF = 2
+
+const val HERITAGE_BG_CREAM = 0
+const val HERITAGE_BG_TEMPLE_GOLD = 1
+const val HERITAGE_BG_EMERALD_MIST = 2
+const val HERITAGE_BG_DARK_FOREST = 3
+
+const val VIRATHAM_ALARM_BASE_REQUEST_CODE = 1_000_000
+
 // repeat_rule for monthly and yearly repetition
 const val REPEAT_SAME_DAY =
     1                           // i.e. 25th every month, or 3rd june (if yearly repetition)

@@ -1,2 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="app_launcher_name">யாழ் – YAAZH</string>
+    <string name="change_view">காட்சி மாற்றம்</string>
+    <string name="daily_view">நாள் காட்சி</string>
+    <string name="weekly_view">வாரம் தோறும்</string>
+    <string name="monthly_view">மாதக் காட்சி</string>
+    <string name="monthly_daily_view">மாத மற்றும் நாள் காட்சி</string>
+    <string name="yearly_view">ஆண்டு காலண்டர்</string>
+    <string name="simple_event_list">நிகழ்வு பட்டியல்</string>
+    <string name="no_upcoming_events">வரவிருக்கும் நிகழ்வுகள் இல்லை.</string>
+    <string name="go_to_today">இன்று செல்</string>
+    <string name="go_to_date">தேதிக்குச் செல்</string>
+
+    <string name="event">நிகழ்வு</string>
+    <string name="edit_event">நிகழ்வு திருத்து</string>
+    <string name="new_event">நிகழ்வு சேர்க்க</string>
+    <string name="create_new_event">புதிய நிகழ்வு சேர்க்க</string>
+    <string name="duplicate_event">நிகழ்வு நகலெடு</string>
+    <string name="title_empty">தலைப்பு காலியாக இருக்கக்கூடாது</string>
+    <string name="end_before_start">முடிவு நேரம் தொடக்க நேரத்திற்கு முன் இருக்கக்கூடாது</string>
+    <string name="event_added">நிகழ்வு சேர்க்கப்பட்டது</string>
+    <string name="event_updated">நிகழ்வு புதுப்பிக்கப்பட்டது</string>
+    <string name="all_day">முழு நாள்</string>
+    <string name="location">இடம்</string>
+    <string name="description">விளக்கம்</string>
+
+    <string name="task">பணி</string>
+    <string name="tasks">பணிகள்</string>
+    <string name="new_task">புதிய பணி</string>
+    <string name="edit_task">பணி திருத்து</string>
+    <string name="mark_completed">முடிந்ததாக குறி</string>
+    <string name="mark_incomplete">முடியாததாக குறி</string>
+
+    <string name="repetition">மீண்டும் நிகழுமா?</string>
+    <string name="no_repetition">மீண்டும் இல்லை</string>
+    <string name="daily">தினமும்</string>
+    <string name="weekly">வாரம் தோறும்</string>
+    <string name="monthly">மாதம் தோறும்</string>
+    <string name="yearly">ஆண்டு தோறும்</string>
+    <string name="repeat">மீண்டும்</string>
+
+    <string name="reminder">நினைவூட்டல்</string>
+    <string name="reminders">நினைவூட்டல்கள்</string>
+    <string name="event_types">காலண்டர்கள்</string>
+    <string name="holidays">விடுமுறை நாட்கள்</string>
+    <string name="manage_holidays">விடுமுறைகளை நிர்வகி</string>
+    <string name="caldav_sync">Google / CalDAV ஒத்திசைவு</string>
+    <string name="refresh_caldav_calendars">காலண்டர்களை புதுப்பி</string>
+    <string name="syncing">ஒத்திசைக்கப்படுகிறது…</string>
+    <string name="synchronization_completed">ஒத்திசைவு முடிந்தது</string>
+
+    <!-- YAAZH Tamil Calendar & Heritage Strings -->
+    <string name="yaazh_subtitle">தமிழ் நாள்காட்டி</string>
+    <string name="yaazh_nav_calendar">காலண்டர்</string>
+    <string name="yaazh_nav_panchangam">பஞ்சாங்கம்</string>
+    <string name="yaazh_nav_festivals">பண்டிகைகள்</string>
+    <string name="yaazh_nav_reminders">நினைவூட்டல்</string>
+    <string name="yaazh_nav_more">மேலும்</string>
+    <string name="yaazh_daily_detail">நாள் விவரம்</string>
+    <string name="yaazh_todays_panchangam">இன்றைய பஞ்சாங்கம்</string>
+    <string name="yaazh_todays_special">இன்றைய சிறப்பு</string>
+    <string name="yaazh_todays_events">இன்றைய நிகழ்வுகள்</string>
+    <string name="yaazh_add_new_event">+ புதிய நிகழ்வு சேர்க்க</string>
+    <string name="yaazh_save_button">சேமிக்க</string>
+    <string name="yaazh_this_month_important_days">இந்த மாத முக்கிய நாட்கள்</string>
+    <string name="yaazh_view_all">அனைத்தும்</string>
+    <string name="yaazh_view_full_list">முழு பட்டியலை பார்க்க</string>
+    <string name="yaazh_tithi">திதி</string>
+    <string name="yaazh_nakshatra">நட்சத்திரம்</string>
+    <string name="yaazh_yogam">யோகம்</string>
+    <string name="yaazh_karanam">கரணம்</string>
+    <string name="yaazh_rahu_kalam">ராகு காலம்</string>
+    <string name="yaazh_yamagandam">எமகண்டம்</string>
+    <string name="yaazh_kuligai">குளிகை</string>
+    <string name="yaazh_nalla_neram">நல்ல நேரம்</string>
+    <string name="yaazh_gowri_nalla_neram">கௌரி நல்ல நேரம்</string>
+    <string name="yaazh_sunrise">சூரிய உதயம்</string>
+    <string name="yaazh_sunset">சூரிய அஸ்தமனம்</string>
+    <string name="yaazh_shoolam">சூலம்</string>
+    <string name="yaazh_chandrashtamam">சந்திராஷ்டமம்</string>
+    <string name="yaazh_festivals_tab">பண்டிகைகள்</string>
+    <string name="yaazh_viratham_tab">விரதங்கள்</string>
+    <string name="yaazh_muhurtham_tab">முகூர்த்தம்</string>
+    <string name="yaazh_upcoming_tab">வரவிருப்பவை</string>
+    <string name="yaazh_completed_tab">முடிந்தவை</string>
+    <string name="yaazh_snoozed_tab">ஒத்திவைத்தவை</string>
+    <string name="yaazh_add_reminder">+ புதிய நினைவூட்டல்</string>
+    <string name="yaazh_add_to_calendar">காலண்டரில் சேர்க்க</string>
+    <string name="yaazh_added_to_calendar">தனிப்பட்ட காலண்டரில் சேர்க்கப்பட்டது</string>
+    <string name="yaazh_customization_title">தோற்ற அமைப்புகள்</string>
+    <string name="yaazh_date_box_style">தேதி பெட்டி பாணி</string>
+    <string name="yaazh_border_style">விளிம்பு பாணி</string>
+    <string name="yaazh_font_style">எழுத்துரு பாணி</string>
+    <string name="yaazh_heritage_theme">தீம்</string>
+    <string name="yaazh_preview_button">முன்னோட்டம் &amp; பயன்படுத்து</string>
+    <string name="yaazh_settings_section">யாழ் தமிழ் &amp; பஞ்சாங்கம்</string>
+    <string name="yaazh_language_mode">மொழி காட்சி முறை</string>
+    <string name="yaazh_panchangam_city">பஞ்சாங்கம் நகரம்</string>
+    <string name="yaazh_show_tamil_dates">மாதக் காட்சியில் தமிழ் தேதி காட்டு</string>
+    <string name="yaazh_show_viratham_icons">விரதம் மற்றும் பண்டிகை குறியீடுகள்</string>
+    <string name="yaazh_online_updates">விருப்ப ஆன்லைன் பண்டிகை புதுப்பிப்புகள்</string>
+    <string name="yaazh_check_updates_now">புதுப்பிப்புகளை சரிபார்</string>
+    <string name="yaazh_date_converter">தமிழ் தேதி மாற்றி</string>
+    <string name="yaazh_muhurtham_days">சுப முகூர்த்த நாட்கள்</string>
+    <string name="yaazh_viratham_reminder_channel">விரதம் &amp; பண்டிகை நினைவூட்டல்கள்</string>
+    <string name="yaazh_attribution_notice">Fossify Calendar (GPL-3.0) அடிப்படையில் யாழ் – YAAZH தமிழ் நாள்காட்டிக்காக உருவாக்கப்பட்டது.</string>
+</resources>

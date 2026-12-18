@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_launcher_name">Calendar</string>
+    <string name="app_launcher_name">யாழ் – YAAZH</string>
     <string name="change_view">Change view</string>
     <string name="daily_view">Daily view</string>
     <string name="weekly_view">Weekly view</string>
@@ -325,4 +325,59 @@
         Haven't found some strings? There's more at
         https://github.com/FossifyOrg/Commons/tree/master/commons/src/main/res
     -->
+    <!-- YAAZH Heritage & Tamil Calendar Strings -->
+    <string name="yaazh_subtitle">தமிழ் நாள்காட்டி</string>
+    <string name="yaazh_nav_calendar">Calendar</string>
+    <string name="yaazh_nav_panchangam">Panchangam</string>
+    <string name="yaazh_nav_festivals">Festivals</string>
+    <string name="yaazh_nav_reminders">Reminders</string>
+    <string name="yaazh_nav_more">More</string>
+    <string name="yaazh_daily_detail">Daily Detail</string>
+    <string name="yaazh_todays_panchangam">Today\'s Panchangam</string>
+    <string name="yaazh_todays_special">Today\'s Special</string>
+    <string name="yaazh_todays_events">Today\'s Events</string>
+    <string name="yaazh_add_new_event">+ Add New Event</string>
+    <string name="yaazh_save_button">Save</string>
+    <string name="yaazh_this_month_important_days">Important Days This Month</string>
+    <string name="yaazh_view_all">View All</string>
+    <string name="yaazh_view_full_list">View Full List</string>
+    <string name="yaazh_tithi">Tithi</string>
+    <string name="yaazh_nakshatra">Nakshatra</string>
+    <string name="yaazh_yogam">Yogam</string>
+    <string name="yaazh_karanam">Karanam</string>
+    <string name="yaazh_rahu_kalam">Rahu Kalam</string>
+    <string name="yaazh_yamagandam">Yamagandam</string>
+    <string name="yaazh_kuligai">Kuligai</string>
+    <string name="yaazh_nalla_neram">Nalla Neram</string>
+    <string name="yaazh_gowri_nalla_neram">Gowri Nalla Neram</string>
+    <string name="yaazh_sunrise">Sunrise</string>
+    <string name="yaazh_sunset">Sunset</string>
+    <string name="yaazh_shoolam">Shoolam</string>
+    <string name="yaazh_chandrashtamam">Chandrashtamam</string>
+    <string name="yaazh_festivals_tab">Festivals</string>
+    <string name="yaazh_viratham_tab">Viratham</string>
+    <string name="yaazh_muhurtham_tab">Muhurtham</string>
+    <string name="yaazh_upcoming_tab">Upcoming</string>
+    <string name="yaazh_completed_tab">Completed</string>
+    <string name="yaazh_snoozed_tab">Snoozed</string>
+    <string name="yaazh_add_reminder">+ New Reminder</string>
+    <string name="yaazh_add_to_calendar">Add to Calendar</string>
+    <string name="yaazh_added_to_calendar">Added to personal calendar</string>
+    <string name="yaazh_customization_title">Appearance Customization</string>
+    <string name="yaazh_date_box_style">Date Box Style</string>
+    <string name="yaazh_border_style">Border Style</string>
+    <string name="yaazh_font_style">Font Style</string>
+    <string name="yaazh_heritage_theme">Theme</string>
+    <string name="yaazh_preview_button">Preview &amp; Apply</string>
+    <string name="yaazh_settings_section">YAAZH Tamil &amp; Panchangam</string>
+    <string name="yaazh_language_mode">Tamil Display Mode</string>
+    <string name="yaazh_panchangam_city">Panchangam Location</string>
+    <string name="yaazh_show_tamil_dates">Show Tamil dates in monthly grid</string>
+    <string name="yaazh_show_viratham_icons">Show Viratham &amp; festival badges</string>
+    <string name="yaazh_online_updates">Optional online festival updates</string>
+    <string name="yaazh_check_updates_now">Check for festival pack updates</string>
+    <string name="yaazh_date_converter">Tamil Date Converter</string>
+    <string name="yaazh_muhurtham_days">Subha Muhurtham Days</string>
+    <string name="yaazh_viratham_reminder_channel">Viratham &amp; Festival Reminders</string>
+    <string name="yaazh_attribution_notice">Based on Fossify Calendar (GPL-3.0). Modified for யாழ் – YAAZH Tamil Calendar.</string>
 </resources>

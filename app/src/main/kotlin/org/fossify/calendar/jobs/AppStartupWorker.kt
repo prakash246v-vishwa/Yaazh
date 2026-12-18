@@ -65,7 +65,7 @@ class AppStartupWorker(
         ) {
             WorkManager.getInstance(context)
                 .enqueueUniqueWork(
-                    "initialize_fossify_calendar",
+                    "initialize_yaazh_calendar",
                     if (replaceExistingWork) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
                     OneTimeWorkRequestBuilder<AppStartupWorker>()
                         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
