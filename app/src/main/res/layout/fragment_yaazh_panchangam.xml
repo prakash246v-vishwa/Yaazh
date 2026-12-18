@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/panchangam_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -34,7 +35,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/accessibility_previous_day"
                     android:src="@drawable/ic_chevron_left_vector"
-                    android:tint="@color/yaazh_antique_gold_bright" />
+                    app:tint="@color/yaazh_antique_gold_bright" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -68,7 +69,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/accessibility_next_day"
                     android:src="@drawable/ic_chevron_right_vector"
-                    android:tint="@color/yaazh_antique_gold_bright" />
+                    app:tint="@color/yaazh_antique_gold_bright" />
             </LinearLayout>
 
             <LinearLayout
