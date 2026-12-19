@@ -18,7 +18,7 @@ class YaazhAboutActivity : SimpleActivity() {
         val palette = YaazhThemeHelper.getPalette(this)
         binding.infoRoot.setBackgroundColor(palette.backgroundColor)
         YaazhThemeHelper.styleCard(binding.infoBodyCard, palette)
-        binding.infoToolbarTitle.text = getString(R.string.about)
+        binding.infoToolbarTitle.text = getString(org.fossify.commons.R.string.about)
         binding.infoHeading.text = getString(R.string.app_name)
         binding.infoVersion.text = "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0"
         binding.infoBodyText.text = buildString {

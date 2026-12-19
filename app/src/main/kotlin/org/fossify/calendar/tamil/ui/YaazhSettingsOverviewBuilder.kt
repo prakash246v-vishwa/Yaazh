@@ -116,8 +116,8 @@ internal object YaazhSettingsOverviewBuilder {
             activity.startActivity(Intent(activity, YaazhPrivacyActivity::class.java))
         },
         Entry(
-            R.drawable.ic_info_vector,
-            activity.getString(R.string.about),
+            org.fossify.commons.R.drawable.ic_info_vector,
+            activity.getString(org.fossify.commons.R.string.about),
             "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0 • ${activity.config.panchangamCityId}"
         ) {
             activity.startActivity(Intent(activity, YaazhAboutActivity::class.java))

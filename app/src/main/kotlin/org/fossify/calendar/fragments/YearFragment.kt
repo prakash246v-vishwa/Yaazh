@@ -91,40 +91,43 @@ class YearFragment : Fragment(), YearlyCalendar {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.calendarHolder.setBackgroundColor(palette.backgroundColor)
-        binding.yearModeTamilBtn.setOnClickListener {
+        binding.yearModeTamilBtn?.setOnClickListener {
             ctx.config.yaazhYearViewMode = YEAR_MODE_TAMIL_CARDS
             applyYearMode()
         }
-        binding.yearModeGridBtn.setOnClickListener {
+        binding.yearModeGridBtn?.setOnClickListener {
             ctx.config.yaazhYearViewMode = YEAR_MODE_MINI_GRIDS
             applyYearMode()
         }
-        YearTamilCardsRenderer.render(ctx, binding.yearTamilGrid, mYear) { gregMonth ->
-            (activity as? MainActivity)?.openMonthFromYearly(
-                DateTime().withDate(mYear, gregMonth, 1)
-            )
+        binding.yearTamilGrid?.let { grid ->
+            YearTamilCardsRenderer.render(ctx, grid, mYear) { gregMonth ->
+                (activity as? MainActivity)?.openMonthFromYearly(
+                    DateTime().withDate(mYear, gregMonth, 1)
+                )
+            }
         }
     }
 
     private fun applyYearMode() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
+        val tamilScroll = binding.yearTamilScroll
+        if (tamilScroll == null) {
+            binding.calendarWrapper.beVisible()
+            return
+        }
         val isTamilCards = ctx.config.yaazhYearViewMode == YEAR_MODE_TAMIL_CARDS
         if (isTamilCards) {
-            binding.yearTamilScroll.beVisible()
+            tamilScroll.beVisible()
             binding.calendarWrapper.beGone()
-            binding.yearModeTamilBtn.setBackgroundColor(palette.primaryColor)
-            binding.yearModeTamilBtn.setTextColor(android.graphics.Color.WHITE)
-            binding.yearModeGridBtn.setBackgroundColor(palette.cardColor)
-            binding.yearModeGridBtn.setTextColor(palette.textColor)
         } else {
-            binding.yearTamilScroll.beGone()
+            tamilScroll.beGone()
             binding.calendarWrapper.beVisible()
-            binding.yearModeGridBtn.setBackgroundColor(palette.primaryColor)
-            binding.yearModeGridBtn.setTextColor(android.graphics.Color.WHITE)
-            binding.yearModeTamilBtn.setBackgroundColor(palette.cardColor)
-            binding.yearModeTamilBtn.setTextColor(palette.textColor)
         }
+        binding.yearModeTamilBtn?.setBackgroundColor(if (isTamilCards) palette.primaryColor else palette.cardColor)
+        binding.yearModeTamilBtn?.setTextColor(if (isTamilCards) android.graphics.Color.WHITE else palette.textColor)
+        binding.yearModeGridBtn?.setBackgroundColor(if (isTamilCards) palette.cardColor else palette.primaryColor)
+        binding.yearModeGridBtn?.setTextColor(if (isTamilCards) palette.textColor else android.graphics.Color.WHITE)
     }
 
     override fun onPause() {

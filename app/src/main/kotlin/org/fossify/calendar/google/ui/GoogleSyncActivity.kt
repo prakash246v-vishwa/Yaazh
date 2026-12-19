@@ -78,7 +78,7 @@ class GoogleSyncActivity : SimpleActivity() {
             ManageSyncedCalendarsDialog(this) {
                 if (config.caldavSyncedCalendarIds.isNotEmpty()) {
                     config.caldavSync = true
-                    refreshCalDAVCalendars(true)
+                    refreshCalDAVCalendars(config.caldavSyncedCalendarIds, true)
                 }
             }
         }

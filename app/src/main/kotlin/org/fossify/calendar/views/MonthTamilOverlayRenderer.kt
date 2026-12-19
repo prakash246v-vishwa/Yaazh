@@ -23,7 +23,7 @@ import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.models.VirathamType
 import org.fossify.commons.extensions.adjustAlpha
-import org.fossify.commons.extensions.isWeekendIndex
+import org.fossify.calendar.extensions.isWeekendIndex
 import org.fossify.commons.helpers.FontHelper
 import org.fossify.commons.helpers.MEDIUM_ALPHA
 

@@ -145,7 +145,7 @@ object GoogleSyncManager {
                 val ids = context.eventsDB.getEventAndTasksIdsByCalendar(gCal.localCalendarId).toMutableList()
                 if (ids.isNotEmpty()) context.eventsHelper.deleteEvents(ids, deleteFromCalDAV = false)
                 context.calendarsDB.getCalendarWithId(gCal.localCalendarId)?.let { entity ->
-                    context.calendarsDB.deleteCalendar(entity)
+                    context.calendarsDB.deleteCalendars(listOf(entity))
                 }
                 display.remove(gCal.localCalendarId.toString())
             }
