@@ -169,41 +169,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         loadTamilMonthOverlay(days)
     }
 
-    private fun styleMonthHeaderAndCards(targetDate: DateTime) {
-        val ctx = context ?: return
-        val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
-        topNavigationBinding.topValue.setTextColor(palette.primaryColor)
-        topNavigationBinding.topLeftArrow.applyColorFilter(palette.primaryColor)
-        topNavigationBinding.topRightArrow.applyColorFilter(palette.primaryColor)
-        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
-        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
-        binding.monthReminderText.setTextColor(palette.primaryColor)
-        binding.monthReminderChevron.setTextColor(palette.accentColor)
-        binding.monthImportantHeader.setTextColor(palette.primaryColor)
-        binding.monthImportantViewAll.setTextColor(palette.accentColor)
-        binding.monthImportantSummary.setTextColor(palette.textColor)
-        binding.monthImportantDaysCard.setOnClickListener {
-            (activity as? MainActivity)?.openFestivalsTab()
-        }
-        binding.monthImportantViewAll.setOnClickListener {
-            (activity as? MainActivity)?.openFestivalsTab()
-        }
-        if (binding.monthTamilSubtitle.text.isNullOrBlank()) {
-            val initialTd = TamilDateCalculator.computeTamilDate(
-                targetDate.toLocalDate(),
-                CityRepository.getSelectedCity(ctx)
-            )
-            binding.monthTamilSubtitle.text =
-                "${initialTd.month.ta} • ${initialTd.tamilYear.ta} (${initialTd.tamilYear.en})"
-            binding.monthTamilSubtitle.beVisible()
-        }
-    }
-
     private fun loadTamilMonthOverlay(days: ArrayList<DayMonthly>) {
         val ctx = context ?: return
         val targetDate = Formatter.getDateTimeFromCode(mDayCode)
-        styleMonthHeaderAndCards(targetDate)
+        MonthTamilChrome.applyHeaderAndCards(this, binding, topNavigationBinding, targetDate)
 
         ensureBackgroundThread {
             val city = CityRepository.getSelectedCity(ctx)
@@ -297,5 +266,45 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     companion object {
         private const val MAX_MONTH_HIGHLIGHTS = 4
         private const val REMINDER_STRIP_CORNER_DP = 10f
+    }
+}
+
+private object MonthTamilChrome {
+    private const val REMINDER_STRIP_CORNER_DP = 10f
+
+    fun applyHeaderAndCards(
+        fragment: MonthFragment,
+        binding: FragmentMonthBinding,
+        topNavigationBinding: TopNavigationBinding,
+        targetDate: DateTime,
+    ) {
+        val ctx = fragment.context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
+        topNavigationBinding.topValue.setTextColor(palette.primaryColor)
+        topNavigationBinding.topLeftArrow.applyColorFilter(palette.primaryColor)
+        topNavigationBinding.topRightArrow.applyColorFilter(palette.primaryColor)
+        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
+        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
+        binding.monthReminderText.setTextColor(palette.primaryColor)
+        binding.monthReminderChevron.setTextColor(palette.accentColor)
+        binding.monthImportantHeader.setTextColor(palette.primaryColor)
+        binding.monthImportantViewAll.setTextColor(palette.accentColor)
+        binding.monthImportantSummary.setTextColor(palette.textColor)
+        binding.monthImportantDaysCard.setOnClickListener {
+            (fragment.activity as? MainActivity)?.openFestivalsTab()
+        }
+        binding.monthImportantViewAll.setOnClickListener {
+            (fragment.activity as? MainActivity)?.openFestivalsTab()
+        }
+        if (binding.monthTamilSubtitle.text.isNullOrBlank()) {
+            val initialTd = TamilDateCalculator.computeTamilDate(
+                targetDate.toLocalDate(),
+                CityRepository.getSelectedCity(ctx)
+            )
+            binding.monthTamilSubtitle.text =
+                "${initialTd.month.ta} • ${initialTd.tamilYear.ta} (${initialTd.tamilYear.en})"
+            binding.monthTamilSubtitle.beVisible()
+        }
     }
 }
