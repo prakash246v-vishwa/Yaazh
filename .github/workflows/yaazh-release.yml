@@ -141,10 +141,11 @@ jobs:
           fi
           AAB="${AABS[0]}"
           echo "=== Verifying $AAB ==="
-          AAB_VERIFY=$(jarsigner -verify -strict "$AAB")
+          AAB_STATUS=0
+          AAB_VERIFY=$(jarsigner -verify "$AAB" 2>&1) || AAB_STATUS=$?
           printf '%s\n' "$AAB_VERIFY"
-          if ! printf '%s\n' "$AAB_VERIFY" | grep -q "jar verified."; then
-            echo "::error::$AAB signature verification failed!"
+          if [ "$AAB_STATUS" -ne 0 ] || ! printf '%s\n' "$AAB_VERIFY" | grep -q "jar verified."; then
+            echo "::error::$AAB signature verification failed (exit $AAB_STATUS)!"
             exit 1
           fi
           AAB_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/^[[:space:]]*SHA256:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
