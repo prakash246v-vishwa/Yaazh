@@ -190,11 +190,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
-        binding.calendarFab.beVisibleIf(
-            config.storedView != YEARLY_VIEW &&
-                config.storedView != WEEKLY_VIEW &&
-                config.storedView != DAILY_VIEW
-        )
+        binding.calendarFab.beVisibleIf(shouldShowCalendarFab(config.storedView))
         binding.calendarFab.setOnClickListener {
             if (config.allowCreatingTasks) {
                 if (binding.fabExtendedOverlay.isVisible()) {
@@ -1122,9 +1118,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun updateView(view: Int) {
-        binding.calendarFab.beVisibleIf(
-            view != YEARLY_VIEW && view != WEEKLY_VIEW && view != DAILY_VIEW
-        )
+        binding.calendarFab.beVisibleIf(shouldShowCalendarFab(view))
         val dateCode = getDateCodeToDisplay(view)
         config.storedView = view
         checkSwipeRefreshAvailability()
@@ -1605,12 +1599,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         binding.swipeRefreshLayout.beVisibleIf(isCalendar)
         binding.quickCalendarFilter.beVisibleIf(isCalendar)
         binding.yaazhTabContainer.beVisibleIf(!isCalendar)
-        binding.calendarFab.beVisibleIf(
-            isCalendar &&
-                config.storedView != YEARLY_VIEW &&
-                config.storedView != WEEKLY_VIEW &&
-                config.storedView != DAILY_VIEW
-        )
+        binding.calendarFab.beVisibleIf(isCalendar && shouldShowCalendarFab(config.storedView))
         val palette = YaazhThemeHelper.getPalette(this)
         val tabBg = if (tabIndex == TAB_FESTIVALS || tabIndex == TAB_REMINDERS) {
             resources.getColor(R.color.yaazh_emerald_dark, null)
@@ -1631,6 +1620,10 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
                 .replace(R.id.yaazh_tab_container, fragment)
                 .commit()
         }
+    }
+
+    private fun shouldShowCalendarFab(view: Int): Boolean {
+        return view !in setOf(YEARLY_VIEW, WEEKLY_VIEW, DAILY_VIEW)
     }
 
     private fun updateBottomNavStyles() {
