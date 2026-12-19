@@ -16,7 +16,7 @@ class SplashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         config.appSideloadingStatus = SIDELOADING_FALSE
-        if (config.isAutoTheme()) {
+        if (isAutoTheme()) {
             val isDark = isSystemInDarkMode()
             val textRes = if (isDark) {
                 org.fossify.commons.R.color.theme_dark_text_color

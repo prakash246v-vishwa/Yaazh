@@ -253,8 +253,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         textY: Float,
     ) {
         val badge = pickCellBadge(tInfo) ?: return
-        val hasFestival = tInfo.isGovtHoliday ||
-            tInfo.observances.any { it.category == ObservanceCategory.FESTIVAL }
+        val hasFestival = tInfo.observances.any {
+            it.isGovtHoliday || it.category == ObservanceCategory.FESTIVAL
+        }
         val badgeColor = when {
             hasFestival -> res.getColor(R.color.yaazh_festival_crimson, null)
             tInfo.isSubhaMuhurtham -> res.getColor(R.color.yaazh_muhurtham_teal, null)
