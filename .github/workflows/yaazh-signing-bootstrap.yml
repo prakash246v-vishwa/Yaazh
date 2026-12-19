@@ -1,0 +1,262 @@
+name: YAAZH One-Time Release Keystore Bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_initial_generation:
+        description: "Type INITIALIZE-YAAZH-KEY-ONCE to confirm permanent one-time key creation"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  bootstrap-signing:
+    name: One-Time Permanent Keystore Setup
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Verify confirmation & strict anti-regeneration guards
+        env:
+          CONFIRM_INPUT: ${{ inputs.confirm_initial_generation }}
+          GH_PAT: ${{ secrets.YAAZH_BOOTSTRAP_GH_TOKEN }}
+          USER_RECOVERY_PASS: ${{ secrets.YAAZH_RECOVERY_PASSPHRASE }}
+          VAR_INITIALIZED: ${{ vars.SIGNING_KEY_INITIALIZED }}
+          VAR_SHA1: ${{ vars.SIGNING_CERT_SHA1 }}
+          VAR_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
+          HAS_KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+          HAS_KS_PASS: ${{ secrets.SIGNING_STORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+          HAS_KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
+          HAS_BACKUP_PASS: ${{ secrets.SIGNING_BACKUP_PASSPHRASE != '' }}
+          VAULT_REPO: ${{ github.repository_owner }}/yaazh-signing-vault
+          MAIN_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRM_INPUT" != "INITIALIZE-YAAZH-KEY-ONCE" ]; then
+            echo "::error::Confirmation input did not match INITIALIZE-YAAZH-KEY-ONCE. Aborting."
+            exit 1
+          fi
+          if [ -z "$GH_PAT" ]; then
+            echo "::error::Missing Fine-Grained PAT secret YAAZH_BOOTSTRAP_GH_TOKEN in production environment."
+            exit 1
+          fi
+          echo "::add-mask::$GH_PAT"
+          if [ -n "$USER_RECOVERY_PASS" ]; then
+            echo "::add-mask::$USER_RECOVERY_PASS"
+          fi
+
+          if [ "$VAR_INITIALIZED" = "true" ] || [ -n "$VAR_SHA1" ] || [ -n "$VAR_SHA256" ]; then
+            echo "::error::Signing certificate variables already initialized. Refusing to regenerate."
+            exit 1
+          fi
+          for flag in "$HAS_KS_B64" "$HAS_KS_PASS" "$HAS_KEY_ALIAS" "$HAS_KEY_PASS" "$HAS_BACKUP_PASS"; do
+            if [ "$flag" = "true" ]; then
+              echo "::error::Existing SIGNING_* secret detected. Refusing to overwrite or regenerate."
+              exit 1
+            fi
+          done
+
+          export GH_TOKEN="$GH_PAT"
+          VAULT_PRIVATE=$(gh repo view "$VAULT_REPO" --json isPrivate -q '.isPrivate' 2>/dev/null || echo "missing")
+          if [ "$VAULT_PRIVATE" != "true" ]; then
+            echo "::error::Private vault repository $VAULT_REPO must exist and be PRIVATE before bootstrap."
+            exit 1
+          fi
+
+          for vault_file in yaazh-signing-bundle.tar.gz.enc yaazh-release.jks.enc cert-fingerprint.json; do
+            if gh api "/repos/${VAULT_REPO}/contents/${vault_file}" >/dev/null 2>&1; then
+              echo "::error::Existing vault file ${vault_file} found in $VAULT_REPO. Refusing to regenerate."
+              exit 1
+            fi
+          done
+
+          if gh secret list -R "$MAIN_REPO" --env production --json name -q '.[].name' | grep -q '^SIGNING_'; then
+            echo "::error::Existing SIGNING_* secret found in production environment. Aborting."
+            exit 1
+          fi
+          if gh secret list -R "$MAIN_REPO" --json name -q '.[].name' | grep -q '^SIGNING_'; then
+            echo "::error::Existing SIGNING_* secret found at repository scope. Aborting."
+            exit 1
+          fi
+          if gh variable list -R "$MAIN_REPO" --env production --json name -q '.[].name' | grep -q '^SIGNING_'; then
+            echo "::error::Existing SIGNING_* variable found in production environment. Aborting."
+            exit 1
+          fi
+          if gh variable list -R "$MAIN_REPO" --json name -q '.[].name' | grep -q '^SIGNING_'; then
+            echo "::error::Existing SIGNING_* variable found at repository scope. Aborting."
+            exit 1
+          fi
+          echo "All pre-bootstrap anti-regeneration checks passed cleanly."
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Generate PKCS12 keystore, encrypt recoverable bundle, and configure secrets
+        env:
+          GH_PAT: ${{ secrets.YAAZH_BOOTSTRAP_GH_TOKEN }}
+          USER_RECOVERY_PASS: ${{ secrets.YAAZH_RECOVERY_PASSPHRASE }}
+          VAULT_REPO: ${{ github.repository_owner }}/yaazh-signing-vault
+          MAIN_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$GH_PAT"
+          export GH_TOKEN="$GH_PAT"
+
+          # PKCS12 uses one identical password for both storepass and keypass.
+          SIGNING_PASS=$(openssl rand -hex 24)
+          if [ -n "$USER_RECOVERY_PASS" ]; then
+            BACKUP_PASS="$USER_RECOVERY_PASS"
+            BACKUP_MODE="user-supplied YAAZH_RECOVERY_PASSPHRASE"
+          else
+            BACKUP_PASS=$(openssl rand -hex 32)
+            BACKUP_MODE="runner-generated SIGNING_BACKUP_PASSPHRASE"
+          fi
+          export SIGNING_PASS BACKUP_PASS
+          echo "::add-mask::$SIGNING_PASS"
+          echo "::add-mask::$BACKUP_PASS"
+
+          WORK_DIR="${RUNNER_TEMP}/yaazh-bootstrap"
+          STAGE_DIR="${WORK_DIR}/bundle-stage"
+          VERIFY_DIR="${WORK_DIR}/bundle-verify"
+          VAULT_DIR="${WORK_DIR}/vault-checkout"
+          ASKPASS_SCRIPT="${WORK_DIR}/git-askpass.sh"
+          rm -rf "$WORK_DIR"
+          mkdir -p "$STAGE_DIR" "$VERIFY_DIR"
+
+          printf '%s\n' '#!/usr/bin/env sh' 'case "$1" in' '  *Username*) printf "%s\n" "x-access-token" ;;' '  *Password*) printf "%s\n" "$GH_PAT" ;;' '  *) printf "\n" ;;' 'esac' > "$ASKPASS_SCRIPT"
+          chmod 700 "$ASKPASS_SCRIPT"
+
+          KS_PATH="${STAGE_DIR}/yaazh-release.jks"
+          keytool -genkeypair -noprompt \
+            -keystore "$KS_PATH" \
+            -storetype PKCS12 \
+            -alias yaazh \
+            -keyalg RSA \
+            -keysize 4096 \
+            -validity 10000 \
+            -dname "CN=Yaazh Tamil Calendar, OU=Release Signing, O=YAAZH, L=Chennai, ST=Tamil Nadu, C=IN" \
+            -storepass:env SIGNING_PASS \
+            -keypass:env SIGNING_PASS
+
+          CERT_INFO=$(keytool -list -v -keystore "$KS_PATH" -storepass:env SIGNING_PASS -alias yaazh)
+          CERT_SHA1=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/^[[:space:]]*SHA1:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
+          CERT_SHA256=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/^[[:space:]]*SHA256:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
+          if [ -z "$CERT_SHA1" ] || [ -z "$CERT_SHA256" ]; then
+            echo "::error::Failed to extract public certificate fingerprints."
+            exit 1
+          fi
+
+          CREATED_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          python3 -c '
+          import json, os, sys
+          meta = {
+              "app_id": "com.yaazh.calendar",
+              "alias": "yaazh",
+              "keystore_type": "PKCS12",
+              "key_algorithm": "RSA",
+              "key_size": 4096,
+              "validity_days": 10000,
+              "sha1": sys.argv[1],
+              "sha256": sys.argv[2],
+              "created_utc": sys.argv[3],
+              "store_password": os.environ["SIGNING_PASS"],
+              "key_password": os.environ["SIGNING_PASS"],
+          }
+          with open(sys.argv[4], "w", encoding="utf-8") as f:
+              json.dump(meta, f, indent=2)
+              f.write("\n")
+          ' "$CERT_SHA1" "$CERT_SHA256" "$CREATED_UTC" "${STAGE_DIR}/signing-credentials.json"
+          chmod 600 "${STAGE_DIR}/signing-credentials.json" "$KS_PATH"
+
+          KS_B64=$(base64 -w0 "$KS_PATH")
+          echo "::add-mask::$KS_B64"
+
+          GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$ASKPASS_SCRIPT" \
+            git -c credential.helper= clone "https://github.com/${VAULT_REPO}.git" "$VAULT_DIR" >/dev/null 2>&1
+          git -C "$VAULT_DIR" checkout -B main
+
+          tar -C "$STAGE_DIR" -czf "${WORK_DIR}/yaazh-signing-bundle.tar.gz" yaazh-release.jks signing-credentials.json
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -in "${WORK_DIR}/yaazh-signing-bundle.tar.gz" \
+            -out "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.enc" \
+            -pass env:BACKUP_PASS
+
+          # Verify full backup recovery round-trip before persisting
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.enc" \
+            -out "${VERIFY_DIR}/bundle.tar.gz" \
+            -pass env:BACKUP_PASS
+          tar -C "$VERIFY_DIR" -xzf "${VERIFY_DIR}/bundle.tar.gz"
+          cmp -s "$KS_PATH" "${VERIFY_DIR}/yaazh-release.jks"
+          cmp -s "${STAGE_DIR}/signing-credentials.json" "${VERIFY_DIR}/signing-credentials.json"
+
+          python3 -c '
+          import json, sys
+          pub = {
+              "app_id": "com.yaazh.calendar",
+              "alias": "yaazh",
+              "keystore_type": "PKCS12",
+              "key_algorithm": "RSA",
+              "key_size": 4096,
+              "validity_days": 10000,
+              "sha1": sys.argv[1],
+              "sha256": sys.argv[2],
+              "created_utc": sys.argv[3],
+              "bundle_file": "yaazh-signing-bundle.tar.gz.enc",
+              "cipher": "openssl enc -aes-256-cbc -pbkdf2 -iter 600000",
+          }
+          with open(sys.argv[4], "w", encoding="utf-8") as f:
+              json.dump(pub, f, indent=2)
+              f.write("\n")
+          ' "$CERT_SHA1" "$CERT_SHA256" "$CREATED_UTC" "${VAULT_DIR}/cert-fingerprint.json"
+
+          git -C "$VAULT_DIR" config user.name "yaazh-release-bot"
+          git -C "$VAULT_DIR" config user.email "noreply@users.noreply.github.com"
+          git -C "$VAULT_DIR" add yaazh-signing-bundle.tar.gz.enc cert-fingerprint.json
+          git -C "$VAULT_DIR" commit -m "Initialize encrypted YAAZH release signing vault" >/dev/null
+          GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$ASKPASS_SCRIPT" \
+            git -C "$VAULT_DIR" -c credential.helper= push origin HEAD >/dev/null 2>&1
+
+          printf '%s' "$KS_B64" | gh secret set SIGNING_KEYSTORE_BASE64 -R "$MAIN_REPO" --env production
+          printf '%s' "$SIGNING_PASS" | gh secret set SIGNING_STORE_PASSWORD -R "$MAIN_REPO" --env production
+          printf '%s' "yaazh" | gh secret set SIGNING_KEY_ALIAS -R "$MAIN_REPO" --env production
+          printf '%s' "$SIGNING_PASS" | gh secret set SIGNING_KEY_PASSWORD -R "$MAIN_REPO" --env production
+          printf '%s' "$BACKUP_PASS" | gh secret set SIGNING_BACKUP_PASSPHRASE -R "$MAIN_REPO" --env production
+
+          # Store backup passphrase in the separate private vault repo as well (survives Yaazh env deletion)
+          printf '%s' "$BACKUP_PASS" | gh secret set VAULT_BACKUP_PASSPHRASE -R "$VAULT_REPO"
+
+          gh variable set SIGNING_KEY_INITIALIZED --body "true" -R "$MAIN_REPO" --env production
+          gh variable set SIGNING_CERT_SHA1 --body "$CERT_SHA1" -R "$MAIN_REPO" --env production
+          gh variable set SIGNING_CERT_SHA256 --body "$CERT_SHA256" -R "$MAIN_REPO" --env production
+
+          # Delete temporary bootstrap PAT from secrets immediately
+          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" --env production || true
+          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" >/dev/null 2>&1 || true
+
+          echo "Public Signing Certificate Fingerprints (alias: yaazh):"
+          echo "SHA-1:   $CERT_SHA1"
+          echo "SHA-256: $CERT_SHA256"
+          {
+            echo "## YAAZH Permanent Release Key Initialized"
+            echo "- Alias: \`yaazh\` (PKCS12, RSA 4096-bit, 10000 days, unified store/key password)"
+            echo "- Public SHA-1: \`$CERT_SHA1\`"
+            echo "- Public SHA-256: \`$CERT_SHA256\`"
+            echo "- Encrypted recovery bundle (\`yaazh-signing-bundle.tar.gz.enc\`) pushed to private \`${VAULT_REPO}\`"
+            echo "- Backup mode: \`${BACKUP_MODE}\`"
+            echo "- **Action**: Revoke the temporary Fine-Grained PAT in GitHub Developer Settings now."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Shred temporary runner files
+        if: always()
+        run: |
+          WORK_DIR="${RUNNER_TEMP}/yaazh-bootstrap"
+          if [ -d "$WORK_DIR" ]; then
+            find "$WORK_DIR" -type f -exec shred -u {} + 2>/dev/null || true
+            rm -rf "$WORK_DIR"
+          fi
