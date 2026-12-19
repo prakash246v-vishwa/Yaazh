@@ -227,7 +227,11 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     val textY = yPos + textPaint.textSize
                     val xPosCenter = xPos + dayWidth / 2
 
-                    val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
+                    val isDaySelected = selectedDayCoords.x != -1 &&
+                        x == selectedDayCoords.x &&
+                        y == selectedDayCoords.y
+                    val useHeritageTodayTile =
+                        !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
                     if (isDaySelected) {
                         canvas.drawCircle(
                             xPosCenter,

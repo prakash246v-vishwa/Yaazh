@@ -18,14 +18,18 @@ class SplashActivity : AppCompatActivity() {
         config.appSideloadingStatus = SIDELOADING_FALSE
         if (config.isAutoTheme()) {
             val isDark = isSystemInDarkMode()
-            config.textColor = resources.getColor(
-                if (isDark) org.fossify.commons.R.color.theme_dark_text_color else org.fossify.commons.R.color.theme_light_text_color,
-                theme
-            )
-            config.backgroundColor = resources.getColor(
-                if (isDark) org.fossify.commons.R.color.theme_dark_background_color else org.fossify.commons.R.color.theme_light_background_color,
-                theme
-            )
+            val textRes = if (isDark) {
+                org.fossify.commons.R.color.theme_dark_text_color
+            } else {
+                org.fossify.commons.R.color.theme_light_text_color
+            }
+            val bgRes = if (isDark) {
+                org.fossify.commons.R.color.theme_dark_background_color
+            } else {
+                org.fossify.commons.R.color.theme_light_background_color
+            }
+            config.textColor = resources.getColor(textRes, theme)
+            config.backgroundColor = resources.getColor(bgRes, theme)
         }
         initActivity()
     }

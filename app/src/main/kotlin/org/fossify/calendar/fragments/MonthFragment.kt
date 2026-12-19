@@ -169,9 +169,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         loadTamilMonthOverlay(days)
     }
 
-    private fun loadTamilMonthOverlay(days: ArrayList<DayMonthly>) {
+    private fun styleMonthHeaderAndCards(targetDate: DateTime) {
         val ctx = context ?: return
-        val targetDate = Formatter.getDateTimeFromCode(mDayCode)
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
         topNavigationBinding.topValue.setTextColor(palette.primaryColor)
@@ -199,6 +198,12 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 "${initialTd.month.ta} • ${initialTd.tamilYear.ta} (${initialTd.tamilYear.en})"
             binding.monthTamilSubtitle.beVisible()
         }
+    }
+
+    private fun loadTamilMonthOverlay(days: ArrayList<DayMonthly>) {
+        val ctx = context ?: return
+        val targetDate = Formatter.getDateTimeFromCode(mDayCode)
+        styleMonthHeaderAndCards(targetDate)
 
         ensureBackgroundThread {
             val city = CityRepository.getSelectedCity(ctx)

@@ -268,11 +268,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     override fun onResume() {
         super.onResume()
-        if (mStoredTextColor != getProperTextColor() || mStoredBackgroundColor != getProperBackgroundColor() || mStoredPrimaryColor != getProperPrimaryColor()
-            || mStoredDayCode != Formatter.getTodayCode() || mStoredDimPastEvents != config.dimPastEvents || mStoredDimCompletedTasks != config.dimCompletedTasks
-            || mStoredHighlightWeekends != config.highlightWeekends || mStoredHighlightWeekendsColor != config.highlightWeekendsColor
-            || mStoredYaazhAppearanceKey != buildYaazhAppearanceKey()
-        ) {
+        if (hasAppearanceOrDayChanged()) {
             updateViewPager()
         }
 
@@ -439,6 +435,20 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
         mStoredDayCode = Formatter.getTodayCode()
         mStoredYaazhAppearanceKey = buildYaazhAppearanceKey()
+    }
+
+    private fun hasAppearanceOrDayChanged(): Boolean {
+        val coreColorsChanged = mStoredTextColor != getProperTextColor() ||
+            mStoredBackgroundColor != getProperBackgroundColor() ||
+            mStoredPrimaryColor != getProperPrimaryColor()
+        val calendarFlagsChanged = mStoredDayCode != Formatter.getTodayCode() ||
+            mStoredDimPastEvents != config.dimPastEvents ||
+            mStoredDimCompletedTasks != config.dimCompletedTasks ||
+            mStoredHighlightWeekends != config.highlightWeekends ||
+            mStoredHighlightWeekendsColor != config.highlightWeekendsColor
+        return coreColorsChanged ||
+            calendarFlagsChanged ||
+            mStoredYaazhAppearanceKey != buildYaazhAppearanceKey()
     }
 
     private fun buildYaazhAppearanceKey(): String = config.run {
