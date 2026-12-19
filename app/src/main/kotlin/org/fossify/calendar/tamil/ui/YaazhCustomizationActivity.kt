@@ -137,52 +137,34 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
         binding.customApplyBtn.setOnClickListener {
             saveChoices()
-            YaazhThemeHelper.applyPresetToFossifyTheme(this, selectedThemePreset())
+            YaazhThemeHelper.applyPresetToFossifyTheme(this, YaazhCustomizationMapper.themePreset(binding))
             updateWidgets()
-            toast(R.string.event_updated)
+            toast(R.string.yaazh_customization_saved)
             finish()
         }
     }
 
-    private fun selectedThemePreset(): Int = when (binding.customThemeGroup.checkedRadioButtonId) {
-        R.id.theme_temple_gold -> HERITAGE_BG_TEMPLE_GOLD
-        R.id.theme_emerald_mist -> HERITAGE_BG_EMERALD_MIST
-        R.id.theme_dark_forest -> HERITAGE_BG_DARK_FOREST
-        else -> HERITAGE_BG_CREAM
-    }
-
     private fun saveChoices() {
-        config.dateBoxStyle = when (binding.customDateBoxGroup.checkedRadioButtonId) {
-            R.id.box_rounded -> DATE_BOX_ROUNDED
-            R.id.box_emerald -> DATE_BOX_EMERALD_PILL
-            R.id.box_minimal -> DATE_BOX_MINIMAL
-            else -> DATE_BOX_GOLD_FRAME
-        }
-        config.borderStyle = when (binding.customBorderGroup.checkedRadioButtonId) {
-            R.id.border_dashed -> BORDER_STYLE_DASHED
-            R.id.border_none -> BORDER_STYLE_NONE
-            else -> BORDER_STYLE_SOLID
-        }
-        config.yaazhFontStyle = when (binding.customFontGroup.checkedRadioButtonId) {
-            R.id.font_bold -> FONT_STYLE_BOLD_HERITAGE
-            R.id.font_serif -> FONT_STYLE_SERIF
-            else -> FONT_STYLE_CLASSIC
-        }
-        config.heritageBgPreset = selectedThemePreset()
+        config.dateBoxStyle = YaazhCustomizationMapper.boxStyle(binding)
+        config.borderStyle = YaazhCustomizationMapper.borderStyle(binding)
+        config.yaazhFontStyle = YaazhCustomizationMapper.fontStyle(binding)
+        config.heritageBgPreset = YaazhCustomizationMapper.themePreset(binding)
         config.yaazhTileAccentColor = selectedAccentColor
     }
 
     private fun refreshPreview() {
-        saveChoices()
-        val palette = YaazhThemeHelper.getPalette(this)
+        val boxStyle = YaazhCustomizationMapper.boxStyle(binding)
+        val borderStyle = YaazhCustomizationMapper.borderStyle(binding)
+        val fontStyle = YaazhCustomizationMapper.fontStyle(binding)
+        val palette = YaazhThemeHelper.getPalette(this, YaazhCustomizationMapper.themePreset(binding))
         binding.customRoot.setBackgroundColor(palette.backgroundColor)
         binding.customScroll.setBackgroundColor(palette.backgroundColor)
 
         val density = resources.displayMetrics.density
-        val corner = if (config.dateBoxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
+        val corner = if (boxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
         val radiusPx = corner * density
 
-        if (config.borderStyle == BORDER_STYLE_DASHED) {
+        if (borderStyle == BORDER_STYLE_DASHED) {
             val radii = FloatArray(RADII_COUNT) { radiusPx }
             val shape = ShapeDrawable(RoundRectShape(radii, null, null)).apply {
                 paint.color = selectedAccentColor
@@ -194,14 +176,14 @@ class YaazhCustomizationActivity : SimpleActivity() {
         } else {
             binding.customPreviewCard.background = GradientDrawable().apply {
                 setColor(
-                    if (config.dateBoxStyle == DATE_BOX_EMERALD_PILL) {
+                    if (boxStyle == DATE_BOX_EMERALD_PILL) {
                         getColor(R.color.yaazh_emerald_surface)
                     } else {
                         palette.cardColor
                     }
                 )
                 cornerRadius = radiusPx
-                if (config.borderStyle != BORDER_STYLE_NONE) {
+                if (borderStyle != BORDER_STYLE_NONE) {
                     setStroke((PREVIEW_STROKE_DP * density).toInt(), selectedAccentColor)
                 }
             }
@@ -209,7 +191,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
         binding.customPreviewTamil.setTextColor(palette.primaryColor)
         binding.customPreviewGregorian.setTextColor(palette.textColor)
-        val tf = when (config.yaazhFontStyle) {
+        val tf = when (fontStyle) {
             FONT_STYLE_BOLD_HERITAGE -> Typeface.DEFAULT_BOLD
             FONT_STYLE_SERIF -> Typeface.SERIF
             else -> Typeface.DEFAULT
@@ -227,5 +209,33 @@ class YaazhCustomizationActivity : SimpleActivity() {
         private const val PREVIEW_STROKE_DP = 2f
         private const val RADII_COUNT = 8
         private const val DASH_LEN = 12f
+    }
+}
+
+private object YaazhCustomizationMapper {
+    fun themePreset(b: ActivityYaazhCustomizationBinding): Int = when (b.customThemeGroup.checkedRadioButtonId) {
+        R.id.theme_temple_gold -> HERITAGE_BG_TEMPLE_GOLD
+        R.id.theme_emerald_mist -> HERITAGE_BG_EMERALD_MIST
+        R.id.theme_dark_forest -> HERITAGE_BG_DARK_FOREST
+        else -> HERITAGE_BG_CREAM
+    }
+
+    fun boxStyle(b: ActivityYaazhCustomizationBinding): Int = when (b.customDateBoxGroup.checkedRadioButtonId) {
+        R.id.box_rounded -> DATE_BOX_ROUNDED
+        R.id.box_emerald -> DATE_BOX_EMERALD_PILL
+        R.id.box_minimal -> DATE_BOX_MINIMAL
+        else -> DATE_BOX_GOLD_FRAME
+    }
+
+    fun borderStyle(b: ActivityYaazhCustomizationBinding): Int = when (b.customBorderGroup.checkedRadioButtonId) {
+        R.id.border_dashed -> BORDER_STYLE_DASHED
+        R.id.border_none -> BORDER_STYLE_NONE
+        else -> BORDER_STYLE_SOLID
+    }
+
+    fun fontStyle(b: ActivityYaazhCustomizationBinding): Int = when (b.customFontGroup.checkedRadioButtonId) {
+        R.id.font_bold -> FONT_STYLE_BOLD_HERITAGE
+        R.id.font_serif -> FONT_STYLE_SERIF
+        else -> FONT_STYLE_CLASSIC
     }
 }

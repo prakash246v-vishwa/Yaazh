@@ -13,11 +13,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.checkAndBackupEventsOnBoot
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.recheckCalDAVCalendars
 import org.fossify.calendar.extensions.scheduleAllEvents
 import org.fossify.calendar.extensions.scheduleDummyAlarm
 import org.fossify.calendar.extensions.scheduleNextAutomaticBackup
 import org.fossify.calendar.extensions.updateWidgets
+import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.reminders.VirathamAlarmScheduler
 import org.fossify.commons.extensions.notificationManager
@@ -44,6 +46,9 @@ class AppStartupWorker(
         }
 
         recheckCalDAVCalendars(true) {}
+        if (config.googleSyncEnabled) {
+            GoogleSyncWorker.ensurePeriodicScheduled(this)
+        }
         Result.success()
     }
 

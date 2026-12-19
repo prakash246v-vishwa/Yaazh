@@ -89,10 +89,10 @@ class GoogleSyncActivity : SimpleActivity() {
         loadConnectedAccounts()
     }
 
-    private fun startAddAccountFlow() {
+    private fun startAddAccountFlow(accountHintEmail: String? = null) {
         setSyncing(true)
         lifecycleScope.launch {
-            when (val outcome = GoogleAuthManager.startConnectFlow(this@GoogleSyncActivity)) {
+            when (val outcome = GoogleAuthManager.startConnectFlow(this@GoogleSyncActivity, accountHintEmail)) {
                 is GoogleAuthOutcome.Authorized -> connectWithToken(outcome.accessToken, outcome.profile)
                 is GoogleAuthOutcome.NeedsUserConsent -> {
                     pendingProfile = outcome.pendingProfile
@@ -141,21 +141,12 @@ class GoogleSyncActivity : SimpleActivity() {
                     var totalPulled = 0
                     var totalPushed = 0
                     accounts.forEach { acc ->
-                        val token = GoogleAuthManager.getCachedAccessToken(acc.email)
-                            ?: GoogleAuthManager.requestSilentAccessToken(this@GoogleSyncActivity)
-                        if (token.isNullOrBlank()) {
-                            db.googleAccountDao().upsert(
-                                acc.copy(consentGranted = false, lastError = "Re-consent needed")
-                            )
-                        } else {
-                            val summary = GoogleSyncManager.syncAccountWithToken(
-                                this@GoogleSyncActivity,
-                                acc.email,
-                                token
-                            )
-                            totalPulled += summary.pulledCount
-                            totalPushed += summary.pushedCount
-                        }
+                        val summary = GoogleSyncManager.syncAccountWithAutoRefresh(
+                            this@GoogleSyncActivity,
+                            acc.email
+                        )
+                        totalPulled += summary.pulledCount
+                        totalPushed += summary.pushedCount
                     }
                     "Sync complete: $totalPulled pulled, $totalPushed pushed"
                 }
@@ -202,10 +193,13 @@ class GoogleSyncActivity : SimpleActivity() {
                 formatSyncTs(account.lastSyncedAt)
             )
             if (account.lastError.isNotBlank() || !account.consentGranted) {
-                item.accountErrorBanner.text = account.lastError.ifBlank { "Consent required — tap Connect" }
+                item.accountErrorBanner.text =
+                    account.lastError.ifBlank { "Consent required — tap here to reconnect" }
                 item.accountErrorBanner.beVisible()
+                item.accountErrorBanner.setOnClickListener { startAddAccountFlow(account.email) }
             } else {
                 item.accountErrorBanner.beGone()
+                item.accountErrorBanner.setOnClickListener(null)
             }
             item.accountDisconnectBtn.setOnClickListener {
                 ConfirmationDialog(

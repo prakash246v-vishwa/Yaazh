@@ -67,6 +67,35 @@ object GoogleSyncManager {
         }
     }
 
+    suspend fun syncAccountWithAutoRefresh(
+        context: Context,
+        accountEmail: String,
+        apiClient: GoogleCalendarApiClient = GoogleCalendarApiClient(),
+    ): SyncSummary {
+        val initialToken = GoogleAuthManager.getCachedAccessToken(accountEmail)
+            ?: GoogleAuthManager.requestSilentAccessToken(context, accountEmail)
+        if (initialToken.isNullOrBlank()) {
+            markConsentRequired(context, accountEmail, "Re-consent needed")
+            return SyncSummary(success = false, errorMessage = "Re-consent needed", needsReconnect = true)
+        }
+        val firstAttempt = syncAccountWithToken(context, accountEmail, initialToken, apiClient)
+        if (!firstAttempt.needsReconnect) return firstAttempt
+
+        GoogleAuthManager.cacheAccessToken(accountEmail, null)
+        val refreshedToken = GoogleAuthManager.requestSilentAccessToken(context, accountEmail)
+        if (refreshedToken.isNullOrBlank()) {
+            markConsentRequired(context, accountEmail, firstAttempt.errorMessage.ifBlank { "Re-consent needed" })
+            return firstAttempt
+        }
+        return syncAccountWithToken(context, accountEmail, refreshedToken, apiClient)
+    }
+
+    private fun markConsentRequired(context: Context, email: String, error: String) {
+        val dao = YaazhDatabase.getInstance(context).googleAccountDao()
+        val acc = dao.getByEmail(email) ?: return
+        dao.upsert(acc.copy(consentGranted = false, lastError = error))
+    }
+
     fun syncAccountWithToken(
         context: Context,
         accountEmail: String,

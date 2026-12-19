@@ -37,8 +37,8 @@ object YaazhThemeHelper {
         val accentColor: Int,
     )
 
-    fun getPalette(context: Context): HeritagePalette {
-        return when (context.config.heritageBgPreset) {
+    fun getPalette(context: Context, preset: Int = context.config.heritageBgPreset): HeritagePalette {
+        return when (preset) {
             HERITAGE_BG_DARK_FOREST -> HeritagePalette(
                 backgroundColor = ContextCompat.getColor(context, R.color.yaazh_dark_bg),
                 cardColor = ContextCompat.getColor(context, R.color.yaazh_dark_card),

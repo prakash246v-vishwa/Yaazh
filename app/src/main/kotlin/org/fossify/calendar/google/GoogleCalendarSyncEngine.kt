@@ -26,22 +26,24 @@ private object GoogleCalendarLocalStore {
         colorHex: String?,
     ): Long {
         val color = parseHexColor(colorHex)
+        val labeledTitle = if (title.contains(email, ignoreCase = true)) title else "$title ($email)"
         val current = existingLocalId?.takeIf { it > 0L }?.let { context.calendarsDB.getCalendarWithId(it) }
         if (current != null) {
             return context.eventsHelper.insertOrUpdateCalendarSync(
-                current.copy(title = title, color = color, caldavEmail = email, caldavCalendarId = 0)
+                current.copy(title = labeledTitle, color = color, caldavEmail = email, caldavCalendarId = 0)
             )
         }
         val existingMatch = context.eventsHelper.getCalendarsSync().firstOrNull {
             it.caldavCalendarId == 0 &&
                 it.caldavEmail.equals(email, ignoreCase = true) &&
-                it.title.equals(title, ignoreCase = true)
+                (it.caldavDisplayName.equals(title, ignoreCase = true) ||
+                    it.title.equals(labeledTitle, ignoreCase = true))
         }
         if (existingMatch?.id != null) return existingMatch.id!!
         return context.eventsHelper.insertOrUpdateCalendarSync(
             CalendarEntity(
                 id = null,
-                title = "$title ($email)",
+                title = labeledTitle,
                 color = color,
                 caldavCalendarId = 0,
                 caldavDisplayName = title,

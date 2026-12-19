@@ -27,19 +27,7 @@ class GoogleSyncWorker(
 
         var anyFailure = false
         for (account in accounts) {
-            val token = GoogleAuthManager.getCachedAccessToken(account.email)
-                ?: GoogleAuthManager.requestSilentAccessToken(applicationContext)
-            if (token.isNullOrBlank()) {
-                db.googleAccountDao().upsert(
-                    account.copy(
-                        consentGranted = false,
-                        lastError = "Authorization token expired — open Google Calendar Sync to reconnect."
-                    )
-                )
-                anyFailure = true
-                continue
-            }
-            val result = GoogleSyncManager.syncAccountWithToken(applicationContext, account.email, token)
+            val result = GoogleSyncManager.syncAccountWithAutoRefresh(applicationContext, account.email)
             if (!result.success) {
                 anyFailure = true
             }

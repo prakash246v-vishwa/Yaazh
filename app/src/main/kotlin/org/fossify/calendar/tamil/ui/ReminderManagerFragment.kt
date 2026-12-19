@@ -14,7 +14,10 @@ import org.fossify.calendar.databinding.FragmentYaazhRemindersBinding
 import org.fossify.calendar.databinding.ItemYaazhReminderBinding
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.launchNewEventIntent
+import org.fossify.calendar.extensions.rescheduleReminder
 import org.fossify.calendar.extensions.seconds
+import org.fossify.calendar.extensions.updateTaskCompletion
+import org.fossify.calendar.extensions.updateWidgets
 import org.fossify.calendar.helpers.EVENT_ID
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
@@ -236,6 +239,11 @@ class ReminderManagerFragment : Fragment() {
     ) {
         val ctx = context ?: return
         ensureBackgroundThread {
+            if (!completed && snoozedUntilTs > 0L) {
+                ctx.rescheduleReminder(event, SNOOZE_ONE_HOUR_MINUTES)
+            } else if (completed && event.isTask()) {
+                ctx.updateTaskCompletion(event, completed = true)
+            }
             YaazhDatabase.getInstance(ctx).reminderStateDao().upsert(
                 ReminderStateEntity(
                     reminderKey = "ev_${event.id ?: event.startTS}_${event.startTS}",
@@ -244,6 +252,7 @@ class ReminderManagerFragment : Fragment() {
                     updatedAt = getNowSeconds()
                 )
             )
+            ctx.updateWidgets()
             activity?.runOnUiThread {
                 ctx.toast(feedback)
                 loadData()
@@ -319,5 +328,6 @@ class ReminderManagerFragment : Fragment() {
         private const val PAST_MONTHS_WINDOW = 2
         private const val FUTURE_MONTHS_WINDOW = 3
         private const val SNOOZE_ONE_HOUR_SEC = 3600L
+        private const val SNOOZE_ONE_HOUR_MINUTES = 60
     }
 }

@@ -166,4 +166,21 @@ class GoogleCalendarSyncTest {
         server.enqueue(MockResponse().setResponseCode(200))
         assertThat(apiClient.revokeToken("tok-2")).isTrue()
     }
+
+    @Test
+    fun `deleteEvent tolerates 404 and 410 and per-account token cache isolates emails`() {
+        server.enqueue(MockResponse().setResponseCode(404).setBody("Not Found"))
+        apiClient.deleteEvent("tok-3", "primary", "already-deleted")
+        server.enqueue(MockResponse().setResponseCode(410).setBody("Gone"))
+        apiClient.deleteEvent("tok-3", "primary", "already-gone")
+
+        GoogleAuthManager.cacheAccessToken("first@gmail.com", "token-first")
+        GoogleAuthManager.cacheAccessToken("second@gmail.com", "token-second")
+        assertThat(GoogleAuthManager.getCachedAccessToken("first@gmail.com")).isEqualTo("token-first")
+        assertThat(GoogleAuthManager.getCachedAccessToken("second@gmail.com")).isEqualTo("token-second")
+
+        GoogleAuthManager.cacheAccessToken("first@gmail.com", null)
+        assertThat(GoogleAuthManager.getCachedAccessToken("first@gmail.com")).isNull()
+        assertThat(GoogleAuthManager.getCachedAccessToken("second@gmail.com")).isEqualTo("token-second")
+    }
 }

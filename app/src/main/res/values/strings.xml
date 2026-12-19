@@ -414,4 +414,5 @@
     <string name="yaazh_settings_advanced">All Calendar Preferences</string>
     <string name="yaazh_snooze_1h">Snooze 1h</string>
     <string name="yaazh_mark_done">Complete</string>
+    <string name="yaazh_customization_saved">Appearance settings applied</string>
 </resources>

@@ -1,5 +1,6 @@
 package org.fossify.calendar.google
 
+import android.accounts.Account
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -47,35 +48,49 @@ object GoogleAuthManager {
         return if (System.currentTimeMillis() < cached.expiresAtMs) cached.token else null
     }
 
-    fun cacheAccessToken(email: String, token: String) {
-        if (email.isBlank() || token.isBlank()) return
+    fun cacheAccessToken(email: String, token: String?) {
+        if (email.isBlank()) return
+        if (token.isNullOrBlank()) {
+            inMemoryTokens.remove(email.lowercase())
+            return
+        }
         inMemoryTokens[email.lowercase()] = CachedToken(
             token = token,
             expiresAtMs = System.currentTimeMillis() + TOKEN_EXPIRY_TTL_MS
         )
     }
 
-    suspend fun startConnectFlow(activity: Activity): GoogleAuthOutcome {
+    suspend fun startConnectFlow(activity: Activity, accountHintEmail: String? = null): GoogleAuthOutcome {
         if (!isPlayServicesAvailable(activity)) {
             return GoogleAuthOutcome.Failed(
                 message = "Google Play Services is required for Google OAuth sign-in on this device.",
                 playServicesUnavailable = true
             )
         }
-        val profile = tryCredentialManagerProfile(activity)
+        val profile = if (!accountHintEmail.isNullOrBlank()) {
+            GoogleIdentityProfile(email = accountHintEmail, displayName = accountHintEmail, photoUrl = "")
+        } else {
+            tryCredentialManagerProfile(activity)
+        }
         return requestCalendarAuthorization(activity, profile)
     }
 
-    suspend fun requestSilentAccessToken(context: Context): String? {
+    suspend fun requestSilentAccessToken(context: Context, email: String? = null): String? {
         if (!isPlayServicesAvailable(context)) return null
-        val req = AuthorizationRequest.builder()
+        val builder = AuthorizationRequest.builder()
             .setRequestedScopes(GoogleSyncConstants.REQUIRED_SCOPES.map { Scope(it) })
-            .build()
+        if (!email.isNullOrBlank()) {
+            builder.setAccount(Account(email, GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE))
+        }
         return try {
             val result = Identity.getAuthorizationClient(context)
-                .authorize(req)
+                .authorize(builder.build())
                 .awaitGmsResult()
-            if (!result.hasResolution()) result.accessToken else null
+            val token = if (!result.hasResolution()) result.accessToken else null
+            if (!email.isNullOrBlank() && !token.isNullOrBlank()) {
+                cacheAccessToken(email, token)
+            }
+            token
         } catch (_: ApiException) {
             null
         }
@@ -94,7 +109,7 @@ object GoogleAuthManager {
     }
 
     suspend fun revokeAndClear(context: Context, email: String, apiClient: GoogleCalendarApiClient) {
-        val token = getCachedAccessToken(email) ?: requestSilentAccessToken(context)
+        val token = getCachedAccessToken(email) ?: requestSilentAccessToken(context, email)
         if (!token.isNullOrBlank()) {
             withContext(Dispatchers.IO) {
                 try {
@@ -140,9 +155,12 @@ object GoogleAuthManager {
         activity: Activity,
         profile: GoogleIdentityProfile?,
     ): GoogleAuthOutcome {
-        val authReq = AuthorizationRequest.builder()
+        val reqBuilder = AuthorizationRequest.builder()
             .setRequestedScopes(GoogleSyncConstants.REQUIRED_SCOPES.map { Scope(it) })
-            .build()
+        if (!profile?.email.isNullOrBlank()) {
+            reqBuilder.setAccount(Account(profile!!.email, GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE))
+        }
+        val authReq = reqBuilder.build()
         return try {
             val result = Identity.getAuthorizationClient(activity)
                 .authorize(authReq)
