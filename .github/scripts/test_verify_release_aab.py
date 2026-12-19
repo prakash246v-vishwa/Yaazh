@@ -67,6 +67,7 @@ def _create_dummy_keystore(
         [
             "keytool",
             "-list",
+            "-v",
             "-keystore",
             str(keystore_path),
             "-storepass",
