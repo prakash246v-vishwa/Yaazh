@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Run release AAB verification tests
+        run: python3 -m unittest -v .github/scripts/test_verify_release_aab.py
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
 
