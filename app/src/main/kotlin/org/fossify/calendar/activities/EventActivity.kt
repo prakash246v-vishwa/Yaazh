@@ -173,6 +173,7 @@ class EventActivity : SimpleActivity() {
     private val LAT_LON_PATTERN =
         "^[-+]?([1-8]?\\d(\\.\\d+)?|90(\\.0+)?)([,;])\\s*[-+]?(180(\\.0+)?|((1[0-7]\\d)|([1-9]?\\d))(\\.\\d+)?)\$"
     private val SELECT_TIME_ZONE_INTENT = 1
+    private val EVENT_CARD_CORNER_DP = 16f
 
     private var mIsAllDayEvent = false
     private var mReminder1Minutes = REMINDER_OFF
@@ -576,7 +577,7 @@ class EventActivity : SimpleActivity() {
 
         val palette = YaazhThemeHelper.getPalette(this@EventActivity)
         eventCoordinator.setBackgroundColor(palette.backgroundColor)
-        YaazhThemeHelper.styleCard(eventHolder, palette, 16f)
+        YaazhThemeHelper.styleCard(eventHolder, palette, EVENT_CARD_CORNER_DP)
 
         updateTextColors(eventNestedScrollview)
         updateIconColors()

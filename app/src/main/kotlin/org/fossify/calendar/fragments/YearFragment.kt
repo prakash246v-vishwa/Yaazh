@@ -21,9 +21,7 @@ import org.fossify.calendar.helpers.YearlyCalendarImpl
 import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.interfaces.YearlyCalendar
 import org.fossify.calendar.models.DayYearly
-import org.fossify.calendar.tamil.data.CityRepository
-import org.fossify.calendar.tamil.engine.TamilDateCalculator
-import org.fossify.calendar.tamil.models.TamilConstants
+import org.fossify.calendar.tamil.ui.YearTamilCardsRenderer
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
@@ -101,77 +99,10 @@ class YearFragment : Fragment(), YearlyCalendar {
             ctx.config.yaazhYearViewMode = YEAR_MODE_MINI_GRIDS
             applyYearMode()
         }
-
-        // Order matching Master UI Screen 4: Thai (Jan-Feb) through Margazhi (Dec-Jan)
-        val orderedEntries = listOf(
-            Triple(9, "Jan - Feb", 1),
-            Triple(10, "Feb - Mar", 2),
-            Triple(11, "Mar - Apr", 3),
-            Triple(0, "Apr - May", 4),
-            Triple(1, "May - Jun", 5),
-            Triple(2, "Jun - Jul", 6),
-            Triple(3, "Jul - Aug", 7),
-            Triple(4, "Aug - Sep", 8),
-            Triple(5, "Sep - Oct", 9),
-            Triple(6, "Oct - Nov", 10),
-            Triple(7, "Nov - Dec", 11),
-            Triple(8, "Dec - Jan", 12)
-        )
-        val currentTamilMonth = TamilDateCalculator.computeTamilDate(
-            org.joda.time.LocalDate.now(),
-            CityRepository.getSelectedCity(ctx)
-        ).monthIndex
-        val nowYear = org.joda.time.LocalDate.now().year
-        val density = resources.displayMetrics.density
-        binding.yearTamilGrid.removeAllViews()
-
-        for ((tamilMonthIdx, gregSpan, gregMonth) in orderedEntries) {
-            val tamilMonth = TamilConstants.TAMIL_MONTHS[tamilMonthIdx]
-            val isActive = (mYear == nowYear && tamilMonthIdx == currentTamilMonth)
-            val card = android.widget.LinearLayout(ctx).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER
-                setPadding(
-                    (8 * density).toInt(),
-                    (18 * density).toInt(),
-                    (8 * density).toInt(),
-                    (18 * density).toInt()
-                )
-                if (isActive) {
-                    setBackgroundResource(org.fossify.calendar.R.drawable.bg_yaazh_gold_pill)
-                } else {
-                    YaazhThemeHelper.styleCard(this, palette, 12f)
-                }
-                val lp = android.widget.GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT
-                    columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
-                    val m = (5 * density).toInt()
-                    setMargins(m, m, m, m)
-                }
-                layoutParams = lp
-                setOnClickListener {
-                    (activity as? MainActivity)?.openMonthFromYearly(
-                        DateTime().withDate(mYear, gregMonth, 1)
-                    )
-                }
-            }
-            val titleTv = android.widget.TextView(ctx).apply {
-                text = tamilMonth.ta
-                textSize = 15f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.primaryColor)
-                gravity = android.view.Gravity.CENTER
-            }
-            val subTv = android.widget.TextView(ctx).apply {
-                text = gregSpan
-                textSize = 12f
-                setTextColor(palette.mutedTextColor)
-                gravity = android.view.Gravity.CENTER
-            }
-            card.addView(titleTv)
-            card.addView(subTv)
-            binding.yearTamilGrid.addView(card)
+        YearTamilCardsRenderer.render(ctx, binding.yearTamilGrid, mYear) { gregMonth ->
+            (activity as? MainActivity)?.openMonthFromYearly(
+                DateTime().withDate(mYear, gregMonth, 1)
+            )
         }
     }
 

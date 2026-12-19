@@ -173,7 +173,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         val targetDate = Formatter.getDateTimeFromCode(mDayCode)
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
-        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, 10f)
+        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
         YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
         binding.monthReminderText.setTextColor(palette.primaryColor)
         binding.monthReminderChevron.setTextColor(palette.accentColor)
@@ -275,5 +275,6 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
     companion object {
         private const val MAX_MONTH_HIGHLIGHTS = 4
+        private const val REMINDER_STRIP_CORNER_DP = 10f
     }
 }

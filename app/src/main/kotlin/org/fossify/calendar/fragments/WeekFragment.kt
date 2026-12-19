@@ -102,6 +102,11 @@ class WeekFragment : Fragment(), WeeklyCalendar {
     private val MAX_SCALE_FACTOR = 5f
     private val MIN_SCALE_DIFFERENCE = 0.02f
     private val SCALE_RANGE = MAX_SCALE_FACTOR - MIN_SCALE_FACTOR
+    private val STRIP_TEXT_SP = 11f
+    private val STRIP_H_PAD_DP = 10
+    private val STRIP_V_PAD_DP = 5
+    private val STRIP_CORNER_DP = 10f
+    private val STRIP_MARGIN_DP = 6
 
     var listener: WeekFragmentListener? = null
     private var weekTimestamp = 0L
@@ -345,20 +350,20 @@ class WeekFragment : Fragment(), WeeklyCalendar {
                                 }
                             }
                             text = label
-                            textSize = 11f
+                            textSize = STRIP_TEXT_SP
                             setTextColor(palette.primaryColor)
                             setPadding(
-                                (10 * density).toInt(),
-                                (5 * density).toInt(),
-                                (10 * density).toInt(),
-                                (5 * density).toInt()
+                                (STRIP_H_PAD_DP * density).toInt(),
+                                (STRIP_V_PAD_DP * density).toInt(),
+                                (STRIP_H_PAD_DP * density).toInt(),
+                                (STRIP_V_PAD_DP * density).toInt()
                             )
-                            YaazhThemeHelper.styleCard(this, palette, 10f)
+                            YaazhThemeHelper.styleCard(this, palette, STRIP_CORNER_DP)
                             val lp = android.widget.LinearLayout.LayoutParams(
                                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
                                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
                             ).apply {
-                                marginEnd = (6 * density).toInt()
+                                marginEnd = (STRIP_MARGIN_DP * density).toInt()
                             }
                             layoutParams = lp
                             setOnClickListener {

@@ -186,9 +186,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         ensureBackgroundThread {
             TamilPackRepository(applicationContext).ensureSeeded()
         }
-        if (config.googleSyncEnabled) {
-            GoogleSyncWorker.ensurePeriodicScheduled(applicationContext)
-        }
 
         config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
         binding.calendarFab.beVisibleIf(config.storedView != YEARLY_VIEW && config.storedView != WEEKLY_VIEW)

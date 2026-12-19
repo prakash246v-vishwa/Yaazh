@@ -70,17 +70,12 @@ import org.fossify.calendar.helpers.YEARLY_VIEW
 import org.fossify.calendar.helpers.TAMIL_LANG_BILINGUAL
 import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
 import org.fossify.calendar.helpers.TAMIL_LANG_TAMIL_ONLY
-import org.fossify.calendar.BuildConfig
-import org.fossify.calendar.google.ui.GoogleSyncActivity
 import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.PackUpdateManager
-import org.fossify.calendar.tamil.data.YaazhDatabase
 import org.fossify.calendar.tamil.ui.CityPickerDialog
-import org.fossify.calendar.tamil.ui.YaazhAboutActivity
 import org.fossify.calendar.tamil.ui.YaazhCustomizationActivity
-import org.fossify.calendar.tamil.ui.YaazhPrivacyActivity
-import org.fossify.calendar.tamil.ui.YaazhThemeHelper
+import org.fossify.calendar.tamil.ui.YaazhSettingsOverviewBuilder
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.CustomIntervalPickerDialog
@@ -1487,137 +1482,11 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupScreen9OverviewCards() {
-        val container = binding.settingsScreen9Container
-        val palette = YaazhThemeHelper.getPalette(this)
-        binding.settingsCoordinator.setBackgroundColor(palette.backgroundColor)
-        container.removeAllViews()
-
-        val items = listOf(
-            Triple(
-                R.drawable.ic_globe_vector,
-                getString(R.string.yaazh_language_mode),
-                getTamilLangModeText(config.tamilLanguageMode)
-            ),
-            Triple(
-                R.drawable.ic_calendar_vector,
-                getString(R.string.yaazh_settings_google_sync),
-                "In-app Google OAuth & CalDAV"
-            ),
-            Triple(
-                R.drawable.ic_bell_outline_vector,
-                getString(R.string.yaazh_settings_notifications),
-                "Reminders & Viratham alerts"
-            ),
-            Triple(
-                R.drawable.ic_color_outline_vector,
-                getString(R.string.yaazh_settings_appearance),
-                "Date Box, Swatches, Borders & Fonts"
-            ),
-            Triple(
-                R.drawable.ic_event_available_vector,
-                getString(R.string.yaazh_settings_backup),
-                "ICS Export/Import & Auto Backups"
-            ),
-            Triple(
-                R.drawable.ic_today_vector,
-                getString(R.string.yaazh_settings_widgets),
-                "Home Screen Widgets"
-            ),
-            Triple(
-                R.drawable.ic_lock_outline_vector,
-                getString(R.string.yaazh_settings_privacy),
-                "Offline-first, zero password storage"
-            ),
-            Triple(
-                R.drawable.ic_info_vector,
-                getString(R.string.about),
-                "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0"
-            )
+        YaazhSettingsOverviewBuilder.populate(
+            activity = this,
+            binding = binding,
+            languageSummary = getTamilLangModeText(config.tamilLanguageMode)
         )
-        val density = resources.displayMetrics.density
-        val actions: List<() -> Unit> = listOf(
-            { binding.settingsYaazhLangModeHolder.performClick() },
-            { startActivity(Intent(this, GoogleSyncActivity::class.java)) },
-            { binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsRemindersLabel.top) },
-            { startActivity(Intent(this, YaazhCustomizationActivity::class.java)) },
-            { binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsBackupsLabel.top) },
-            { binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsWidgetsLabel.top) },
-            { startActivity(Intent(this, YaazhPrivacyActivity::class.java)) },
-            { startActivity(Intent(this, YaazhAboutActivity::class.java)) }
-        )
-
-        items.forEachIndexed { idx, (iconRes, title, subtitle) ->
-            val card = android.widget.LinearLayout(this).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(
-                    (14 * density).toInt(),
-                    (12 * density).toInt(),
-                    (14 * density).toInt(),
-                    (12 * density).toInt()
-                )
-                YaazhThemeHelper.styleCard(this, palette, 12f)
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    bottomMargin = (8 * density).toInt()
-                }
-                setOnClickListener { actions[idx]() }
-            }
-            val iconView = android.widget.ImageView(this).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    (24 * density).toInt(),
-                    (24 * density).toInt()
-                )
-                setImageResource(iconRes)
-                setColorFilter(palette.primaryColor)
-            }
-            val textCol = android.widget.LinearLayout(this).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    0,
-                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f
-                ).apply {
-                    marginStart = (12 * density).toInt()
-                }
-            }
-            val titleTv = android.widget.TextView(this).apply {
-                text = title
-                textSize = 14f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textColor)
-            }
-            val subTv = android.widget.TextView(this).apply {
-                text = subtitle
-                textSize = 12f
-                setTextColor(palette.mutedTextColor)
-            }
-            val chevron = android.widget.TextView(this).apply {
-                text = "›"
-                textSize = 18f
-                setTextColor(palette.accentColor)
-            }
-            textCol.addView(titleTv)
-            textCol.addView(subTv)
-            card.addView(iconView)
-            card.addView(textCol)
-            card.addView(chevron)
-            container.addView(card)
-        }
-
-        ensureBackgroundThread {
-            val count = YaazhDatabase.getInstance(applicationContext).googleAccountDao().getConnected().size
-            if (count > 0 && container.childCount > 1) {
-                runOnUiThread {
-                    val row = container.getChildAt(1) as? android.widget.LinearLayout
-                    val col = row?.getChildAt(1) as? android.widget.LinearLayout
-                    val sub = col?.getChildAt(1) as? android.widget.TextView
-                    sub?.text = "$count Google account(s) connected"
-                }
-            }
-        }
     }
 
     private fun getTamilLangModeText(mode: Int): String = when (mode) {

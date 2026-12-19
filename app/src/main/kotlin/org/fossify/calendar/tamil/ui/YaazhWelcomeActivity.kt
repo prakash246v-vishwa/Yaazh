@@ -14,6 +14,8 @@ import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.ActivityYaazhWelcomeBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.google.GoogleAuthManager
+import org.fossify.calendar.google.GoogleAuthOutcome
+import org.fossify.calendar.google.GoogleIdentityProfile
 import org.fossify.calendar.google.GoogleSyncManager
 import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.commons.extensions.beGone
@@ -22,7 +24,7 @@ import org.fossify.commons.extensions.viewBinding
 
 class YaazhWelcomeActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityYaazhWelcomeBinding::inflate)
-    private var pendingProfile: GoogleAuthManager.IdentityProfile? = null
+    private var pendingProfile: GoogleIdentityProfile? = null
 
     private val authResolutionLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -51,9 +53,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
         binding.welcomeScroll.setBackgroundColor(palette.backgroundColor)
         YaazhThemeHelper.styleCard(binding.welcomeFeaturesCard, palette)
 
-        binding.welcomeGoogleBtn.setOnClickListener {
-            beginGoogleSignIn()
-        }
+        binding.welcomeGoogleBtn.setOnClickListener { beginGoogleSignIn() }
         binding.welcomeOfflineBtn.setOnClickListener {
             config.onboardingCompleted = true
             launchMainAndFinish()
@@ -65,18 +65,13 @@ class YaazhWelcomeActivity : SimpleActivity() {
         binding.welcomeStatusText.beGone()
         lifecycleScope.launch {
             when (val outcome = GoogleAuthManager.startConnectFlow(this@YaazhWelcomeActivity)) {
-                is GoogleAuthManager.AuthFlowOutcome.Authorized -> {
-                    completeGoogleSync(outcome.accessToken, outcome.profile)
-                }
-
-                is GoogleAuthManager.AuthFlowOutcome.NeedsUserConsent -> {
+                is GoogleAuthOutcome.Authorized -> completeGoogleSync(outcome.accessToken, outcome.profile)
+                is GoogleAuthOutcome.NeedsUserConsent -> {
                     pendingProfile = outcome.pendingProfile
-                    authResolutionLauncher.launch(
-                        IntentSenderRequest.Builder(outcome.intentSender).build()
-                    )
+                    authResolutionLauncher.launch(IntentSenderRequest.Builder(outcome.intentSender).build())
                 }
 
-                is GoogleAuthManager.AuthFlowOutcome.Failed -> {
+                is GoogleAuthOutcome.Failed -> {
                     setBusy(false)
                     showStatus(outcome.message)
                 }
@@ -86,15 +81,11 @@ class YaazhWelcomeActivity : SimpleActivity() {
 
     private fun completeGoogleSync(
         accessToken: String,
-        profile: GoogleAuthManager.IdentityProfile?,
+        profile: GoogleIdentityProfile?,
     ) {
         lifecycleScope.launch {
             val summary = withContext(Dispatchers.IO) {
-                GoogleSyncManager.registerAndSyncAccount(
-                    this@YaazhWelcomeActivity,
-                    accessToken,
-                    profile
-                )
+                GoogleSyncManager.registerAndSyncAccount(this@YaazhWelcomeActivity, accessToken, profile)
             }
             setBusy(false)
             if (summary.success) {

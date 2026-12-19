@@ -3,26 +3,25 @@ package org.fossify.calendar.google
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.IntentSender
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.fossify.calendar.BuildConfig
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * Manages official Google OAuth 2.0 authorization & Identity sign-in without collecting
@@ -30,30 +29,6 @@ import kotlin.coroutines.resumeWithException
  */
 object GoogleAuthManager {
     private const val TOKEN_EXPIRY_TTL_MS = 45L * 60L * 1000L
-
-    data class IdentityProfile(
-        val email: String,
-        val displayName: String,
-        val photoUrl: String,
-    )
-
-    sealed class AuthFlowOutcome {
-        data class Authorized(
-            val accessToken: String,
-            val profile: IdentityProfile?,
-        ) : AuthFlowOutcome()
-
-        data class NeedsUserConsent(
-            val intentSender: IntentSender,
-            val pendingProfile: IdentityProfile?,
-        ) : AuthFlowOutcome()
-
-        data class Failed(
-            val message: String,
-            val playServicesUnavailable: Boolean = false,
-            val configurationRequired: Boolean = false,
-        ) : AuthFlowOutcome()
-    }
 
     private data class CachedToken(
         val token: String,
@@ -66,8 +41,6 @@ object GoogleAuthManager {
         val status = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
         return status == ConnectionResult.SUCCESS
     }
-
-    fun isWebClientIdConfigured(): Boolean = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
     fun getCachedAccessToken(email: String): String? {
         val cached = inMemoryTokens[email.lowercase()] ?: return null
@@ -82,29 +55,30 @@ object GoogleAuthManager {
         )
     }
 
-    fun clearCachedToken(email: String) {
-        inMemoryTokens.remove(email.lowercase())
-    }
-
-    suspend fun startConnectFlow(activity: Activity): AuthFlowOutcome {
+    suspend fun startConnectFlow(activity: Activity): GoogleAuthOutcome {
         if (!isPlayServicesAvailable(activity)) {
-            return AuthFlowOutcome.Failed(
+            return GoogleAuthOutcome.Failed(
                 message = "Google Play Services is required for Google OAuth sign-in on this device.",
                 playServicesUnavailable = true
             )
         }
-
         val profile = tryCredentialManagerProfile(activity)
         return requestCalendarAuthorization(activity, profile)
     }
 
     suspend fun requestSilentAccessToken(context: Context): String? {
         if (!isPlayServicesAvailable(context)) return null
-        val request = buildAuthorizationRequest()
-        return runCatching {
-            val result = Identity.getAuthorizationClient(context).authorize(request).awaitResult()
+        val req = AuthorizationRequest.builder()
+            .setRequestedScopes(GoogleSyncConstants.REQUIRED_SCOPES.map { Scope(it) })
+            .build()
+        return try {
+            val result = Identity.getAuthorizationClient(context)
+                .authorize(req)
+                .awaitGmsResult()
             if (!result.hasResolution()) result.accessToken else null
-        }.getOrNull()
+        } catch (_: ApiException) {
+            null
+        }
     }
 
     fun extractAuthorizationFromIntent(
@@ -112,39 +86,44 @@ object GoogleAuthManager {
         data: Intent?,
     ): AuthorizationResult? {
         if (data == null) return null
-        return runCatching {
+        return try {
             Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
-        }.getOrNull()
+        } catch (_: ApiException) {
+            null
+        }
     }
 
     suspend fun revokeAndClear(context: Context, email: String, apiClient: GoogleCalendarApiClient) {
         val token = getCachedAccessToken(email) ?: requestSilentAccessToken(context)
         if (!token.isNullOrBlank()) {
             withContext(Dispatchers.IO) {
-                runCatching { apiClient.revokeToken(token) }
+                try {
+                    apiClient.revokeToken(token)
+                } catch (_: IOException) {
+                    // Best-effort network revocation; local credential state is always cleared below
+                }
             }
         }
-        clearCachedToken(email)
-        runCatching {
+        inMemoryTokens.remove(email.lowercase())
+        try {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+        } catch (_: androidx.credentials.exceptions.ClearCredentialException) {
+            // Ignored when no active credential session exists
         }
     }
 
-    private suspend fun tryCredentialManagerProfile(activity: Activity): IdentityProfile? {
+    private suspend fun tryCredentialManagerProfile(activity: Activity): GoogleIdentityProfile? {
         val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
         if (webClientId.isBlank()) return null
-        return runCatching {
+        return try {
             val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(signInOption)
-                .build()
-            val response = CredentialManager.create(activity).getCredential(activity, request)
-            val cred = response.credential
+            val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
+            val cred = CredentialManager.create(activity).getCredential(activity, request).credential
             if (cred is CustomCredential &&
                 cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
             ) {
                 val googleIdCred = GoogleIdTokenCredential.createFrom(cred.data)
-                IdentityProfile(
+                GoogleIdentityProfile(
                     email = googleIdCred.id,
                     displayName = googleIdCred.displayName ?: googleIdCred.id,
                     photoUrl = googleIdCred.profilePictureUri?.toString().orEmpty()
@@ -152,20 +131,25 @@ object GoogleAuthManager {
             } else {
                 null
             }
-        }.getOrNull()
+        } catch (_: GetCredentialException) {
+            null
+        }
     }
 
     private suspend fun requestCalendarAuthorization(
         activity: Activity,
-        profile: IdentityProfile?,
-    ): AuthFlowOutcome {
+        profile: GoogleIdentityProfile?,
+    ): GoogleAuthOutcome {
+        val authReq = AuthorizationRequest.builder()
+            .setRequestedScopes(GoogleSyncConstants.REQUIRED_SCOPES.map { Scope(it) })
+            .build()
         return try {
             val result = Identity.getAuthorizationClient(activity)
-                .authorize(buildAuthorizationRequest())
-                .awaitResult()
+                .authorize(authReq)
+                .awaitGmsResult()
             val pending = result.pendingIntent
             when {
-                result.hasResolution() && pending != null -> AuthFlowOutcome.NeedsUserConsent(
+                result.hasResolution() && pending != null -> GoogleAuthOutcome.NeedsUserConsent(
                     intentSender = pending.intentSender,
                     pendingProfile = profile
                 )
@@ -174,47 +158,29 @@ object GoogleAuthManager {
                     val token = result.accessToken!!
                     val effectiveProfile = profile ?: extractProfileFromResult(result)
                     effectiveProfile?.let { cacheAccessToken(it.email, token) }
-                    AuthFlowOutcome.Authorized(token, effectiveProfile)
+                    GoogleAuthOutcome.Authorized(token, effectiveProfile)
                 }
 
-                else -> AuthFlowOutcome.Failed(
+                else -> GoogleAuthOutcome.Failed(
                     message = "Google OAuth did not return a Calendar access token. Verify OAuth client SHA-1.",
-                    configurationRequired = !isWebClientIdConfigured()
+                    configurationRequired = BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()
                 )
             }
-        } catch (ex: Exception) {
-            AuthFlowOutcome.Failed(
-                message = ex.localizedMessage ?: "Google OAuth failed",
-                configurationRequired = !isWebClientIdConfigured()
+        } catch (ex: ApiException) {
+            GoogleAuthOutcome.Failed(
+                message = ex.localizedMessage ?: "Google OAuth failed (${ex.statusCode})",
+                configurationRequired = BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()
             )
         }
     }
 
-    fun extractProfileFromResult(result: AuthorizationResult): IdentityProfile? {
+    fun extractProfileFromResult(result: AuthorizationResult): GoogleIdentityProfile? {
         val account = result.toGoogleSignInAccount() ?: return null
         val email = account.email?.takeIf { it.isNotBlank() } ?: return null
-        return IdentityProfile(
+        return GoogleIdentityProfile(
             email = email,
             displayName = account.displayName?.takeIf { it.isNotBlank() } ?: email,
             photoUrl = account.photoUrl?.toString().orEmpty()
         )
-    }
-
-    private fun buildAuthorizationRequest(): AuthorizationRequest {
-        val scopes = GoogleSyncConstants.REQUIRED_SCOPES.map { Scope(it) }
-        return AuthorizationRequest.builder()
-            .setRequestedScopes(scopes)
-            .build()
-    }
-
-    private suspend fun <T> com.google.android.gms.tasks.Task<T>.awaitResult(): T {
-        return suspendCancellableCoroutine { cont ->
-            addOnSuccessListener { result ->
-                if (cont.isActive) cont.resume(result)
-            }
-            addOnFailureListener { error ->
-                if (cont.isActive) cont.resumeWithException(error)
-            }
-        }
     }
 }

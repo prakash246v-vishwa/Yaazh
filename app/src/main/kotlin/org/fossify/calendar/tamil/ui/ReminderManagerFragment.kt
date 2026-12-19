@@ -1,5 +1,6 @@
 package org.fossify.calendar.tamil.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -29,6 +30,58 @@ import org.fossify.calendar.tamil.reminders.VirathamAlarmScheduler
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
+
+private object ReminderEventFilter {
+    fun buildRows(
+        ctx: Context,
+        tab: Int,
+        events: List<Event>,
+        stateMap: Map<String, ReminderStateEntity>,
+        now: Long,
+    ): Pair<Int, List<ReminderManagerFragment.ReminderRow.EventRow>> {
+        val upcomingBase = events.filter { ev ->
+            val completed = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]?.isCompleted == true
+            !ev.isTaskCompleted() && ev.endTS >= now && !completed
+        }
+        val filtered = when (tab) {
+            ReminderManagerFragment.TAB_UPCOMING -> upcomingBase
+            ReminderManagerFragment.TAB_SNOOZED -> events.filter { ev ->
+                val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
+                st != null && st.snoozedUntilTs > now && !st.isCompleted
+            }
+
+            else -> events.filter { ev ->
+                val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
+                ev.isTaskCompleted() || ev.endTS < now || st?.isCompleted == true
+            }
+        }.sortedBy { it.startTS }
+
+        val rows = filtered.map { ev -> toRow(ctx, ev, stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"], now) }
+        return upcomingBase.size to rows
+    }
+
+    private fun toRow(
+        ctx: Context,
+        ev: Event,
+        state: ReminderStateEntity?,
+        now: Long,
+    ): ReminderManagerFragment.ReminderRow.EventRow {
+        val dateStr = Formatter.getDateFromCode(ctx, Formatter.getDayCodeFromTS(ev.startTS))
+        val timeStr = if (ev.getIsAllDay()) "All-day" else Formatter.getTimeFromTS(ctx, ev.startTS)
+        val remCount = ev.getReminders().size
+        val remText = if (remCount > 0) " • 🔔 $remCount" else ""
+        val snoozeTag = if (state != null && state.snoozedUntilTs > now) {
+            " • ⏰ ${Formatter.getTimeFromTS(ctx, state.snoozedUntilTs)}"
+        } else {
+            ""
+        }
+        return ReminderManagerFragment.ReminderRow.EventRow(
+            event = ev,
+            subtitle = "$dateStr • $timeStr$remText$snoozeTag",
+            isCompleted = state?.isCompleted == true
+        )
+    }
+}
 
 class ReminderManagerFragment : Fragment() {
     sealed class ReminderRow {
@@ -72,9 +125,7 @@ class ReminderManagerFragment : Fragment() {
             activeTab = TAB_VIRATHAM
             loadData()
         }
-        binding.remindersAddNewBtn.setOnClickListener {
-            requireContext().launchNewEventIntent()
-        }
+        binding.remindersAddNewBtn.setOnClickListener { requireContext().launchNewEventIntent() }
     }
 
     override fun onResume() {
@@ -88,7 +139,17 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersRoot.setBackgroundColor(palette.backgroundColor)
         binding.remindersAddNewBtn.setBackgroundColor(palette.primaryColor)
         binding.remindersAddNewBtn.setTextColor(android.graphics.Color.WHITE)
-        updateTabButtons(palette)
+
+        val buttons = listOf(
+            binding.remindersTabUpcoming,
+            binding.remindersTabCompleted,
+            binding.remindersTabSnoozed,
+            binding.remindersTabViratham
+        )
+        buttons.forEachIndexed { idx, btn ->
+            btn.setBackgroundColor(if (idx == activeTab) palette.primaryColor else palette.cardColor)
+            btn.setTextColor(if (idx == activeTab) android.graphics.Color.WHITE else palette.textColor)
+        }
 
         if (activeTab == TAB_VIRATHAM) {
             loadVirathamReminders(palette)
@@ -101,30 +162,14 @@ class ReminderManagerFragment : Fragment() {
         val ctx = context ?: return
         ensureBackgroundThread {
             TamilPackRepository(ctx).ensureSeeded()
-            val entities = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
-            val rows = entities.map { entity ->
+            val rows = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll().map { entity ->
                 val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
                 val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
                 val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
                 val eveSuffix = if (entity.eveReminder) " • Eve reminder" else ""
                 ReminderRow.VirathamRow(entity, title, "Daily alert at $timeStr$eveSuffix")
             }
-            activity?.runOnUiThread {
-                if (_binding != null) {
-                    binding.remindersRecycler.adapter = ReminderAdapter(
-                        items = rows,
-                        palette = palette,
-                        onVirathamToggle = ::onVirathamToggle,
-                        onEventClick = ::openEvent,
-                        onSnoozeEvent = { ev ->
-                            updateReminderState(ev, getNowSeconds() + SNOOZE_ONE_HOUR_SEC, false, "Snoozed 1 hour")
-                        },
-                        onCompleteEvent = { ev ->
-                            updateReminderState(ev, 0L, true, "Marked completed")
-                        }
-                    )
-                }
-            }
+            bindAdapter(rows, palette)
         }
     }
 
@@ -139,56 +184,46 @@ class ReminderManagerFragment : Fragment() {
                 val stateMap = YaazhDatabase.getInstance(ctx).reminderStateDao()
                     .getAll()
                     .associateBy { it.reminderKey }
-                val upcomingBase = events.filter { ev ->
-                    val state = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
-                    !ev.isTaskCompleted() && ev.endTS >= now && state?.isCompleted != true
-                }
-                val filtered = when (tab) {
-                    TAB_UPCOMING -> upcomingBase
-                    TAB_SNOOZED -> events.filter { ev ->
-                        val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
-                        st != null && st.snoozedUntilTs > now && !st.isCompleted
-                    }
-
-                    else -> events.filter { ev ->
-                        val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
-                        ev.isTaskCompleted() || ev.endTS < now || st?.isCompleted == true
-                    }
-                }.sortedBy { it.startTS }
-
-                val upcomingCount = upcomingBase.size
-                val rows = filtered.map { ev ->
-                    val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
-                    val dateStr = Formatter.getDateFromCode(ctx, Formatter.getDayCodeFromTS(ev.startTS))
-                    val timeStr = if (ev.getIsAllDay()) "All-day" else Formatter.getTimeFromTS(ctx, ev.startTS)
-                    val remCount = ev.getReminders().size
-                    val remText = if (remCount > 0) " • 🔔 $remCount" else ""
-                    val snoozeTag = if (st != null && st.snoozedUntilTs > now) {
-                        " • ⏰ ${Formatter.getTimeFromTS(ctx, st.snoozedUntilTs)}"
-                    } else {
-                        ""
-                    }
-                    ReminderRow.EventRow(ev, "$dateStr • $timeStr$remText$snoozeTag", st?.isCompleted == true)
-                }
-
+                val (upcomingCount, rows) = ReminderEventFilter.buildRows(ctx, tab, events, stateMap, now)
                 activity?.runOnUiThread {
                     if (_binding != null) {
                         binding.remindersTabUpcoming.text =
                             "${getString(R.string.yaazh_upcoming_tab)} ($upcomingCount)"
-                        binding.remindersRecycler.adapter = ReminderAdapter(
-                            items = rows,
-                            palette = palette,
-                            onVirathamToggle = ::onVirathamToggle,
-                            onEventClick = ::openEvent,
-                            onSnoozeEvent = { ev ->
-                                updateReminderState(ev, getNowSeconds() + SNOOZE_ONE_HOUR_SEC, false, "Snoozed 1 hour")
-                            },
-                            onCompleteEvent = { ev ->
-                                updateReminderState(ev, 0L, true, "Marked completed")
-                            }
-                        )
+                        bindAdapter(rows, palette)
                     }
                 }
+            }
+        }
+    }
+
+    private fun bindAdapter(rows: List<ReminderRow>, palette: YaazhThemeHelper.HeritagePalette) {
+        activity?.runOnUiThread {
+            if (_binding != null) {
+                binding.remindersRecycler.adapter = ReminderAdapter(
+                    items = rows,
+                    palette = palette,
+                    onVirathamToggle = { entity, checked ->
+                        val ctx = context?.applicationContext ?: return@ReminderAdapter
+                        ensureBackgroundThread {
+                            YaazhDatabase.getInstance(ctx).virathamReminderDao().upsert(entity.copy(enabled = checked))
+                            VirathamAlarmScheduler.rescheduleAll(ctx)
+                        }
+                    },
+                    onEventClick = { event ->
+                        val ctx = context ?: return@ReminderAdapter
+                        Intent(ctx, getActivityToOpen(event.isTask())).apply {
+                            putExtra(EVENT_ID, event.id)
+                            putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                            startActivity(this)
+                        }
+                    },
+                    onSnoozeEvent = { ev ->
+                        updateReminderState(ev, getNowSeconds() + SNOOZE_ONE_HOUR_SEC, false, "Snoozed 1 hour")
+                    },
+                    onCompleteEvent = { ev ->
+                        updateReminderState(ev, 0L, true, "Marked completed")
+                    }
+                )
             }
         }
     }
@@ -212,41 +247,6 @@ class ReminderManagerFragment : Fragment() {
             activity?.runOnUiThread {
                 ctx.toast(feedback)
                 loadData()
-            }
-        }
-    }
-
-    private fun onVirathamToggle(entity: VirathamReminderEntity, checked: Boolean) {
-        val ctx = context?.applicationContext ?: return
-        ensureBackgroundThread {
-            YaazhDatabase.getInstance(ctx).virathamReminderDao().upsert(entity.copy(enabled = checked))
-            VirathamAlarmScheduler.rescheduleAll(ctx)
-        }
-    }
-
-    private fun openEvent(event: Event) {
-        val ctx = context ?: return
-        Intent(ctx, getActivityToOpen(event.isTask())).apply {
-            putExtra(EVENT_ID, event.id)
-            putExtra(EVENT_OCCURRENCE_TS, event.startTS)
-            startActivity(this)
-        }
-    }
-
-    private fun updateTabButtons(palette: YaazhThemeHelper.HeritagePalette) {
-        val buttons = listOf(
-            binding.remindersTabUpcoming,
-            binding.remindersTabCompleted,
-            binding.remindersTabSnoozed,
-            binding.remindersTabViratham
-        )
-        buttons.forEachIndexed { idx, btn ->
-            if (idx == activeTab) {
-                btn.setBackgroundColor(palette.primaryColor)
-                btn.setTextColor(android.graphics.Color.WHITE)
-            } else {
-                btn.setBackgroundColor(palette.cardColor)
-                btn.setTextColor(palette.textColor)
             }
         }
     }
@@ -312,9 +312,9 @@ class ReminderManagerFragment : Fragment() {
     }
 
     companion object {
-        private const val TAB_UPCOMING = 0
-        private const val TAB_COMPLETED = 1
-        private const val TAB_SNOOZED = 2
+        const val TAB_UPCOMING = 0
+        const val TAB_COMPLETED = 1
+        const val TAB_SNOOZED = 2
         private const val TAB_VIRATHAM = 3
         private const val PAST_MONTHS_WINDOW = 2
         private const val FUTURE_MONTHS_WINDOW = 3

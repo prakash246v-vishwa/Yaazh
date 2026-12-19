@@ -165,7 +165,10 @@ class EventsHelper(val context: Context) {
 
         if (GoogleSyncHook.isGoogleOAuthCalendar(context, event.calendarId)) {
             GoogleSyncHook.onLocalEventSaved(context, event)
-        } else if (addToCalDAV && config.caldavSync && event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS) {
+        } else if (
+            addToCalDAV && config.caldavSync &&
+            event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS
+        ) {
             context.calDAVHelper.insertCalDAVEvent(event, eventOccurrenceTS)
         }
 
@@ -198,7 +201,10 @@ class EventsHelper(val context: Context) {
                 context.scheduleNextEventReminder(event, false)
                 if (GoogleSyncHook.isGoogleOAuthCalendar(context, event.calendarId)) {
                     GoogleSyncHook.onLocalEventSaved(context, event)
-                } else if (addToCalDAV && event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS && config.caldavSync) {
+                } else if (
+                    addToCalDAV && config.caldavSync &&
+                    event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS
+                ) {
                     context.calDAVHelper.insertCalDAVEvent(event)
                 }
             }

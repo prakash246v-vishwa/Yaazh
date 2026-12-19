@@ -85,28 +85,20 @@ class CalDAVHelper(val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun getCalDAVCalendars(ids: String, showToasts: Boolean): ArrayList<CalDAVCalendar> {
-        val suppressedGoogleEmails = GoogleSyncHook.getConnectedGoogleEmails(context)
-        val raw = getCalDAVCalendarsRaw(ids, showToasts)
-        if (suppressedGoogleEmails.isEmpty()) return raw
-        val filtered = ArrayList<CalDAVCalendar>(raw.size)
-        raw.filterNot {
-            it.accountType == GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE &&
-                suppressedGoogleEmails.contains(it.accountName.lowercase())
-        }.forEach { filtered.add(it) }
-        return filtered
-    }
-
-    @SuppressLint("MissingPermission")
-    fun getCalDAVCalendarsRaw(ids: String, showToasts: Boolean): ArrayList<CalDAVCalendar> {
+    fun getCalDAVCalendars(
+        ids: String,
+        showToasts: Boolean,
+        includeOAuthGoogle: Boolean = false,
+    ): ArrayList<CalDAVCalendar> {
         val calendars = ArrayList<CalDAVCalendar>()
-        if (
-            !context.hasPermission(PERMISSION_WRITE_CALENDAR) ||
-            !context.hasPermission(PERMISSION_READ_CALENDAR)
-        ) {
+        if (!context.hasPermission(PERMISSION_WRITE_CALENDAR) || !context.hasPermission(PERMISSION_READ_CALENDAR)) {
             return calendars
         }
-
+        val suppressedGoogleEmails = if (includeOAuthGoogle) {
+            emptySet()
+        } else {
+            GoogleSyncHook.getConnectedGoogleEmails(context)
+        }
         val uri = Calendars.CONTENT_URI
         val projection = arrayOf(
             Calendars._ID,
@@ -117,22 +109,26 @@ class CalDAVHelper(val context: Context) {
             Calendars.CALENDAR_COLOR,
             Calendars.CALENDAR_ACCESS_LEVEL
         )
-
         val selection = if (ids.trim().isNotEmpty()) "${Calendars._ID} IN ($ids)" else null
         context.queryCursor(uri, projection, selection, showErrors = showToasts) { cursor ->
-            calendars.add(
-                CalDAVCalendar(
-                    id = cursor.getIntValue(Calendars._ID),
-                    displayName = cursor.getStringValue(Calendars.CALENDAR_DISPLAY_NAME),
-                    accountName = cursor.getStringValue(Calendars.ACCOUNT_NAME),
-                    accountType = cursor.getStringValue(Calendars.ACCOUNT_TYPE),
-                    ownerName = cursor.getStringValue(Calendars.OWNER_ACCOUNT) ?: "",
-                    color = cursor.getIntValue(Calendars.CALENDAR_COLOR),
-                    accessLevel = cursor.getIntValue(Calendars.CALENDAR_ACCESS_LEVEL)
+            val accountName = cursor.getStringValue(Calendars.ACCOUNT_NAME)
+            val accountType = cursor.getStringValue(Calendars.ACCOUNT_TYPE)
+            val suppressed = accountType == GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE &&
+                suppressedGoogleEmails.contains(accountName.lowercase())
+            if (!suppressed) {
+                calendars.add(
+                    CalDAVCalendar(
+                        id = cursor.getIntValue(Calendars._ID),
+                        displayName = cursor.getStringValue(Calendars.CALENDAR_DISPLAY_NAME),
+                        accountName = accountName,
+                        accountType = accountType,
+                        ownerName = cursor.getStringValue(Calendars.OWNER_ACCOUNT) ?: "",
+                        color = cursor.getIntValue(Calendars.CALENDAR_COLOR),
+                        accessLevel = cursor.getIntValue(Calendars.CALENDAR_ACCESS_LEVEL)
+                    )
                 )
-            )
+            }
         }
-
         return calendars
     }
 

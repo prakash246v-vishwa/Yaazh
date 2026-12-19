@@ -3,6 +3,7 @@ package org.fossify.calendar
 import androidx.core.content.ContextCompat
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.hasDummyAlarm
+import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.calendar.jobs.AppStartupWorker
 import org.fossify.commons.FossifyApp
 
@@ -12,6 +13,9 @@ class App : FossifyApp() {
         super.onCreate()
         if (!hasDummyAlarm()) {
             AppStartupWorker.start(this)
+        }
+        if (config.googleSyncEnabled) {
+            GoogleSyncWorker.ensurePeriodicScheduled(this)
         }
     }
 

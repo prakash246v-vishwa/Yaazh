@@ -68,25 +68,34 @@ class YaazhCustomizationActivity : SimpleActivity() {
         row.removeAllViews()
 
         for (colorVal in swatches) {
-            val selected = colorVal == selectedAccentColor
-            val swatchView = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply {
-                    marginEnd = marginPx
-                }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(colorVal)
-                    val strokePx = if (selected) (SWATCH_SELECTED_STROKE_DP * density).toInt() else 1
-                    val strokeColor = if (selected) Color.BLACK else Color.LTGRAY
-                    setStroke(strokePx, strokeColor)
-                }
-                setOnClickListener {
-                    selectedAccentColor = colorVal
-                    renderColorSwatches()
-                    refreshPreview()
-                }
+            row.addView(createSwatchView(colorVal, sizePx, marginPx, density))
+        }
+    }
+
+    private fun createSwatchView(
+        colorVal: Int,
+        sizePx: Int,
+        marginPx: Int,
+        density: Float,
+    ): View {
+        val selected = colorVal == selectedAccentColor
+        val strokePx = if (selected) (SWATCH_SELECTED_STROKE_DP * density).toInt() else 1
+        val strokeColor = if (selected) Color.BLACK else Color.LTGRAY
+        val bg = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(colorVal)
+            setStroke(strokePx, strokeColor)
+        }
+        return View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply {
+                marginEnd = marginPx
             }
-            row.addView(swatchView)
+            background = bg
+            setOnClickListener {
+                selectedAccentColor = colorVal
+                renderColorSwatches()
+                refreshPreview()
+            }
         }
     }
 

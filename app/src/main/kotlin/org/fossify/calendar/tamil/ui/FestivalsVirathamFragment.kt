@@ -1,5 +1,6 @@
 package org.fossify.calendar.tamil.ui
 
+import android.content.Context
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -28,6 +29,104 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.RadioItem
 import org.joda.time.LocalDate
+
+private object ObservanceRowsBuilder {
+    private const val LAST_MONTH_DEC = 12
+    private const val LAST_DAY_DEC = 31
+
+    fun buildFestivals(
+        ctx: Context,
+        repo: TamilPackRepository,
+        year: Int,
+        city: CityLocation,
+    ): List<FestivalsVirathamFragment.ObservanceRow> {
+        return repo.getFestivalsForYear(year).mapNotNull { item ->
+            val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
+            val td = TamilDateCalculator.computeTamilDate(date, city)
+            val title = YaazhThemeHelper.formatBilingual(ctx, BilingualText(item.titleTa, item.titleEn))
+            FestivalsVirathamFragment.ObservanceRow(
+                date = date,
+                badge = if (item.isGovtHoliday) "★" else "☀",
+                title = title,
+                dateSummary = "%02d-%02d-%04d • %s %d".format(
+                    date.dayOfMonth,
+                    date.monthOfYear,
+                    date.year,
+                    td.month.ta,
+                    td.dayOfMonth
+                ),
+                description = "${item.descriptionTa} (${item.descriptionEn})",
+                tamilMonthIndex = td.monthIndex
+            )
+        }
+    }
+
+    fun buildVirathams(
+        ctx: Context,
+        year: Int,
+        city: CityLocation,
+    ): List<FestivalsVirathamFragment.ObservanceRow> {
+        val rows = ArrayList<FestivalsVirathamFragment.ObservanceRow>()
+        var date = LocalDate(year, 1, 1)
+        val end = LocalDate(year, LAST_MONTH_DEC, LAST_DAY_DEC)
+        while (!date.isAfter(end)) {
+            val td = TamilDateCalculator.computeTamilDate(date, city)
+            val pan = PanchangamCalculator.computePanchangam(date, city)
+            VirathamRulesEngine.detectObservances(td, pan)
+                .filter { it.category == ObservanceCategory.VIRATHAM && it.virathamType != null }
+                .filterNot { it.virathamType?.key == "ashtami" || it.virathamType?.key == "navami" }
+                .forEach { item ->
+                    val vType = item.virathamType!!
+                    rows.add(
+                        FestivalsVirathamFragment.ObservanceRow(
+                            date = date,
+                            badge = vType.badgeSymbol,
+                            title = YaazhThemeHelper.formatBilingual(ctx, item.title),
+                            dateSummary = "%02d-%02d-%04d • %s %d • %s".format(
+                                date.dayOfMonth,
+                                date.monthOfYear,
+                                date.year,
+                                td.month.ta,
+                                td.dayOfMonth,
+                                td.weekdayShort.ta
+                            ),
+                            description = item.description.ta,
+                            tamilMonthIndex = td.monthIndex
+                        )
+                    )
+                }
+            date = date.plusDays(1)
+        }
+        return rows
+    }
+
+    fun buildMuhurthams(
+        repo: TamilPackRepository,
+        year: Int,
+        city: CityLocation,
+    ): List<FestivalsVirathamFragment.ObservanceRow> {
+        return repo.getMuhurthamsForYear(year).mapNotNull { item ->
+            val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
+            val td = TamilDateCalculator.computeTamilDate(date, city)
+            FestivalsVirathamFragment.ObservanceRow(
+                date = date,
+                badge = if (item.isPreferred) "✦" else "✧",
+                title = "${item.noteTa} (${item.noteEn})",
+                dateSummary = "%02d-%02d-%04d • %s %d • %s".format(
+                    date.dayOfMonth,
+                    date.monthOfYear,
+                    date.year,
+                    td.month.ta,
+                    td.dayOfMonth,
+                    td.weekday.ta
+                ),
+                description = "${td.tamilYear.ta} • ${item.paksha}",
+                tamilMonthIndex = td.monthIndex,
+                isPreferred = item.isPreferred
+            )
+        }
+    }
+}
 
 class FestivalsVirathamFragment : Fragment() {
     data class ObservanceRow(
@@ -133,15 +232,9 @@ class FestivalsVirathamFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
-        val buttons = listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham)
-        buttons.forEachIndexed { idx, btn ->
-            if (idx == activeTab) {
-                btn.setBackgroundColor(palette.primaryColor)
-                btn.setTextColor(android.graphics.Color.WHITE)
-            } else {
-                btn.setBackgroundColor(palette.cardColor)
-                btn.setTextColor(palette.textColor)
-            }
+        listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham).forEachIndexed { idx, btn ->
+            btn.setBackgroundColor(if (idx == activeTab) palette.primaryColor else palette.cardColor)
+            btn.setTextColor(if (idx == activeTab) android.graphics.Color.WHITE else palette.textColor)
         }
         if (activeTab == TAB_MUHURTHAM) binding.muhurthamFilterBar.beVisible() else binding.muhurthamFilterBar.beGone()
 
@@ -151,9 +244,9 @@ class FestivalsVirathamFragment : Fragment() {
         ensureBackgroundThread {
             val repo = TamilPackRepository(ctx)
             val rows = when (tabToLoad) {
-                TAB_FESTIVALS -> buildFestivalRows(repo, yearToLoad, city)
-                TAB_VIRATHAM -> buildVirathamRows(yearToLoad, city)
-                else -> buildMuhurthamRows(repo, yearToLoad, city)
+                TAB_FESTIVALS -> ObservanceRowsBuilder.buildFestivals(ctx, repo, yearToLoad, city)
+                TAB_VIRATHAM -> ObservanceRowsBuilder.buildVirathams(ctx, yearToLoad, city)
+                else -> ObservanceRowsBuilder.buildMuhurthams(repo, yearToLoad, city)
             }
             activity?.runOnUiThread {
                 if (_binding != null) {
@@ -164,26 +257,13 @@ class FestivalsVirathamFragment : Fragment() {
         }
     }
 
-        val buttons = listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham)
-        buttons.forEachIndexed { idx, btn ->
-            if (idx == activeTab) {
-                btn.setBackgroundColor(palette.primaryColor)
-                btn.setTextColor(android.graphics.Color.WHITE)
-            } else {
-                btn.setBackgroundColor(palette.cardColor)
-                btn.setTextColor(palette.textColor)
-            }
-        }
-    }
-
     private fun applyFilterAndRender() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.muhurthamMonthFilterBtn.text = if (selectedTamilMonthFilter in 0 until TamilConstants.MONTHS_IN_YEAR) {
-            TamilConstants.TAMIL_MONTHS[selectedTamilMonthFilter].ta
-        } else {
-            getString(R.string.yaazh_muhurtham_filter_all)
-        }
+        binding.muhurthamMonthFilterBtn.text = selectedTamilMonthFilter
+            .takeIf { it in 0 until TamilConstants.MONTHS_IN_YEAR }
+            ?.let { TamilConstants.TAMIL_MONTHS[it].ta }
+            ?: getString(R.string.yaazh_muhurtham_filter_all)
         binding.muhurthamPreferredFilterBtn.text = if (preferredOnlyFilter) {
             "★ ${getString(R.string.yaazh_muhurtham_filter_preferred)}"
         } else {
@@ -191,25 +271,14 @@ class FestivalsVirathamFragment : Fragment() {
         }
 
         val q = searchQuery.lowercase()
-        val filtered = cachedRows.filter { row ->
-            val matchQuery = q.isEmpty() ||
-                row.title.lowercase().contains(q) ||
-                row.dateSummary.lowercase().contains(q) ||
-                row.description.lowercase().contains(q)
-            val matchMonth = activeTab != TAB_MUHURTHAM ||
-                selectedTamilMonthFilter < 0 ||
-                row.tamilMonthIndex == selectedTamilMonthFilter
-            val matchPreferred = activeTab != TAB_MUHURTHAM || !preferredOnlyFilter || row.isPreferred
-            matchQuery && matchMonth && matchPreferred
-        }
-
-        val displayList = if (showFullList || q.isNotEmpty() || filtered.size <= COLLAPSED_LIMIT) {
-            binding.festivalsViewFullBtn.beGone()
-            filtered
-        } else {
+        val filtered = cachedRows.filter { row -> rowMatchesFilter(row, q) }
+        val collapsed = !showFullList && q.isEmpty() && filtered.size > COLLAPSED_LIMIT
+        val displayList = if (collapsed) filtered.take(COLLAPSED_LIMIT) else filtered
+        if (collapsed) {
             binding.festivalsViewFullBtn.text = "${getString(R.string.yaazh_view_full_list)} (${filtered.size}) →"
             binding.festivalsViewFullBtn.beVisible()
-            filtered.take(COLLAPSED_LIMIT)
+        } else {
+            binding.festivalsViewFullBtn.beGone()
         }
 
         binding.festivalsRecycler.adapter = ObservanceAdapter(displayList, palette) { row ->
@@ -219,97 +288,15 @@ class FestivalsVirathamFragment : Fragment() {
         }
     }
 
-    private fun buildFestivalRows(
-        repo: TamilPackRepository,
-        year: Int,
-        city: CityLocation,
-    ): List<ObservanceRow> {
-        val ctx = context ?: return emptyList()
-        return repo.getFestivalsForYear(year).mapNotNull { item ->
-            val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
-            val td = TamilDateCalculator.computeTamilDate(date, city)
-            val title = YaazhThemeHelper.formatBilingual(ctx, BilingualText(item.titleTa, item.titleEn))
-            ObservanceRow(
-                date = date,
-                badge = if (item.isGovtHoliday) "★" else "☀",
-                title = title,
-                dateSummary = "%02d-%02d-%04d • %s %d".format(
-                    date.dayOfMonth,
-                    date.monthOfYear,
-                    date.year,
-                    td.month.ta,
-                    td.dayOfMonth
-                ),
-                description = "${item.descriptionTa} (${item.descriptionEn})",
-                tamilMonthIndex = td.monthIndex
-            )
-        }
-    }
-
-    private fun buildVirathamRows(
-        year: Int,
-        city: CityLocation,
-    ): List<ObservanceRow> {
-        val ctx = context ?: return emptyList()
-        val rows = ArrayList<ObservanceRow>()
-        var date = LocalDate(year, 1, 1)
-        val end = LocalDate(year, LAST_MONTH_DEC, LAST_DAY_DEC)
-        while (!date.isAfter(end)) {
-            val td = TamilDateCalculator.computeTamilDate(date, city)
-            val pan = PanchangamCalculator.computePanchangam(date, city)
-            val obs = VirathamRulesEngine.detectObservances(td, pan)
-                .filter { it.category == ObservanceCategory.VIRATHAM && it.virathamType != null }
-            obs.forEach { item ->
-                val vType = item.virathamType!!
-                if (vType.key == "ashtami" || vType.key == "navami") return@forEach
-                rows.add(
-                    ObservanceRow(
-                        date = date,
-                        badge = vType.badgeSymbol,
-                        title = YaazhThemeHelper.formatBilingual(ctx, item.title),
-                        dateSummary = "%02d-%02d-%04d • %s %d • %s".format(
-                            date.dayOfMonth,
-                            date.monthOfYear,
-                            date.year,
-                            td.month.ta,
-                            td.dayOfMonth,
-                            td.weekdayShort.ta
-                        ),
-                        description = item.description.ta,
-                        tamilMonthIndex = td.monthIndex
-                    )
-                )
-            }
-            date = date.plusDays(1)
-        }
-        return rows
-    }
-
-    private fun buildMuhurthamRows(
-        repo: TamilPackRepository,
-        year: Int,
-        city: CityLocation,
-    ): List<ObservanceRow> {
-        return repo.getMuhurthamsForYear(year).mapNotNull { item ->
-            val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
-            val td = TamilDateCalculator.computeTamilDate(date, city)
-            ObservanceRow(
-                date = date,
-                badge = if (item.isPreferred) "✦" else "✧",
-                title = "${item.noteTa} (${item.noteEn})",
-                dateSummary = "%02d-%02d-%04d • %s %d • %s".format(
-                    date.dayOfMonth,
-                    date.monthOfYear,
-                    date.year,
-                    td.month.ta,
-                    td.dayOfMonth,
-                    td.weekday.ta
-                ),
-                description = "${td.tamilYear.ta} • ${item.paksha}",
-                tamilMonthIndex = td.monthIndex,
-                isPreferred = item.isPreferred
-            )
-        }
+    private fun rowMatchesFilter(row: ObservanceRow, query: String): Boolean {
+        val matchQuery = query.isEmpty() ||
+            row.title.lowercase().contains(query) ||
+            row.dateSummary.lowercase().contains(query)
+        val matchMonth = activeTab != TAB_MUHURTHAM ||
+            selectedTamilMonthFilter < 0 ||
+            row.tamilMonthIndex == selectedTamilMonthFilter
+        val matchPreferred = activeTab != TAB_MUHURTHAM || !preferredOnlyFilter || row.isPreferred
+        return matchQuery && matchMonth && matchPreferred
     }
 
     override fun onDestroyView() {
@@ -359,8 +346,6 @@ class FestivalsVirathamFragment : Fragment() {
         private const val TAB_MUHURTHAM = 2
         private const val MIN_SUPPORTED_YEAR = 2026
         private const val MAX_SUPPORTED_YEAR = 2028
-        private const val LAST_MONTH_DEC = 12
-        private const val LAST_DAY_DEC = 31
         private const val COLLAPSED_LIMIT = 15
         private val SUPPORTED_YEARS = listOf(2026, 2027, 2028)
     }
