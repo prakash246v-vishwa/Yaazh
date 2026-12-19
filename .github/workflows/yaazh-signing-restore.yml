@@ -8,7 +8,8 @@ on:
         required: true
         type: string
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   restore-signing:
@@ -17,13 +18,19 @@ jobs:
     environment: production
 
     steps:
+      - name: Checkout verified age backup helper
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
       - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Decrypt vault bundle, verify SHA-256, and restore production secrets
+      - name: Authenticate & decrypt vault bundle, verify SHA-256, and restore production secrets
         env:
           CONFIRM_INPUT: ${{ inputs.confirm_restore }}
           GH_PAT: ${{ secrets.YAAZH_BOOTSTRAP_GH_TOKEN }}
@@ -51,27 +58,39 @@ jobs:
           WORK_DIR="${RUNNER_TEMP}/yaazh-restore"
           VAULT_DIR="${WORK_DIR}/vault"
           UNPACK_DIR="${WORK_DIR}/unpack"
+          AGE_DIR="${WORK_DIR}/age-bin"
           ASKPASS_SCRIPT="${WORK_DIR}/git-askpass.sh"
           rm -rf "$WORK_DIR"
-          mkdir -p "$UNPACK_DIR"
+          mkdir -p "$UNPACK_DIR" "$AGE_DIR"
 
           printf '%s\n' '#!/usr/bin/env sh' 'case "$1" in' '  *Username*) printf "%s\n" "x-access-token" ;;' '  *Password*) printf "%s\n" "$GH_PAT" ;;' '  *) printf "\n" ;;' 'esac' > "$ASKPASS_SCRIPT"
           chmod 700 "$ASKPASS_SCRIPT"
 
+          # Verify SHA-256 of pinned age v1.4.0 binary before decryption.
+          python3 .github/scripts/age_vault.py install "$AGE_DIR" >/dev/null
+
           GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$ASKPASS_SCRIPT" \
             git -c credential.helper= clone "https://github.com/${VAULT_REPO}.git" "$VAULT_DIR" >/dev/null 2>&1
 
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
-            -in "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.enc" \
-            -out "${WORK_DIR}/bundle.tar.gz" \
-            -pass env:BACKUP_PASS
-          tar -C "$UNPACK_DIR" -xzf "${WORK_DIR}/bundle.tar.gz"
+          BUNDLE_FILE="${VAULT_DIR}/yaazh-signing-bundle.tar.gz.age"
+          if [ ! -f "$BUNDLE_FILE" ]; then
+            echo "::error::Authenticated vault archive yaazh-signing-bundle.tar.gz.age not found in $VAULT_REPO."
+            exit 1
+          fi
+
+          # AEAD ChaCha20-Poly1305 verification fails on wrong passphrase or tampering before extraction.
+          python3 .github/scripts/age_vault.py extract "$AGE_DIR" "$BUNDLE_FILE" "$UNPACK_DIR"
 
           STORE_PASS=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["store_password"])' "${UNPACK_DIR}/signing-credentials.json")
           KEY_PASS=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["key_password"])' "${UNPACK_DIR}/signing-credentials.json")
           export STORE_PASS KEY_PASS
           echo "::add-mask::$STORE_PASS"
           echo "::add-mask::$KEY_PASS"
+
+          if [ "$STORE_PASS" != "$KEY_PASS" ]; then
+            echo "::error::Recovered PKCS12 credentials have mismatched store/key passwords."
+            exit 1
+          fi
 
           CERT_INFO=$(keytool -list -v -keystore "${UNPACK_DIR}/yaazh-release.jks" -storepass:env STORE_PASS -alias yaazh)
           CERT_SHA1=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/^[[:space:]]*SHA1:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
@@ -98,9 +117,18 @@ jobs:
           gh variable set SIGNING_KEY_INITIALIZED --body "true" -R "$MAIN_REPO" --env production
           gh variable set SIGNING_CERT_SHA1 --body "$CERT_SHA1" -R "$MAIN_REPO" --env production
           gh variable set SIGNING_CERT_SHA256 --body "$CERT_SHA256" -R "$MAIN_REPO" --env production
-          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" --env production || true
+
+          # Clean temporary bootstrap PAT from both environment and repository scope.
+          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" --env production >/dev/null 2>&1 || true
+          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" >/dev/null 2>&1 || true
 
           echo "Restored YAAZH signing secrets cleanly. Verified SHA-256: $CERT_SHA256"
+          {
+            echo "## YAAZH Signing Secrets Restored"
+            echo "- Verified certificate SHA-1: \`$CERT_SHA1\`"
+            echo "- Verified certificate SHA-256: \`$CERT_SHA256\`"
+            echo "- **Action**: Revoke the temporary Fine-Grained PAT in GitHub Developer Settings now."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Shred temporary runner files
         if: always()
