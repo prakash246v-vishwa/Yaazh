@@ -19,7 +19,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Validate required production secrets & pinned certificate lock
+      - name: Validate required production secrets, PKCS12 parity & pinned lock
         env:
           WEB_CLIENT_ID: ${{ secrets.YAAZH_GOOGLE_WEB_CLIENT_ID }}
           KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -27,10 +27,11 @@ jobs:
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
           VAR_INITIALIZED: ${{ vars.SIGNING_KEY_INITIALIZED }}
+          VAR_SHA1: ${{ vars.SIGNING_CERT_SHA1 }}
           VAR_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          for var in WEB_CLIENT_ID KS_B64 KS_PASS KEY_ALIAS KEY_PASS VAR_INITIALIZED VAR_SHA256; do
+          for var in WEB_CLIENT_ID KS_B64 KS_PASS KEY_ALIAS KEY_PASS VAR_INITIALIZED VAR_SHA1 VAR_SHA256; do
             if [ -z "${!var}" ]; then
               echo "::error::Missing required production release secret or variable ($var)."
               exit 1
@@ -42,6 +43,10 @@ jobs:
           fi
           if [ "$KEY_ALIAS" != "yaazh" ]; then
             echo "::error::Unexpected SIGNING_KEY_ALIAS (expected 'yaazh')."
+            exit 1
+          fi
+          if [ "$KS_PASS" != "$KEY_PASS" ]; then
+            echo "::error::PKCS12 signing requires SIGNING_STORE_PASSWORD and SIGNING_KEY_PASSWORD to match."
             exit 1
           fi
 
@@ -57,7 +62,7 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Decode & verify keystore against pinned SHA-256 lock
+      - name: Decode & verify keystore entry and pinned SHA-256 lock
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -69,16 +74,17 @@ jobs:
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "${RUNNER_TEMP}/yaazh-release.jks"
           chmod 600 "${RUNNER_TEMP}/yaazh-release.jks"
 
-          ACTUAL_SHA256=$(keytool -list -v \
-            -keystore "${RUNNER_TEMP}/yaazh-release.jks" \
-            -storepass:env STORE_PASS \
-            -alias "$KEY_ALIAS" \
-            | awk -F': ' '/^[[:space:]]*SHA256:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
+          CERT_INFO=$(keytool -list -v -keystore "${RUNNER_TEMP}/yaazh-release.jks" -storepass:env STORE_PASS -alias "$KEY_ALIAS")
+          if ! printf '%s\n' "$CERT_INFO" | grep -q 'PrivateKeyEntry'; then
+            echo "::error::Keystore alias '$KEY_ALIAS' is not a PrivateKeyEntry."
+            exit 1
+          fi
+          ACTUAL_SHA256=$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/^[[:space:]]*SHA256:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
           if [ "$ACTUAL_SHA256" != "$(printf '%s' "$EXPECTED_SHA256" | tr '[:lower:]' '[:upper:]')" ]; then
             echo "::error::Decoded keystore SHA-256 ($ACTUAL_SHA256) does not match pinned SIGNING_CERT_SHA256 ($EXPECTED_SHA256)!"
             exit 1
           fi
-          echo "Verified keystore matches permanent certificate SHA-256: $ACTUAL_SHA256"
+          echo "Verified PrivateKeyEntry '$KEY_ALIAS' matches permanent certificate SHA-256: $ACTUAL_SHA256"
 
       - name: Run Detekt & JVM Unit Tests
         env:
@@ -96,14 +102,22 @@ jobs:
         run: |
           ./gradlew assembleFossRelease assembleGplayRelease bundleGplayRelease --no-daemon
 
-      - name: Verify APK signature matches pinned SHA-256, package ID & permissions
+      - name: Verify APK & AAB signatures, package ID, version & permissions
         env:
           EXPECTED_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          EXPECTED_HEX=$(printf '%s' "$EXPECTED_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          shopt -s nullglob
+          EXPECTED_COLON_UPPER=$(printf '%s' "$EXPECTED_SHA256" | tr '[:lower:]' '[:upper:]')
+          EXPECTED_HEX=$(printf '%s' "$EXPECTED_COLON_UPPER" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           BUILD_TOOLS=$(ls -d "${ANDROID_HOME}/build-tools"/* | sort -V | tail -n 1)
-          for APK in app/build/outputs/apk/gplay/release/*.apk app/build/outputs/apk/foss/release/*.apk; do
+
+          APKS=(app/build/outputs/apk/gplay/release/*.apk app/build/outputs/apk/foss/release/*.apk)
+          if [ "${#APKS[@]}" -ne 2 ]; then
+            echo "::error::Expected 2 signed release APKs (gplay + foss), found ${#APKS[@]}."
+            exit 1
+          fi
+          for APK in "${APKS[@]}"; do
             echo "=== Verifying $APK ==="
             VERIFY_OUT=$("${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "$APK")
             printf '%s\n' "$VERIFY_OUT"
@@ -111,9 +125,34 @@ jobs:
               echo "::error::$APK signature does not match pinned SHA-256 ($EXPECTED_SHA256)!"
               exit 1
             fi
-            "${BUILD_TOOLS}/aapt2" dump badging "$APK" | head -n 15
+            BADGING=$("${BUILD_TOOLS}/aapt2" dump badging "$APK")
+            printf '%s\n' "$BADGING" | head -n 5
+            if ! printf '%s\n' "$BADGING" | grep -q "package: name='com.yaazh.calendar'"; then
+              echo "::error::$APK does not declare package com.yaazh.calendar!"
+              exit 1
+            fi
             "${BUILD_TOOLS}/aapt2" dump permissions "$APK"
           done
+
+          AABS=(app/build/outputs/bundle/gplayRelease/*.aab)
+          if [ "${#AABS[@]}" -ne 1 ]; then
+            echo "::error::Expected 1 signed release AAB, found ${#AABS[@]}."
+            exit 1
+          fi
+          AAB="${AABS[0]}"
+          echo "=== Verifying $AAB ==="
+          AAB_VERIFY=$(jarsigner -verify -strict "$AAB")
+          printf '%s\n' "$AAB_VERIFY"
+          if ! printf '%s\n' "$AAB_VERIFY" | grep -q "jar verified."; then
+            echo "::error::$AAB signature verification failed!"
+            exit 1
+          fi
+          AAB_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/^[[:space:]]*SHA256:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
+          echo "AAB signer SHA-256: $AAB_SHA256"
+          if [ "$AAB_SHA256" != "$EXPECTED_COLON_UPPER" ]; then
+            echo "::error::$AAB certificate ($AAB_SHA256) does not match pinned SHA-256 ($EXPECTED_SHA256)!"
+            exit 1
+          fi
 
       - name: Shred temporary keystore
         if: always()
