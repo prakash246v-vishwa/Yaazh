@@ -66,9 +66,15 @@ jobs:
           done
 
           export GH_TOKEN="$GH_PAT"
-          VAULT_PRIVATE=$(gh repo view "$VAULT_REPO" --json isPrivate -q '.isPrivate' 2>/dev/null || echo "missing")
+          VAULT_ERR_FILE="${RUNNER_TEMP}/vault-api-err.txt"
+          if ! VAULT_PRIVATE=$(gh api "/repos/${VAULT_REPO}" --jq '.private' 2>"$VAULT_ERR_FILE"); then
+            echo "::error::GitHub REST check for ${VAULT_REPO} failed: $(tr '\n' ' ' < "$VAULT_ERR_FILE")"
+            rm -f "$VAULT_ERR_FILE"
+            exit 1
+          fi
+          rm -f "$VAULT_ERR_FILE"
           if [ "$VAULT_PRIVATE" != "true" ]; then
-            echo "::error::Private vault repository $VAULT_REPO must exist and be PRIVATE before bootstrap."
+            echo "::error::Vault repository ${VAULT_REPO} must be PRIVATE (got private=${VAULT_PRIVATE})."
             exit 1
           fi
 
