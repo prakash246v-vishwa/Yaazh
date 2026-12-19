@@ -76,6 +76,26 @@ def capture(out_dir: Path, filename: str) -> ET.Element:
     return root
 
 
+def launch_main_launcher() -> None:
+    resolved = adb(
+        "shell",
+        "cmd",
+        "package",
+        "resolve-activity",
+        "--brief",
+        "-a",
+        "android.intent.action.MAIN",
+        "-c",
+        "android.intent.category.LAUNCHER",
+        "com.yaazh.calendar",
+    ).stdout.strip().splitlines()
+    component = resolved[-1].strip() if resolved else ""
+    if "/" in component:
+        adb("shell", "am", "start", "-n", component)
+    else:
+        adb("shell", "monkey", "-p", "com.yaazh.calendar", "-c", "android.intent.category.LAUNCHER", "1")
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print("Usage: capture_emulator_screenshots.py <out-dir>", file=sys.stderr)
@@ -83,17 +103,19 @@ def main(argv: list[str]) -> int:
     out_dir = Path(argv[1])
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Disable immersive cling and grant calendar/notification permissions if needed
+    # Disable immersive cling and launch via enabled LAUNCHER activity-alias
     adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed", check=False)
-    adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.SplashActivity")
+    launch_main_launcher()
     time.sleep(2.5)
     root = capture(out_dir, "01_welcome.png")
 
-    if tap_by_resource_id(root, "com.yaazh.calendar:id/welcome_offline_btn"):
-        time.sleep(2.5)
-    else:
-        adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.MainActivity")
-        time.sleep(2.5)
+    if not tap_by_resource_id(root, "com.yaazh.calendar:id/welcome_offline_btn"):
+        adb("shell", "input", "swipe", "540", "1600", "540", "600", "300", check=False)
+        time.sleep(1.0)
+        root = dump_ui()
+        if not tap_by_resource_id(root, "com.yaazh.calendar:id/welcome_offline_btn"):
+            adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.MainActivity")
+    time.sleep(2.5)
 
     # Screen 1: Monthly View (also verifies no popup after appRunCount=0 on MainActivity)
     root = capture(out_dir, "02_month_view.png")
@@ -110,7 +132,7 @@ def main(argv: list[str]) -> int:
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_reminders"):
         root = capture(out_dir, "05_reminders_view.png")
 
-    # More Tab -> Settings & Customization
+    # More Tab -> Customization & Settings
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_more"):
         root = capture(out_dir, "06_more_view.png")
         if tap_by_resource_id(root, "com.yaazh.calendar:id/more_customization_btn"):
@@ -124,14 +146,15 @@ def main(argv: list[str]) -> int:
             time.sleep(1.0)
             root = dump_ui()
 
-    # Back to Calendar tab & switch views (Day View / Yearly View) via change_view menu
+    # Back to Calendar tab & capture Daily + Yearly views
     tap_by_resource_id(root, "com.yaazh.calendar:id/nav_calendar")
     root = capture(out_dir, "09_calendar_returned.png")
-    if tap_by_resource_id(root, "com.yaazh.calendar:id/change_view"):
-        time.sleep(1.5)
-        menu_root = dump_ui()
-        if tap_by_text(menu_root, "Daily"):
-            capture(out_dir, "10_day_view.png")
+    for view_label, fname in (("Daily", "10_day_view.png"), ("Yearly", "11_year_view.png")):
+        if tap_by_resource_id(root, "com.yaazh.calendar:id/change_view"):
+            time.sleep(1.5)
+            menu_root = dump_ui()
+            if tap_by_text(menu_root, view_label):
+                root = capture(out_dir, fname)
 
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0
