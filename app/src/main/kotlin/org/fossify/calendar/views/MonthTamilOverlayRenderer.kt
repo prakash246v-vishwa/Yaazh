@@ -27,6 +27,17 @@ import org.fossify.commons.extensions.isWeekendIndex
 import org.fossify.commons.helpers.FontHelper
 import org.fossify.commons.helpers.MEDIUM_ALPHA
 
+internal data class MonthGridGeometry(
+    val dayWidth: Float,
+    val dayHeight: Float,
+    val horizontalOffset: Int,
+    val weekDaysLetterHeight: Int,
+    val smallPadding: Int,
+    val isMonthDayView: Boolean,
+    val isPrintVersion: Boolean,
+    val bgRectF: RectF,
+)
+
 internal class MonthTamilOverlayRenderer(private val context: Context) {
     private val res = context.resources
     private val density = res.displayMetrics.density
@@ -93,32 +104,27 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
 
     fun drawWeekDayHeaderPills(
         canvas: Canvas,
+        geom: MonthGridGeometry,
         dayLetters: List<String>,
-        horizontalOffset: Int,
-        dayWidth: Float,
-        weekDaysLetterHeight: Int,
         currDayOfWeek: Int,
-        isPrintVersion: Boolean,
-        isMonthDayView: Boolean,
         highlightWeekends: Boolean,
         primaryColor: Int,
         weekendsTextColor: Int,
         baseTextPaint: Paint,
-        bgRectF: RectF,
     ) {
         val firstDayIdx = (context.config.firstDayOfWeek - 1).mod(COLUMN_COUNT)
         val pad = density * PILL_INSET_DP
         val radius = density * PILL_RADIUS_DP
+        val showPill = !geom.isPrintVersion && !geom.isMonthDayView
         for (i in 0 until COLUMN_COUNT) {
-            val left = horizontalOffset + i * dayWidth + pad
-            val right = horizontalOffset + (i + 1) * dayWidth - pad
+            val left = geom.horizontalOffset + i * geom.dayWidth + pad
+            val right = geom.horizontalOffset + (i + 1) * geom.dayWidth - pad
             val xPos = (left + right) / 2f
             val weekdayOrdinal = (firstDayIdx + i).mod(COLUMN_COUNT)
-            val showPill = !isPrintVersion && !isMonthDayView
             if (showPill) {
                 weekdayPillPaint.color = pillColors[weekdayOrdinal]
-                bgRectF.set(left, pad * 2f, right, weekDaysLetterHeight - pad * 2f)
-                canvas.drawRoundRect(bgRectF, radius, radius, weekdayPillPaint)
+                geom.bgRectF.set(left, pad * 2f, right, geom.weekDaysLetterHeight - pad * 2f)
+                canvas.drawRoundRect(geom.bgRectF, radius, radius, weekdayPillPaint)
             }
             val letterPaint = Paint(baseTextPaint).apply {
                 when {
@@ -126,35 +132,28 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                         color = Color.WHITE
                         isFakeBoldText = true
                     }
-                    i == currDayOfWeek && !isPrintVersion -> color = primaryColor
+                    i == currDayOfWeek && !geom.isPrintVersion -> color = primaryColor
                     highlightWeekends && context.isWeekendIndex(i) -> color = weekendsTextColor
                 }
             }
-            canvas.drawText(dayLetters[i], xPos, weekDaysLetterHeight * HEADER_TEXT_BASELINE, letterPaint)
+            canvas.drawText(dayLetters[i], xPos, geom.weekDaysLetterHeight * HEADER_TEXT_BASELINE, letterPaint)
         }
     }
 
     fun drawDayTileBackground(
         canvas: Canvas,
+        geom: MonthGridGeometry,
         day: DayMonthly,
         x: Int,
         y: Int,
-        dayWidth: Float,
-        dayHeight: Float,
-        horizontalOffset: Int,
-        weekDaysLetterHeight: Int,
-        smallPadding: Int,
-        isMonthDayView: Boolean,
-        isPrintVersion: Boolean,
-        bgRectF: RectF,
     ) {
-        if (isMonthDayView || isPrintVersion) return
-        val inset = smallPadding * TILE_INSET_FACTOR
-        bgRectF.set(
-            horizontalOffset + x * dayWidth + inset,
-            y * dayHeight + weekDaysLetterHeight + inset,
-            horizontalOffset + (x + 1) * dayWidth - inset,
-            (y + 1) * dayHeight + weekDaysLetterHeight - inset
+        if (geom.isMonthDayView || geom.isPrintVersion) return
+        val inset = geom.smallPadding * TILE_INSET_FACTOR
+        geom.bgRectF.set(
+            geom.horizontalOffset + x * geom.dayWidth + inset,
+            y * geom.dayHeight + geom.weekDaysLetterHeight + inset,
+            geom.horizontalOffset + (x + 1) * geom.dayWidth - inset,
+            (y + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
         )
         val radius = density * PILL_RADIUS_DP
         val cfg = context.config
@@ -164,7 +163,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             } else {
                 res.getColor(R.color.yaazh_warm_cream_card, null).adjustAlpha(TILE_FILL_ALPHA)
             }
-            canvas.drawRoundRect(bgRectF, radius, radius, tileFillPaint)
+            canvas.drawRoundRect(geom.bgRectF, radius, radius, tileFillPaint)
         }
         if (cfg.borderStyle != BORDER_STYLE_NONE) {
             tileBorderPaint.color = if (day.isToday) {
@@ -172,98 +171,93 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             } else {
                 res.getColor(R.color.yaazh_warm_cream_border, null)
             }
-            canvas.drawRoundRect(bgRectF, radius, radius, tileBorderPaint)
+            canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
         }
     }
 
     fun drawCellOverlay(
         canvas: Canvas,
+        geom: MonthGridGeometry,
         day: DayMonthly,
         tInfo: TamilDayInfo?,
         y: Int,
         xPos: Float,
         xPosCenter: Float,
         textY: Float,
-        dayWidth: Float,
-        dayHeight: Float,
-        weekDaysLetterHeight: Int,
-        smallPadding: Int,
-        isMonthDayView: Boolean,
-        isPrintVersion: Boolean,
-        bgRectF: RectF,
     ): Int {
-        if (isMonthDayView) return 0
+        if (geom.isMonthDayView) return 0
         val cfg = context.config
         var extraOffset = 0
         if (tInfo != null && (cfg.showTamilInMonth || cfg.showVirathamBadges)) {
             if (cfg.showTamilInMonth) {
-                val baseColor = if (day.isToday && !isPrintVersion) {
-                    res.getColor(R.color.yaazh_emerald_primary, null)
-                } else {
-                    res.getColor(R.color.yaazh_text_gold, null)
-                }
-                tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
-                val tamilLineY = textY + tamilDatePaint.textSize * TAMIL_LINE_Y_FACTOR
-                canvas.drawText("${tInfo.tamilDate.dayOfMonth}", xPosCenter, tamilLineY, tamilDatePaint)
+                drawTamilDayNum(canvas, day, tInfo, xPosCenter, textY, geom.isPrintVersion)
             }
             if (cfg.showVirathamBadges) {
-                pickCellBadge(tInfo)?.let { badge ->
-                    val badgeColor = if (tInfo.isSubhaMuhurtham) {
-                        res.getColor(R.color.yaazh_muhurtham_teal, null)
-                    } else {
-                        res.getColor(R.color.yaazh_viratham_purple, null)
-                    }
-                    virathamBadgePaint.color = if (day.isThisMonth) {
-                        badgeColor
-                    } else {
-                        badgeColor.adjustAlpha(MEDIUM_ALPHA)
-                    }
-                    val badgeX = xPos + dayWidth - smallPadding * BADGE_RIGHT_PAD_MULT
-                    canvas.drawText(badge, badgeX, textY, virathamBadgePaint)
-                }
+                drawVirathamBadge(canvas, geom, day, tInfo, xPos, textY)
             }
             extraOffset = (tamilDatePaint.textSize * TAMIL_OFFSET_FACTOR).toInt()
         }
-        drawTodayHighlightBox(
-            canvas,
-            day,
-            y,
-            xPos,
-            dayWidth,
-            dayHeight,
-            weekDaysLetterHeight,
-            smallPadding,
-            isPrintVersion,
-            bgRectF
-        )
+        drawTodayHighlightBox(canvas, geom, day, y, xPos)
         return extraOffset
+    }
+
+    private fun drawTamilDayNum(
+        canvas: Canvas,
+        day: DayMonthly,
+        tInfo: TamilDayInfo,
+        xPosCenter: Float,
+        textY: Float,
+        isPrintVersion: Boolean,
+    ) {
+        val baseColor = if (day.isToday && !isPrintVersion) {
+            res.getColor(R.color.yaazh_emerald_primary, null)
+        } else {
+            res.getColor(R.color.yaazh_text_gold, null)
+        }
+        tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
+        val tamilLineY = textY + tamilDatePaint.textSize * TAMIL_LINE_Y_FACTOR
+        canvas.drawText("${tInfo.tamilDate.dayOfMonth}", xPosCenter, tamilLineY, tamilDatePaint)
+    }
+
+    private fun drawVirathamBadge(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        day: DayMonthly,
+        tInfo: TamilDayInfo,
+        xPos: Float,
+        textY: Float,
+    ) {
+        val badge = pickCellBadge(tInfo) ?: return
+        val badgeColor = if (tInfo.isSubhaMuhurtham) {
+            res.getColor(R.color.yaazh_muhurtham_teal, null)
+        } else {
+            res.getColor(R.color.yaazh_viratham_purple, null)
+        }
+        virathamBadgePaint.color = if (day.isThisMonth) badgeColor else badgeColor.adjustAlpha(MEDIUM_ALPHA)
+        val badgeX = xPos + geom.dayWidth - geom.smallPadding * BADGE_RIGHT_PAD_MULT
+        canvas.drawText(badge, badgeX, textY, virathamBadgePaint)
     }
 
     private fun drawTodayHighlightBox(
         canvas: Canvas,
+        geom: MonthGridGeometry,
         day: DayMonthly,
         y: Int,
         xPos: Float,
-        dayWidth: Float,
-        dayHeight: Float,
-        weekDaysLetterHeight: Int,
-        smallPadding: Int,
-        isPrintVersion: Boolean,
-        bgRectF: RectF,
     ) {
         val boxStyle = context.config.dateBoxStyle
-        val active = day.isToday && !isPrintVersion &&
+        val active = day.isToday && !geom.isPrintVersion &&
             (boxStyle == DATE_BOX_GOLD_FRAME || boxStyle == DATE_BOX_ROUNDED)
         if (!active) return
-        val inset = smallPadding * 2f
-        bgRectF.set(
+        val inset = geom.smallPadding * 2f
+        geom.bgRectF.set(
             xPos + inset,
-            y * dayHeight + weekDaysLetterHeight + inset,
-            xPos + dayWidth - inset,
-            (y + 1) * dayHeight + weekDaysLetterHeight - inset
+            y * geom.dayHeight + geom.weekDaysLetterHeight + inset,
+            xPos + geom.dayWidth - inset,
+            (y + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
         )
         val radius = if (boxStyle == DATE_BOX_ROUNDED) ROUNDED_CORNER_RADIUS else GOLD_CORNER_RADIUS
-        canvas.drawRoundRect(bgRectF, radius, radius, goldBoxPaint)
+        canvas.drawRoundRect(geom.bgRectF, radius, radius, goldBoxPaint)
     }
 
     private fun pickCellBadge(info: TamilDayInfo): String? {

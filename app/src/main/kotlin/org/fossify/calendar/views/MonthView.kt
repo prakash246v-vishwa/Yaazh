@@ -202,24 +202,15 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         }
 
         var curId = 0
+        val gridGeom = MonthGridGeometry(
+            dayWidth, dayHeight, horizontalOffset, weekDaysLetterHeight, smallPadding,
+            isMonthDayView, isPrintVersion, bgRectF
+        )
         for (y in 0 until ROW_COUNT) {
             for (x in 0 until COLUMN_COUNT) {
                 val day = days.getOrNull(curId)
                 if (day != null) {
-                    tamilRenderer.drawDayTileBackground(
-                        canvas,
-                        day,
-                        x,
-                        y,
-                        dayWidth,
-                        dayHeight,
-                        horizontalOffset,
-                        weekDaysLetterHeight,
-                        smallPadding,
-                        isMonthDayView,
-                        isPrintVersion,
-                        bgRectF
-                    )
+                    tamilRenderer.drawDayTileBackground(canvas, gridGeom, day, x, y)
                     val dayNumber = day.value.toString()
                     val textPaint = getTextPaint(day)
                     textPaint.getTextBounds(dayNumber, 0, dayNumber.length, dayTextRect)
@@ -295,20 +286,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
                     canvas.drawText(dayNumber, xPosCenter, textY, textPaint)
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
-                        canvas,
-                        day,
-                        tamilInfoMap[day.code],
-                        y,
-                        xPos,
-                        xPosCenter,
-                        textY,
-                        dayWidth,
-                        dayHeight,
-                        weekDaysLetterHeight,
-                        smallPadding,
-                        isMonthDayView,
-                        isPrintVersion,
-                        bgRectF
+                        canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
                     )
                     dayVerticalOffsets.put(
                         day.indexOnMonthView,
@@ -345,20 +323,13 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     private fun addWeekDayLetters(canvas: Canvas) {
+        val gridGeom = MonthGridGeometry(
+            dayWidth, dayHeight, horizontalOffset, weekDaysLetterHeight, smallPadding,
+            isMonthDayView, isPrintVersion, bgRectF
+        )
         tamilRenderer.drawWeekDayHeaderPills(
-            canvas,
-            dayLetters,
-            horizontalOffset,
-            dayWidth,
-            weekDaysLetterHeight,
-            currDayOfWeek,
-            isPrintVersion,
-            isMonthDayView,
-            highlightWeekends,
-            primaryColor,
-            weekendsTextColor,
-            textPaint,
-            bgRectF
+            canvas, gridGeom, dayLetters, currDayOfWeek,
+            highlightWeekends, primaryColor, weekendsTextColor, textPaint
         )
     }
 

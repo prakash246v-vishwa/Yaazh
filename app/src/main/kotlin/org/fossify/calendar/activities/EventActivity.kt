@@ -169,11 +169,12 @@ import org.joda.time.DateTimeZone
 import java.util.TimeZone
 import java.util.regex.Pattern
 
+private const val EVENT_CARD_CORNER_DP = 16f
+
 class EventActivity : SimpleActivity() {
     private val LAT_LON_PATTERN =
         "^[-+]?([1-8]?\\d(\\.\\d+)?|90(\\.0+)?)([,;])\\s*[-+]?(180(\\.0+)?|((1[0-7]\\d)|([1-9]?\\d))(\\.\\d+)?)\$"
     private val SELECT_TIME_ZONE_INTENT = 1
-    private val EVENT_CARD_CORNER_DP = 16f
 
     private var mIsAllDayEvent = false
     private var mReminder1Minutes = REMINDER_OFF

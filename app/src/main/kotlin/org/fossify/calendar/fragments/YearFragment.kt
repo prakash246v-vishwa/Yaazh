@@ -168,7 +168,11 @@ class YearFragment : Fragment(), YearlyCalendar {
 
         if (!isPrintVersion) {
             val now = DateTime()
-            markCurrentMonth(now)
+            if (now.year == mYear) {
+                val monthHolder = monthHolders[now.monthOfYear - 1]
+                monthHolder.monthLabel.setTextColor(requireContext().getProperPrimaryColor())
+                monthHolder.smallMonthView.todaysId = now.dayOfMonth
+            }
         }
     }
 
@@ -206,15 +210,6 @@ class YearFragment : Fragment(), YearlyCalendar {
         }
     }
 
-    private fun markCurrentMonth(now: DateTime) {
-        if (now.year == mYear) {
-            val monthOfYear = now.monthOfYear
-            val monthHolder = monthHolders[monthOfYear - 1]
-            monthHolder.monthLabel.setTextColor(requireContext().getProperPrimaryColor())
-            monthHolder.smallMonthView.todaysId = now.dayOfMonth
-        }
-    }
-
     override fun updateYearlyCalendar(events: SparseArray<ArrayList<DayYearly>>, hashCode: Int) {
         if (!isAdded) {
             return
@@ -239,18 +234,12 @@ class YearFragment : Fragment(), YearlyCalendar {
     fun printCurrentView() {
         isPrintVersion = true
         setupMonths()
-        toggleSmallMonthPrintModes()
+        monthHolders.forEach { it.smallMonthView.togglePrintMode() }
 
         requireContext().printBitmap(binding.calendarWrapper.getViewBitmap())
 
         isPrintVersion = false
         setupMonths()
-        toggleSmallMonthPrintModes()
-    }
-
-    private fun toggleSmallMonthPrintModes() {
-        monthHolders.forEach {
-            it.smallMonthView.togglePrintMode()
-        }
+        monthHolders.forEach { it.smallMonthView.togglePrintMode() }
     }
 }

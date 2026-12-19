@@ -95,6 +95,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+private const val STRIP_TEXT_SP = 11f
+private const val STRIP_H_PAD_DP = 10
+private const val STRIP_V_PAD_DP = 5
+private const val STRIP_CORNER_DP = 10f
+private const val STRIP_MARGIN_DP = 6
+
 class WeekFragment : Fragment(), WeeklyCalendar {
     private val WEEKLY_EVENT_ID_LABEL = "event_id_label"
     private val PLUS_FADEOUT_DELAY = 5000L
@@ -102,11 +108,6 @@ class WeekFragment : Fragment(), WeeklyCalendar {
     private val MAX_SCALE_FACTOR = 5f
     private val MIN_SCALE_DIFFERENCE = 0.02f
     private val SCALE_RANGE = MAX_SCALE_FACTOR - MIN_SCALE_FACTOR
-    private val STRIP_TEXT_SP = 11f
-    private val STRIP_H_PAD_DP = 10
-    private val STRIP_V_PAD_DP = 5
-    private val STRIP_CORNER_DP = 10f
-    private val STRIP_MARGIN_DP = 6
 
     var listener: WeekFragmentListener? = null
     private var weekTimestamp = 0L

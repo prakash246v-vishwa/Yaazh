@@ -1,6 +1,7 @@
 package org.fossify.calendar.google
 
 import android.content.Context
+import org.fossify.calendar.models.CalDAVCalendar
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.data.GoogleEventLinkEntity
 import org.fossify.calendar.tamil.data.YaazhDatabase
@@ -22,6 +23,22 @@ object GoogleSyncHook {
             .getConnectedEmails()
             .map { it.lowercase() }
             .toSet()
+    }
+
+    fun filterCalDAVCalendars(
+        context: Context,
+        calendars: ArrayList<CalDAVCalendar>,
+        includeOAuthGoogle: Boolean,
+    ): ArrayList<CalDAVCalendar> {
+        if (includeOAuthGoogle) return calendars
+        val suppressed = getConnectedGoogleEmails(context)
+        if (suppressed.isEmpty()) return calendars
+        val out = ArrayList<CalDAVCalendar>(calendars.size)
+        calendars.filterNot {
+            it.accountType == GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE &&
+                suppressed.contains(it.accountName.lowercase())
+        }.forEach { out.add(it) }
+        return out
     }
 
     fun onLocalEventSaved(context: Context, event: Event) {
