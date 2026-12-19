@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Drive the installed YAAZH release APK on an Android emulator, assert no fake-version dialog,
+and capture UI screenshots for visual verification."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+BOUNDS_RE = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+FORBIDDEN_DIALOG_SNIPPETS = (
+    "fake version",
+    "www.fossify.org",
+    "AppSideload",
+)
+
+
+def adb(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["adb", *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=check,
+    )
+
+
+def dump_ui() -> ET.Element:
+    adb("shell", "uiautomator", "dump", "/sdcard/uidump.xml")
+    xml_text = adb("shell", "cat", "/sdcard/uidump.xml").stdout
+    lower = xml_text.lower()
+    for snippet in FORBIDDEN_DIALOG_SNIPPETS:
+        if snippet in lower:
+            raise AssertionError(f"Detected forbidden Fossify warning dialog text in UI hierarchy: {snippet!r}")
+    return ET.fromstring(xml_text)
+
+
+def tap_by_resource_id(root: ET.Element, res_id: str) -> bool:
+    for node in root.iter("node"):
+        if node.attrib.get("resource-id") == res_id:
+            m = BOUNDS_RE.match(node.attrib.get("bounds", ""))
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+                adb("shell", "input", "tap", str(cx), str(cy))
+                return True
+    return False
+
+
+def tap_by_text(root: ET.Element, text_substr: str) -> bool:
+    target = text_substr.lower()
+    for node in root.iter("node"):
+        if target in node.attrib.get("text", "").lower():
+            m = BOUNDS_RE.match(node.attrib.get("bounds", ""))
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+                adb("shell", "input", "tap", str(cx), str(cy))
+                return True
+    return False
+
+
+def capture(out_dir: Path, filename: str) -> ET.Element:
+    time.sleep(2.0)
+    root = dump_ui()
+    png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"])
+    dest = out_dir / filename
+    dest.write_bytes(png)
+    print(f"Captured {dest} ({len(png)} bytes)")
+    return root
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print("Usage: capture_emulator_screenshots.py <out-dir>", file=sys.stderr)
+        return 2
+    out_dir = Path(argv[1])
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Disable immersive cling and grant calendar/notification permissions if needed
+    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed", check=False)
+    adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.SplashActivity")
+    time.sleep(2.5)
+    root = capture(out_dir, "01_welcome.png")
+
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/welcome_offline_btn"):
+        time.sleep(2.5)
+    else:
+        adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.MainActivity")
+        time.sleep(2.5)
+
+    # Screen 1: Monthly View (also verifies no popup after appRunCount=0 on MainActivity)
+    root = capture(out_dir, "02_month_view.png")
+
+    # Screen 8: Panchangam Tab
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_panchangam"):
+        root = capture(out_dir, "03_panchangam_view.png")
+
+    # Screen 7: Festivals & Viratham Tab
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_festivals"):
+        root = capture(out_dir, "04_festivals_view.png")
+
+    # Screen 6: Reminders Tab
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_reminders"):
+        root = capture(out_dir, "05_reminders_view.png")
+
+    # More Tab -> Settings & Customization
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_more"):
+        root = capture(out_dir, "06_more_view.png")
+        if tap_by_resource_id(root, "com.yaazh.calendar:id/more_customization_btn"):
+            capture(out_dir, "07_customization_view.png")
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(1.0)
+            root = dump_ui()
+        if tap_by_resource_id(root, "com.yaazh.calendar:id/more_settings_btn"):
+            capture(out_dir, "08_settings_view.png")
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(1.0)
+            root = dump_ui()
+
+    # Back to Calendar tab & switch views (Day View / Yearly View) via change_view menu
+    tap_by_resource_id(root, "com.yaazh.calendar:id/nav_calendar")
+    root = capture(out_dir, "09_calendar_returned.png")
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/change_view"):
+        time.sleep(1.5)
+        menu_root = dump_ui()
+        if tap_by_text(menu_root, "Daily"):
+            capture(out_dir, "10_day_view.png")
+
+    print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

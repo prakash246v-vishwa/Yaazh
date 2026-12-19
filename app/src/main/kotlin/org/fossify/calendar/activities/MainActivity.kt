@@ -164,6 +164,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private var mStoredHighlightWeekends = false
     private var mStoredStartWeekWithCurrentDay = false
     private var mStoredHighlightWeekendsColor = 0
+    private var mStoredYaazhAppearanceKey = ""
     private var activeBottomTab = 0
 
     // search results have endless scrolling, so reaching the top/bottom fetches further results
@@ -270,6 +271,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         if (mStoredTextColor != getProperTextColor() || mStoredBackgroundColor != getProperBackgroundColor() || mStoredPrimaryColor != getProperPrimaryColor()
             || mStoredDayCode != Formatter.getTodayCode() || mStoredDimPastEvents != config.dimPastEvents || mStoredDimCompletedTasks != config.dimCompletedTasks
             || mStoredHighlightWeekends != config.highlightWeekends || mStoredHighlightWeekendsColor != config.highlightWeekendsColor
+            || mStoredYaazhAppearanceKey != buildYaazhAppearanceKey()
         ) {
             updateViewPager()
         }
@@ -436,6 +438,12 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             mStoredStartWeekWithCurrentDay = startWeekWithCurrentDay
         }
         mStoredDayCode = Formatter.getTodayCode()
+        mStoredYaazhAppearanceKey = buildYaazhAppearanceKey()
+    }
+
+    private fun buildYaazhAppearanceKey(): String = config.run {
+        "$dateBoxStyle:$borderStyle:$yaazhFontStyle:$yaazhTileAccentColor:" +
+            "$showTamilInMonth:$showVirathamBadges:$tamilLanguageMode:$panchangamCityId:$heritageBgPreset"
     }
 
     private fun setupQuickFilter() {
@@ -1570,6 +1578,10 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         activeBottomTab = tabIndex
         updateBottomNavStyles()
         val isCalendar = tabIndex == TAB_CALENDAR
+        if (binding.mainMenu.isSearchOpen && !isCalendar) {
+            binding.mainMenu.closeSearch()
+        }
+        binding.mainMenu.beVisibleIf(isCalendar)
         binding.swipeRefreshLayout.beVisibleIf(isCalendar)
         binding.quickCalendarFilter.beVisibleIf(isCalendar)
         binding.yaazhTabContainer.beVisibleIf(!isCalendar)
@@ -1592,7 +1604,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun updateBottomNavStyles() {
         val gold = resources.getColor(R.color.yaazh_antique_gold_bright, null)
-        val white = resources.getColor(android.R.color.white, null)
+        val creamInactive = resources.getColor(R.color.yaazh_warm_cream, null).adjustAlpha(INACTIVE_NAV_ALPHA)
         val tabs = listOf(
             binding.navCalendar,
             binding.navPanchangam,
@@ -1601,7 +1613,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             binding.navMore
         )
         tabs.forEachIndexed { idx, tv ->
-            val tint = if (idx == activeBottomTab) gold else white
+            val tint = if (idx == activeBottomTab) gold else creamInactive
             tv.setTextColor(tint)
             TextViewCompat.setCompoundDrawableTintList(tv, ColorStateList.valueOf(tint))
             val style = if (idx == activeBottomTab) {
@@ -1621,5 +1633,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         private const val TAB_FESTIVALS = 2
         private const val TAB_REMINDERS = 3
         private const val TAB_MORE = 4
+        private const val INACTIVE_NAV_ALPHA = 0.85f
     }
 }
