@@ -391,7 +391,7 @@
     <string name="yaazh_google_disconnect">Disconnect &amp; Revoke</string>
     <string name="yaazh_google_last_synced">Last synced: %1$s</string>
     <string name="yaazh_google_never_synced">Not synced yet</string>
-    <string name="yaazh_google_no_accounts">No Google account connected yet.\nCore Tamil Calendar, Panchangam, and local events work 100% offline.</string>
+    <string name="yaazh_google_no_accounts">No Google account connected yet.\nCore Tamil Calendar, Panchangam, and local events work completely offline.</string>
     <string name="yaazh_google_privacy_promise">Official Google OAuth 2.0 grants calendar permissions securely. YAAZH never sees or stores your Google password.</string>
     <string name="yaazh_google_oauth_setup_note">Developer OAuth Note: Android OAuth Client ID (package + SHA-1) and Web Client ID in Google Cloud Console are required for live Google OAuth sign-in.</string>
     <string name="yaazh_vidhi_reminder">Viratham Reminder</string>
