@@ -202,6 +202,13 @@ class ReminderManagerFragment : Fragment() {
     private fun bindAdapter(rows: List<ReminderRow>, palette: YaazhThemeHelper.HeritagePalette) {
         activity?.runOnUiThread {
             if (_binding != null) {
+                if (rows.isEmpty()) {
+                    binding.remindersEmptyHint.visibility = View.VISIBLE
+                    binding.remindersEmptyHint.setTextColor(palette.mutedTextColor)
+                    YaazhThemeHelper.styleCard(binding.remindersEmptyHint, palette)
+                } else {
+                    binding.remindersEmptyHint.visibility = View.GONE
+                }
                 binding.remindersRecycler.adapter = ReminderAdapter(
                     items = rows,
                     palette = palette,

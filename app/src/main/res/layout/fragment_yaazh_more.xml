@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/more_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -60,38 +61,63 @@
 
         <Button
             android:id="@+id/more_settings_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/settings" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/settings"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_customization_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/yaazh_customization_title" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/yaazh_customization_title"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_date_converter_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/yaazh_date_converter" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/yaazh_date_converter"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_city_picker_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/yaazh_panchangam_city" />
+            android:background="@drawable/bg_yaazh_gold_pill"
+            app:backgroundTint="@null"
+            android:text="@string/yaazh_panchangam_city"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_manage_calendars_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/manage_event_types" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/manage_event_types"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/more_attribution_text"

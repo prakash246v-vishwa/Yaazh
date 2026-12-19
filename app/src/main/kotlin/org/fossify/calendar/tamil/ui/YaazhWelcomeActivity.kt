@@ -48,6 +48,10 @@ class YaazhWelcomeActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         supportActionBar?.hide()
+        setupEdgeToEdge(
+            padTopSystem = listOf(binding.welcomeScroll),
+            padBottomImeAndSystem = listOf(binding.welcomeScroll),
+        )
 
         val palette = YaazhThemeHelper.getPalette(this)
         binding.welcomeScroll.setBackgroundColor(palette.backgroundColor)

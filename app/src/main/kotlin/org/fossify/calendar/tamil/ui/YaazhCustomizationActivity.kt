@@ -10,6 +10,8 @@ import android.graphics.drawable.shapes.RoundRectShape
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.ActivityYaazhCustomizationBinding
@@ -40,6 +42,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         supportActionBar?.hide()
+        setupEdgeToEdge(
+            padTopSystem = listOf(binding.customHeaderBar),
+            padBottomImeAndSystem = listOf(binding.customRoot),
+        )
 
         selectedAccentColor = config.yaazhTileAccentColor
         binding.customBackBtn.setOnClickListener { finish() }
@@ -198,6 +204,27 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
         binding.customPreviewTamil.typeface = tf
         binding.customPreviewGregorian.typeface = tf
+
+        listOf(
+            binding.customDateBoxLabel,
+            binding.customColorsLabel,
+            binding.customBorderLabel,
+            binding.customFontLabel,
+            binding.customThemeLabel
+        ).forEach { it.setTextColor(palette.primaryColor) }
+
+        listOf(
+            binding.customDateBoxGroup,
+            binding.customBorderGroup,
+            binding.customFontGroup,
+            binding.customThemeGroup
+        ).forEach { tintRadioGroup(it, palette.textColor) }
+    }
+
+    private fun tintRadioGroup(group: RadioGroup, color: Int) {
+        for (i in 0 until group.childCount) {
+            (group.getChildAt(i) as? RadioButton)?.setTextColor(color)
+        }
     }
 
     companion object {

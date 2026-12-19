@@ -181,6 +181,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(
+            padTopSystem = listOf(binding.yaazhTabContainer),
             padBottomImeAndSystem = listOf(binding.searchHolder, binding.yaazhBottomNav),
         )
         setupYaazhBottomNav()
@@ -189,7 +190,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
-        binding.calendarFab.beVisibleIf(config.storedView != YEARLY_VIEW && config.storedView != WEEKLY_VIEW)
+        binding.calendarFab.beVisibleIf(
+            config.storedView != YEARLY_VIEW &&
+                config.storedView != WEEKLY_VIEW &&
+                config.storedView != DAILY_VIEW
+        )
         binding.calendarFab.setOnClickListener {
             if (config.allowCreatingTasks) {
                 if (binding.fabExtendedOverlay.isVisible()) {
@@ -293,6 +298,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             storeStateVariables()
             updateWidgets()
             updateTextColors(calendarCoordinator)
+            val palette = YaazhThemeHelper.getPalette(this@MainActivity)
+            calendarFab.backgroundTintList = ColorStateList.valueOf(palette.primaryColor)
+            calendarFab.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
             fabExtendedOverlay.background =
                 getProperBackgroundColor().adjustAlpha(0.8f).toDrawable()
             fabEventLabel.setTextColor(getProperTextColor())
@@ -1114,7 +1122,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun updateView(view: Int) {
-        binding.calendarFab.beVisibleIf(view != YEARLY_VIEW && view != WEEKLY_VIEW)
+        binding.calendarFab.beVisibleIf(
+            view != YEARLY_VIEW && view != WEEKLY_VIEW && view != DAILY_VIEW
+        )
         val dateCode = getDateCodeToDisplay(view)
         config.storedView = view
         checkSwipeRefreshAvailability()
@@ -1560,7 +1570,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun openDayAt(timestamp: Long) {
         val dayCode = Formatter.getDayCodeFromTS(timestamp / 1000L)
-        binding.calendarFab.beVisible()
+        binding.calendarFab.beGone()
         config.storedView = DAILY_VIEW
         updateViewPager(dayCode)
     }
@@ -1596,8 +1606,19 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         binding.quickCalendarFilter.beVisibleIf(isCalendar)
         binding.yaazhTabContainer.beVisibleIf(!isCalendar)
         binding.calendarFab.beVisibleIf(
-            isCalendar && config.storedView != YEARLY_VIEW && config.storedView != WEEKLY_VIEW
+            isCalendar &&
+                config.storedView != YEARLY_VIEW &&
+                config.storedView != WEEKLY_VIEW &&
+                config.storedView != DAILY_VIEW
         )
+        val palette = YaazhThemeHelper.getPalette(this)
+        val tabBg = if (tabIndex == TAB_FESTIVALS || tabIndex == TAB_REMINDERS) {
+            resources.getColor(R.color.yaazh_emerald_dark, null)
+        } else {
+            palette.backgroundColor
+        }
+        binding.mainCoordinator.setBackgroundColor(tabBg)
+        binding.yaazhTabContainer.setBackgroundColor(tabBg)
 
         if (!isCalendar) {
             val fragment = when (tabIndex) {

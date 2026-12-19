@@ -58,14 +58,14 @@
             app:tint="@color/yaazh_antique_gold_bright" />
     </LinearLayout>
 
-    <LinearLayout
+    <RelativeLayout
         android:id="@+id/month_nav_strip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/month_heritage_banner">
 
         <include layout="@layout/top_navigation" />
-    </LinearLayout>
+    </RelativeLayout>
 
     <org.fossify.calendar.views.MonthViewWrapper
         android:id="@+id/month_view_wrapper"
@@ -123,7 +123,8 @@
         android:layout_marginHorizontal="10dp"
         android:layout_marginBottom="6dp"
         android:orientation="vertical"
-        android:paddingHorizontal="12dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="72dp"
         android:paddingVertical="8dp">
 
         <LinearLayout

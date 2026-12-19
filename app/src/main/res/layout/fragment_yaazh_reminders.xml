@@ -22,50 +22,74 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <HorizontalScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:paddingHorizontal="12dp"
-        android:scrollbars="none">
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
+        <Button
+            android:id="@+id/reminders_tab_upcoming"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1.15"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:text="@string/yaazh_upcoming_tab"
+            android:textSize="11sp" />
 
-            <Button
-                android:id="@+id/reminders_tab_upcoming"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:text="@string/yaazh_upcoming_tab"
-                android:textSize="12sp" />
+        <Button
+            android:id="@+id/reminders_tab_completed"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:text="@string/yaazh_completed_tab"
+            android:textSize="11sp" />
 
-            <Button
-                android:id="@+id/reminders_tab_completed"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginStart="6dp"
-                android:text="@string/yaazh_completed_tab"
-                android:textSize="12sp" />
+        <Button
+            android:id="@+id/reminders_tab_snoozed"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="0.95"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:text="@string/yaazh_snoozed_tab"
+            android:textSize="11sp" />
 
-            <Button
-                android:id="@+id/reminders_tab_snoozed"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginStart="6dp"
-                android:text="@string/yaazh_snoozed_tab"
-                android:textSize="12sp" />
+        <Button
+            android:id="@+id/reminders_tab_viratham"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="0.95"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="4dp"
+            android:text="@string/yaazh_viratham_tab"
+            android:textSize="11sp" />
+    </LinearLayout>
 
-            <Button
-                android:id="@+id/reminders_tab_viratham"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginStart="6dp"
-                android:text="@string/yaazh_viratham_tab"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </HorizontalScrollView>
+    <TextView
+        android:id="@+id/reminders_empty_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_yaazh_card"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="No reminders in this tab yet. Tap + New Reminder to schedule one, or open Viratham for auto-alerts."
+        android:textColor="@color/yaazh_text_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/reminders_recycler"

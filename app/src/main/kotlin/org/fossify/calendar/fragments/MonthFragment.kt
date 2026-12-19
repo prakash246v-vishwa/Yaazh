@@ -107,11 +107,12 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
         activity?.runOnUiThread {
             topNavigationBinding.topValue.apply {
-                text = month
+                val yearStr = currTargetDate.year.toString()
+                text = if (month.contains(yearStr)) month else "$month $yearStr"
                 contentDescription = text
 
                 if (activity != null) {
-                    setTextColor(requireActivity().getProperTextColor())
+                    setTextColor(YaazhThemeHelper.getPalette(requireActivity()).primaryColor)
                 }
             }
             updateDays(days)
