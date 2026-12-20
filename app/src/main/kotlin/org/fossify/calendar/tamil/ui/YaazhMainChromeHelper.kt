@@ -60,7 +60,8 @@ internal object YaazhMainChromeHelper {
 
         val topBg = if (useEmeraldStatusBg) emeraldDark else palette.backgroundColor
         binding.mainCoordinator.setBackgroundColor(topBg)
-        binding.calendarCoordinator.setBackgroundColor(palette.backgroundColor)
+        binding.calendarCoordinator.setBackgroundColor(topBg)
+        binding.swipeRefreshLayout.setBackgroundColor(topBg)
         binding.yaazhTabContainer.setBackgroundColor(topBg)
 
         binding.swipeRefreshLayout.setPadding(

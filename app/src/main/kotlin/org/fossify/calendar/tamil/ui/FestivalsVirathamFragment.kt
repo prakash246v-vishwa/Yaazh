@@ -241,6 +241,14 @@ class FestivalsVirathamFragment : Fragment() {
             getString(R.string.yaazh_nav_festivals)
         )
         binding.festivalsTitle.text = festTitle
+        binding.tabFestivals.text = YaazhLabels.pickCompact(ctx, "பண்டிகைகள்", "Festivals")
+        binding.tabViratham.text = YaazhLabels.pickCompact(ctx, "விரதங்கள்", "Viratham")
+        binding.tabMuhurtham.text = YaazhLabels.pickCompact(ctx, "முகூர்த்தம்", "Muhurtham")
+        binding.festivalsSearchInput.hint = YaazhLabels.pickCompact(
+            ctx,
+            "பண்டிகை, விரதம் தேடு...",
+            "Search festival, Viratham or Tamil month..."
+        )
         listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham).forEachIndexed { idx, btn ->
             btn.setBackgroundResource(if (idx == activeTab) R.drawable.bg_yaazh_gold_pill else R.drawable.bg_yaazh_card)
             btn.setTextColor(palette.textColor)
@@ -284,7 +292,8 @@ class FestivalsVirathamFragment : Fragment() {
         val collapsed = !showFullList && q.isEmpty() && filtered.size > COLLAPSED_LIMIT
         val displayList = if (collapsed) filtered.take(COLLAPSED_LIMIT) else filtered
         if (collapsed) {
-            binding.festivalsViewFullBtn.text = "${getString(R.string.yaazh_view_full_list)} (${filtered.size}) →"
+            val viewFullLbl = YaazhLabels.pickCompact(ctx, "முழு பட்டியலை பார்க்க", "View full list")
+            binding.festivalsViewFullBtn.text = "$viewFullLbl (${filtered.size}) →"
             binding.festivalsViewFullBtn.beVisible()
         } else {
             binding.festivalsViewFullBtn.beGone()

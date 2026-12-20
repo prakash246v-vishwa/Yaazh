@@ -146,6 +146,10 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
         val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய Reminder", getString(R.string.yaazh_add_reminder))
         binding.remindersAddNewBtn.text = addLabel
+        binding.remindersTabUpcoming.text = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
+        binding.remindersTabCompleted.text = YaazhLabels.pickCompact(ctx, "முடிந்தது", "Completed")
+        binding.remindersTabSnoozed.text = YaazhLabels.pickCompact(ctx, "ஒத்திவை", "Snoozed")
+        binding.remindersTabViratham.text = YaazhLabels.pickCompact(ctx, "விரதம்", "Viratham")
 
         val buttons = listOf(
             binding.remindersTabUpcoming,
@@ -194,8 +198,8 @@ class ReminderManagerFragment : Fragment() {
                 val (upcomingCount, rows) = ReminderEventFilter.buildRows(ctx, tab, events, stateMap, now)
                 activity?.runOnUiThread {
                     if (_binding != null) {
-                        binding.remindersTabUpcoming.text =
-                            "${getString(R.string.yaazh_upcoming_tab)} ($upcomingCount)"
+                        val upLbl = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
+                        binding.remindersTabUpcoming.text = "$upLbl ($upcomingCount)"
                         bindAdapter(rows, palette)
                     }
                 }

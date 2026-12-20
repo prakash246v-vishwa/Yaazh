@@ -152,7 +152,7 @@ def main(argv: list[str]) -> int:
 
     def open_chooser(cur_root: ET.Element) -> bool:
         for btn_id in (
-            "com.yaazh.calendar:id/month_view_switch_btn",
+            "com.yaazh.calendar:id/month_view_btn",
             "com.yaazh.calendar:id/year_view_switch_btn",
             "com.yaazh.calendar:id/change_view",
         ):
@@ -165,7 +165,7 @@ def main(argv: list[str]) -> int:
             if tap_by_resource_id(cur_root, back_id):
                 time.sleep(1.5)
                 refreshed = dump_ui()
-                return tap_by_resource_id(refreshed, "com.yaazh.calendar:id/month_view_switch_btn")
+                return tap_by_resource_id(refreshed, "com.yaazh.calendar:id/month_view_btn")
         return False
 
     for view_label, fname in (
@@ -180,7 +180,12 @@ def main(argv: list[str]) -> int:
                 root = capture(out_dir, fname)
 
     # Screen 5: Add / Edit Event
-    if not tap_by_resource_id(root, "com.yaazh.calendar:id/calendar_fab"):
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/calendar_fab"):
+        time.sleep(1.2)
+        fab_root = dump_ui()
+        if not tap_by_resource_id(fab_root, "com.yaazh.calendar:id/fab_event_label"):
+            tap_by_text(fab_root, "Event")
+    else:
         adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.EventActivity")
     capture(out_dir, "13_add_event_view.png")
 

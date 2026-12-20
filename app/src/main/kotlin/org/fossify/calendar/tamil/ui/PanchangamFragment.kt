@@ -110,6 +110,12 @@ class PanchangamFragment : Fragment() {
         binding.panchangamTamilSubtitle.text =
             "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
         binding.panchangamCityChip.text = "📍 $cityName"
+        binding.panchangamTodayChip.text = YaazhLabels.pickCompact(ctx, "இன்று", getString(R.string.go_to_today))
+        binding.panchangamOpenConverterBtn.text = YaazhLabels.pickCompact(
+            ctx,
+            "தமிழ் தேதி மாற்றி",
+            getString(R.string.yaazh_date_converter)
+        )
 
         renderLimbsSection(p, palette, tzId, use24h)
         renderTimingsSection(p, palette, use24h)
@@ -197,19 +203,24 @@ class PanchangamFragment : Fragment() {
         binding.panchangamKuligaiRow.setTextColor(palette.textColor)
         binding.panchangamKuligaiRow.text = TamilFormatter.formatWindow(p.kuligai, use24h)
 
+        val shoolamLbl = YaazhLabels.pickCompact(ctx, "சூலம்", getString(R.string.yaazh_shoolam))
         binding.panchangamShoolamRow.setTextColor(palette.mutedTextColor)
-        binding.panchangamShoolamRow.text =
-            "${getString(R.string.yaazh_shoolam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.shoolam)}"
+        binding.panchangamShoolamRow.text = "$shoolamLbl: ${YaazhThemeHelper.formatBilingual(ctx, p.shoolam)}"
 
+        val chandraLbl = YaazhLabels.pickCompact(ctx, "சந்திராஷ்டமம்", getString(R.string.yaazh_chandrashtamam))
         binding.panchangamChandrashtamamRow.setTextColor(palette.mutedTextColor)
         binding.panchangamChandrashtamamRow.text =
-            "${getString(R.string.yaazh_chandrashtamam)}: " +
-            YaazhThemeHelper.formatBilingual(ctx, p.chandrashtamamRasi)
+            "$chandraLbl: ${YaazhThemeHelper.formatBilingual(ctx, p.chandrashtamamRasi)}"
     }
 
     private fun renderSpecialSection(info: TamilDayInfo, palette: YaazhThemeHelper.HeritagePalette) {
         val ctx = requireContext()
         binding.panchangamSpecialHeader.setTextColor(palette.primaryColor)
+        binding.panchangamSpecialHeader.text = YaazhLabels.pickCompact(
+            ctx,
+            "இன்றைய சிறப்பு",
+            getString(R.string.yaazh_todays_special)
+        )
         val lines = ArrayList<String>()
         if (info.isSubhaMuhurtham) {
             lines.add("✦ சுப முகூர்த்தம் (Subha Muhurtham): ${info.muhurthamNote}")

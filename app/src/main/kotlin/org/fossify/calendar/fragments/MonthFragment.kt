@@ -83,6 +83,12 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             mTargetDate = Formatter.getDateTimeFromCode(mDayCode)
             getDays(false)    // prefill the screen asap, even if without events
         }
+        MonthTamilChrome.applyHeaderAndCards(
+            this,
+            binding,
+            topNavigationBinding,
+            Formatter.getDateTimeFromCode(mDayCode)
+        )
 
         storeStateVariables()
         updateCalendar()
