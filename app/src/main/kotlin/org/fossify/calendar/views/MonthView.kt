@@ -128,8 +128,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     fun updateTamilInfo(infoMap: Map<String, TamilDayInfo>) {
-        textColor = context.getProperTextColor()
-        primaryColor = context.getProperPrimaryColor()
+        val palette = YaazhThemeHelper.getPalette(context)
+        textColor = palette.textColor
+        primaryColor = palette.primaryColor
         tamilRenderer.applyCustomizationStyles(textPaint)
         circleStrokePaint.color = config.yaazhTileAccentColor
         tamilInfoMap = infoMap
@@ -137,8 +138,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     fun updateDays(newDays: ArrayList<DayMonthly>, isMonthDayView: Boolean) {
-        textColor = context.getProperTextColor()
-        primaryColor = context.getProperPrimaryColor()
+        val palette = YaazhThemeHelper.getPalette(context)
+        textColor = palette.textColor
+        primaryColor = palette.primaryColor
         tamilRenderer.applyCustomizationStyles(textPaint)
         circleStrokePaint.color = config.yaazhTileAccentColor
         this.isMonthDayView = isMonthDayView
