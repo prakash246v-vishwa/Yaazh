@@ -19,7 +19,6 @@ internal object YaazhSettingsOverviewBuilder {
     private const val CARD_PAD_H_DP = 14
     private const val CARD_PAD_V_DP = 12
     private const val CARD_CORNER_DP = 12f
-    private const val CARD_BOTTOM_MARGIN_DP = 8
     private const val ICON_SIZE_DP = 24
     private const val TEXT_START_MARGIN_DP = 12
     private const val TITLE_SP = 14f
