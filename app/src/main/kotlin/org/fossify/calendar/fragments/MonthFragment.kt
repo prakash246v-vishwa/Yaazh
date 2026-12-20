@@ -29,6 +29,7 @@ import org.fossify.calendar.tamil.engine.TamilDateCalculator
 import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
+import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
