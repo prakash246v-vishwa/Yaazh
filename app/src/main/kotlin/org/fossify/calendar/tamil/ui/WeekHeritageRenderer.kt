@@ -114,7 +114,9 @@ internal object WeekHeritageRenderer {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(context, ROW_MIN_HEIGHT_DP)
-            setPadding(dp(context, ROW_PAD_H_DP), dp(context, ROW_PAD_V_DP), dp(context, ROW_PAD_H_DP), dp(context, ROW_PAD_V_DP))
+            val padH = dp(context, ROW_PAD_H_DP)
+            val padV = dp(context, ROW_PAD_V_DP)
+            setPadding(padH, padV, padH, padV)
             if (row.isToday) {
                 setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
             } else {

@@ -127,13 +127,17 @@ internal object YaazhMainChromeHelper {
     ) {
         val popup = PopupMenu(activity, anchor)
         val menu = popup.menu
-        menu.add(0, R.id.change_view, ORDER_CHANGE_VIEW, YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view"))
+        val changeTitle = YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view")
+        menu.add(0, R.id.change_view, ORDER_CHANGE_VIEW, changeTitle)
         menu.add(0, R.id.go_to_today, ORDER_TODAY, YaazhLabels.pickCompact(activity, "இன்று செல்", "Go to today"))
         if (activity.config.storedView != EVENTS_LIST_VIEW) {
-            menu.add(0, R.id.go_to_date, ORDER_DATE, YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date"))
+            val goDateTitle = YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date")
+            menu.add(0, R.id.go_to_date, ORDER_DATE, goDateTitle)
         }
-        menu.add(0, R.id.filter, ORDER_FILTER, YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars"))
-        menu.add(0, R.id.refresh_caldav_calendars, ORDER_SYNC, YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars"))
+        val filterTitle = YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars")
+        menu.add(0, R.id.filter, ORDER_FILTER, filterTitle)
+        val syncTitle = YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars")
+        menu.add(0, R.id.refresh_caldav_calendars, ORDER_SYNC, syncTitle)
         menu.add(0, R.id.settings, ORDER_SETTINGS, YaazhLabels.pickCompact(activity, "அமைப்புகள்", "Settings"))
         menu.add(0, R.id.about, ORDER_ABOUT, YaazhLabels.pickCompact(activity, "செயலி பற்றி", "About"))
         popup.setOnMenuItemClickListener {
