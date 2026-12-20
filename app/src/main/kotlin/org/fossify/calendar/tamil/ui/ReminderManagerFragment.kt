@@ -333,7 +333,11 @@ class ReminderManagerFragment : Fragment() {
             YaazhThemeHelper.styleCard(b.reminderCard, palette)
             when (val item = items[position]) {
                 is ReminderRow.EventRow -> {
-                    YaazhArtworkHelper.applyCutoutIcon(b.reminderItemIcon, R.drawable.art_yaazh_bell)
+                    val eventIconRes = YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                        item.event.title,
+                        item.event.importId
+                    )?.illustrationRes ?: R.drawable.art_yaazh_bell
+                    YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, eventIconRes)
                     b.reminderItemTitle.text = item.event.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle
@@ -346,13 +350,10 @@ class ReminderManagerFragment : Fragment() {
                 }
 
                 is ReminderRow.VirathamRow -> {
-                    val iconRes = when (item.entity.typeKey) {
-                        "pournami", "amavasai" -> R.drawable.art_yaazh_sun
-                        "shivaratri" -> R.drawable.art_yaazh_lamp
-                        "pradosham", "ekadashi", "sashti", "krithigai" -> R.drawable.art_yaazh_lotus
-                        else -> R.drawable.art_yaazh_kalash
-                    }
-                    YaazhArtworkHelper.applyCutoutIcon(b.reminderItemIcon, iconRes)
+                    val iconRes = YaazhOccasionArtworkRegistry.resolveVirathamType(item.entity.typeKey)
+                        ?.illustrationRes
+                        ?: R.drawable.ic_occ_fallback_viratham
+                    YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, iconRes)
                     b.reminderItemTitle.text = item.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle

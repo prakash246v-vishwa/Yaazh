@@ -1,12 +1,18 @@
 package org.fossify.calendar.tamil.ui
 
+import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -23,6 +29,7 @@ import org.fossify.calendar.tamil.models.BilingualText
 import org.fossify.calendar.tamil.models.CityLocation
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilConstants
+import org.fossify.calendar.tamil.models.VirathamType
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
@@ -44,6 +51,13 @@ private object ObservanceRowsBuilder {
             val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
             val td = TamilDateCalculator.computeTamilDate(date, city)
             val title = YaazhThemeHelper.formatBilingual(ctx, BilingualText(item.titleTa, item.titleEn))
+            val cat = if (item.isGovtHoliday) ObservanceCategory.GOVT_HOLIDAY else ObservanceCategory.FESTIVAL
+            val artwork = YaazhOccasionArtworkRegistry.resolveForDisplayRow(
+                rawId = item.id,
+                title = "${item.titleEn} ${item.titleTa}",
+                category = cat,
+                isGovtHoliday = item.isGovtHoliday
+            )
             FestivalsVirathamFragment.ObservanceRow(
                 date = date,
                 badge = if (item.isGovtHoliday) "★" else "☀",
@@ -56,6 +70,7 @@ private object ObservanceRowsBuilder {
                     td.dayOfMonth
                 ),
                 description = "${item.descriptionTa} (${item.descriptionEn})",
+                artwork = artwork,
                 tamilMonthIndex = td.monthIndex
             )
         }
@@ -77,6 +92,7 @@ private object ObservanceRowsBuilder {
                 .filterNot { it.virathamType?.key == "ashtami" || it.virathamType?.key == "navami" }
                 .forEach { item ->
                     val vType = item.virathamType!!
+                    val artwork = YaazhOccasionArtworkRegistry.resolve(item)
                     rows.add(
                         FestivalsVirathamFragment.ObservanceRow(
                             date = date,
@@ -91,6 +107,7 @@ private object ObservanceRowsBuilder {
                                 td.weekdayShort.ta
                             ),
                             description = item.description.ta,
+                            artwork = artwork,
                             tamilMonthIndex = td.monthIndex
                         )
                     )
@@ -108,6 +125,7 @@ private object ObservanceRowsBuilder {
         return repo.getMuhurthamsForYear(year).mapNotNull { item ->
             val date = TamilFormatter.parseDayCode(item.dateCode) ?: return@mapNotNull null
             val td = TamilDateCalculator.computeTamilDate(date, city)
+            val artwork = YaazhOccasionArtworkRegistry.resolveMuhurtham(item.isPreferred)
             FestivalsVirathamFragment.ObservanceRow(
                 date = date,
                 badge = if (item.isPreferred) "✦" else "✧",
@@ -121,6 +139,7 @@ private object ObservanceRowsBuilder {
                     td.weekday.ta
                 ),
                 description = "${td.tamilYear.ta} • ${item.paksha}",
+                artwork = artwork,
                 tamilMonthIndex = td.monthIndex,
                 isPreferred = item.isPreferred
             )
@@ -135,6 +154,7 @@ class FestivalsVirathamFragment : Fragment() {
         val title: String,
         val dateSummary: String,
         val description: String,
+        val artwork: OccasionArtwork,
         val tamilMonthIndex: Int = -1,
         val isPreferred: Boolean = false,
     )
@@ -299,11 +319,18 @@ class FestivalsVirathamFragment : Fragment() {
             binding.festivalsViewFullBtn.beGone()
         }
 
-        binding.festivalsRecycler.adapter = ObservanceAdapter(displayList, palette) { row ->
-            activity?.let { act ->
-                YaazhThemeHelper.addObservanceToPersonalCalendar(act, row.date, row.title, row.description)
+        binding.festivalsRecycler.adapter = ObservanceAdapter(
+            items = displayList,
+            palette = palette,
+            onCardClick = { row ->
+                activity?.let { act -> OccasionDetailDialogHelper.show(act, row, palette) }
+            },
+            onAddClick = { row ->
+                activity?.let { act ->
+                    YaazhThemeHelper.addObservanceToPersonalCalendar(act, row.date, row.title, row.description)
+                }
             }
-        }
+        )
     }
 
     private fun rowMatchesFilter(row: ObservanceRow, query: String): Boolean {
@@ -325,6 +352,7 @@ class FestivalsVirathamFragment : Fragment() {
     private class ObservanceAdapter(
         private val items: List<ObservanceRow>,
         private val palette: YaazhThemeHelper.HeritagePalette,
+        private val onCardClick: (ObservanceRow) -> Unit,
         private val onAddClick: (ObservanceRow) -> Unit,
     ) : RecyclerView.Adapter<ObservanceAdapter.Holder>() {
         class Holder(val binding: ItemYaazhObservanceBinding) : RecyclerView.ViewHolder(binding.root)
@@ -342,17 +370,7 @@ class FestivalsVirathamFragment : Fragment() {
             val row = items[position]
             val b = holder.binding
             YaazhThemeHelper.styleCard(b.observanceCard, palette)
-            val title = row.title
-            val iconRes = when {
-                title.contains("பொங்கல்") || title.contains("Pongal", ignoreCase = true) ->
-                    R.drawable.art_yaazh_sun
-                title.contains("கார்த்திகை") || title.contains("தீபம்") ||
-                    title.contains("Deepavali", ignoreCase = true) -> R.drawable.art_yaazh_lamp
-                row.badge.contains("🪷") || title.contains("விரதம்") || title.contains("சஷ்டி") ->
-                    R.drawable.art_yaazh_lotus
-                else -> R.drawable.art_yaazh_kalash
-            }
-            YaazhArtworkHelper.applyCutoutIcon(b.observanceIcon, iconRes)
+            YaazhArtworkHelper.applyOccasionArtwork(b.observanceIcon, row.artwork.illustrationRes)
             b.observanceBadge.text = row.badge
             b.observanceTitle.text = row.title
             b.observanceTitle.setTextColor(palette.textColor)
@@ -363,6 +381,7 @@ class FestivalsVirathamFragment : Fragment() {
             b.observanceAddBtn.setTextColor(palette.accentColor)
             b.observanceAddBtn.contentDescription = b.root.context.getString(R.string.yaazh_add_to_calendar)
             b.observanceAddBtn.setOnClickListener { onAddClick(row) }
+            b.root.setOnClickListener { onCardClick(row) }
         }
 
         override fun getItemCount(): Int = items.size
@@ -376,5 +395,75 @@ class FestivalsVirathamFragment : Fragment() {
         private const val MAX_SUPPORTED_YEAR = 2028
         private const val COLLAPSED_LIMIT = 15
         private val SUPPORTED_YEARS = listOf(2026, 2027, 2028)
+    }
+}
+
+private object OccasionDetailDialogHelper {
+    private const val HERO_SIZE_DP = 108
+    private const val DIALOG_PAD_DP = 22
+    private const val GAP_DP = 10
+    private const val TITLE_SP = 18f
+    private const val DATE_SP = 14f
+    private const val DESC_SP = 13f
+
+    fun show(
+        activity: android.app.Activity,
+        row: FestivalsVirathamFragment.ObservanceRow,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ) {
+        val density = activity.resources.displayMetrics.density
+        val pad = (DIALOG_PAD_DP * density).toInt()
+        val gap = (GAP_DP * density).toInt()
+        val heroPx = (HERO_SIZE_DP * density).toInt()
+
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(pad, pad, pad, gap)
+            setBackgroundColor(palette.cardColor)
+        }
+        val heroView = ImageView(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(heroPx, heroPx)
+            contentDescription = row.title
+        }
+        YaazhArtworkHelper.applyOccasionArtwork(heroView, row.artwork.illustrationRes)
+        root.addView(heroView)
+
+        val titleView = TextView(activity).apply {
+            text = row.title
+            textSize = TITLE_SP
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(palette.textColor)
+            setPadding(0, gap, 0, 0)
+        }
+        root.addView(titleView)
+
+        val dateView = TextView(activity).apply {
+            text = row.dateSummary
+            textSize = DATE_SP
+            gravity = Gravity.CENTER
+            setTextColor(palette.primaryColor)
+            setPadding(0, gap / 2, 0, 0)
+        }
+        root.addView(dateView)
+
+        val descView = TextView(activity).apply {
+            text = row.description
+            textSize = DESC_SP
+            gravity = Gravity.CENTER
+            setTextColor(palette.mutedTextColor)
+            setPadding(0, gap, 0, gap)
+        }
+        root.addView(descView)
+
+        val addLabel = activity.getString(R.string.yaazh_add_to_calendar)
+        AlertDialog.Builder(activity)
+            .setView(root)
+            .setPositiveButton(addLabel) { _, _ ->
+                YaazhThemeHelper.addObservanceToPersonalCalendar(activity, row.date, row.title, row.description)
+            }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .show()
     }
 }

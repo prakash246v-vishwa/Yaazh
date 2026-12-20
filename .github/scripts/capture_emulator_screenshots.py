@@ -128,9 +128,16 @@ def main(argv: list[str]) -> int:
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_panchangam"):
         root = capture(out_dir, "03_panchangam_view.png")
 
-    # Screen 7: Festivals & Viratham Tab
+    # Screen 7: Festivals & Viratham Tab + Viratham list + Detail Dialog
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_festivals"):
         root = capture(out_dir, "04_festivals_view.png")
+        if tap_by_resource_id(root, "com.yaazh.calendar:id/tab_viratham"):
+            root = capture(out_dir, "04b_viratham_list_view.png")
+            if tap_by_resource_id(root, "com.yaazh.calendar:id/observance_card"):
+                capture(out_dir, "04c_occasion_detail_dialog.png")
+                adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                time.sleep(1.0)
+                root = dump_ui()
 
     # Screen 6: Reminders Tab
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_reminders"):
@@ -195,6 +202,21 @@ def main(argv: list[str]) -> int:
         menu_root = dump_ui()
         assert tap_by_text(menu_root, view_label), f"Could not tap {view_label} in view chooser"
         root = capture(out_dir, fname)
+
+    # Dark Forest theme verification (Month + Festivals & Viratham)
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_more"):
+        more_root = dump_ui()
+        if tap_by_resource_id(more_root, "com.yaazh.calendar:id/more_customization_btn"):
+            time.sleep(1.2)
+            cust_root = dump_ui()
+            if tap_by_resource_id(cust_root, "com.yaazh.calendar:id/theme_dark_forest"):
+                time.sleep(0.8)
+                cust_root = dump_ui()
+                if tap_by_resource_id(cust_root, "com.yaazh.calendar:id/custom_apply_btn"):
+                    time.sleep(2.0)
+                    dark_root = capture(out_dir, "14_dark_theme_month.png")
+                    if tap_by_resource_id(dark_root, "com.yaazh.calendar:id/nav_festivals"):
+                        capture(out_dir, "15_dark_theme_festivals.png")
 
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0

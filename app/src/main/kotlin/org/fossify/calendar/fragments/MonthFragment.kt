@@ -31,6 +31,7 @@ import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
@@ -208,7 +209,11 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val subtitle = MonthTamilChrome.buildSubtitleLabel(ctx, thisMonthInfos)
             val todayPanchangamSummary = MonthTamilChrome.buildTodayPanchangamSummary(ctx, repo, city)
             val highlights = MonthTamilChrome.buildMonthHighlights(ctx, thisMonthInfos)
+            val nextReminderObs = MonthTamilChrome.findNextReminderObservance(thisMonthInfos)
             val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(thisMonthInfos)
+            val topFestivalObs = thisMonthInfos
+                .flatMap { it.observances }
+                .firstOrNull { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday }
 
             activity?.runOnUiThread {
                 if (isAdded) {
@@ -222,6 +227,14 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     } else {
                         vidhiLabel
                     }
+                    val remIconRes = nextReminderObs?.let {
+                        YaazhOccasionArtworkRegistry.resolve(it).illustrationRes
+                    } ?: R.drawable.art_yaazh_bell
+                    YaazhArtworkHelper.applyOccasionArtwork(binding.monthReminderIcon, remIconRes)
+                    val festIconRes = topFestivalObs?.let {
+                        YaazhOccasionArtworkRegistry.resolve(it).illustrationRes
+                    } ?: R.drawable.art_yaazh_sun
+                    YaazhArtworkHelper.applyOccasionArtwork(binding.monthImportantSunIcon, festIconRes)
                     binding.monthTodayPanchangamLine.text = todayPanchangamSummary
                     binding.monthImportantSummary.text = if (highlights.isEmpty()) {
                         getString(R.string.yaazh_subtitle)
@@ -310,6 +323,11 @@ private object MonthTamilChrome {
                     "$titleStr (${info.gregorianDay}/${info.gregorianMonth})"
                 }
         }.distinct().take(MAX_MONTH_HIGHLIGHTS)
+    }
+
+    fun findNextReminderObservance(infos: List<TamilDayInfo>): org.fossify.calendar.tamil.models.DayObservance? {
+        return infos.flatMap { it.observances }
+            .firstOrNull { it.virathamType != null || it.isGovtHoliday }
     }
 
     fun findNextReminderHighlight(infos: List<TamilDayInfo>): String? {

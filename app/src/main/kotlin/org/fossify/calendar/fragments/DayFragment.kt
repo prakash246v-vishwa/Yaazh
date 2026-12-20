@@ -26,6 +26,7 @@ import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -105,10 +106,28 @@ class DayFragment : Fragment() {
                 if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
                 info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
             }
+            val specialIconRes = when {
+                info.observances.isNotEmpty() -> {
+                    val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
+                        ?: info.observances.first()
+                    YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
+                }
+                info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+                else -> null
+            }
             val gregLabel = "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
             val panLink = YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
             activity?.runOnUiThread {
                 if (isAdded) {
+                    if (specialIconRes != null) {
+                        YaazhArtworkHelper.applyOccasionArtwork(binding.daySpecialIcon, specialIconRes)
+                    } else {
+                        YaazhArtworkHelper.applyCutoutIcon(
+                            binding.daySpecialIcon,
+                            R.drawable.art_yaazh_peacock,
+                            PEACOCK_MAX_PX
+                        )
+                    }
                     binding.dayHeroGregorian.text = gregLabel
                     binding.dayTamilWeekdaySub.text = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
                     val monthStr = YaazhThemeHelper.formatBilingual(ctx, td.month)

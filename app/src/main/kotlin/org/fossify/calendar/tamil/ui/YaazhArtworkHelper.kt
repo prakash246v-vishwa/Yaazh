@@ -11,9 +11,12 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.util.LruCache
 import android.view.View
 import android.widget.ImageView
+import org.fossify.calendar.extensions.config
+import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -33,6 +36,11 @@ private const val RGB_MASK = 0x00FFFFFF
 private const val COLOR_CREAM_R = 250
 private const val COLOR_CREAM_G = 244
 private const val COLOR_CREAM_B = 230
+private const val DARK_HALO_ALPHA = 38
+private const val DARK_RIM_ALPHA = 110
+private const val DARK_GOLD_R = 212
+private const val DARK_GOLD_G = 175
+private const val DARK_GOLD_B = 55
 
 internal object YaazhArtworkHelper {
     private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
@@ -50,6 +58,25 @@ internal object YaazhArtworkHelper {
         val bmp = getOrCreateCutout(imageView.context, resId, targetMaxPx, cropToContent = true)
         if (bmp != null) {
             imageView.setImageBitmap(bmp)
+        } else {
+            imageView.setImageResource(resId)
+        }
+    }
+
+    fun applyOccasionArtwork(
+        imageView: ImageView,
+        resId: Int,
+        isDarkTheme: Boolean = imageView.context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST,
+    ) {
+        applyCutoutIcon(imageView, resId)
+        imageView.background = if (isDarkTheme) {
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(DARK_HALO_ALPHA, COLOR_CREAM_R, COLOR_CREAM_G, COLOR_CREAM_B))
+                setStroke(1, Color.argb(DARK_RIM_ALPHA, DARK_GOLD_R, DARK_GOLD_G, DARK_GOLD_B))
+            }
+        } else {
+            null
         }
     }
 

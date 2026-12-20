@@ -4,6 +4,7 @@ import android.util.LruCache
 import org.fossify.calendar.tamil.models.CityLocation
 import org.fossify.calendar.tamil.models.DayObservance
 import org.fossify.calendar.tamil.models.TamilDayInfo
+import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.joda.time.LocalDate
 
 object TamilDayCache {
@@ -26,7 +27,8 @@ object TamilDayCache {
         val ruleObservances = VirathamRulesEngine.detectObservances(tamilDate, panchangam)
         val (dbObservances, muhurthamNote) = extraObservancesProvider(dayCode)
 
-        val merged = (dbObservances + ruleObservances).distinctBy { it.id }
+        val merged = (dbObservances + ruleObservances)
+            .distinctBy { YaazhOccasionArtworkRegistry.canonicalKeyForDeduplication(it) }
         val info = TamilDayInfo(
             dayCode = dayCode,
             gregorianYear = date.year,

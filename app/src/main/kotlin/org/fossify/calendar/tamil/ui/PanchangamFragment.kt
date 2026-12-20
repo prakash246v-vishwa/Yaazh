@@ -222,6 +222,18 @@ class PanchangamFragment : Fragment() {
             "இன்றைய சிறப்பு",
             getString(R.string.yaazh_todays_special)
         )
+        val specialObs = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
+            ?: info.observances.firstOrNull()
+        val specialRes = when {
+            specialObs != null -> YaazhOccasionArtworkRegistry.resolve(specialObs).illustrationRes
+            info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+            else -> null
+        }
+        if (specialRes != null) {
+            YaazhArtworkHelper.applyOccasionArtwork(binding.panchangamSpecialIcon, specialRes)
+        } else {
+            YaazhArtworkHelper.applyCutoutIcon(binding.panchangamSpecialIcon, R.drawable.art_yaazh_peacock)
+        }
         val lines = ArrayList<String>()
         if (info.isSubhaMuhurtham) {
             lines.add("✦ சுப முகூர்த்தம் (Subha Muhurtham): ${info.muhurthamNote}")

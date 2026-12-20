@@ -22,7 +22,6 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.models.DayObservance
-import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
 import org.joda.time.DateTimeConstants
@@ -181,23 +180,15 @@ internal object WeekHeritageRenderer {
         }
         val mode = context.config.tamilLanguageMode
         row.observances.forEach { obs ->
-            val titleTa = obs.title.ta
-            val iconRes = when {
-                titleTa.contains("பொங்கல்") || obs.category == ObservanceCategory.MUHURTHAM ->
-                    R.drawable.art_yaazh_sun
-                titleTa.contains("கார்த்திகை") || titleTa.contains("தீபம்") ->
-                    R.drawable.art_yaazh_lamp
-                obs.category == ObservanceCategory.VIRATHAM ->
-                    R.drawable.art_yaazh_lotus
-                else ->
-                    R.drawable.art_yaazh_kalash
-            }
+            val iconRes = YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
             column.addView(buildItemLine(context, iconRes, obs.title.format(mode), null))
         }
         row.events.forEach { event ->
             val label = event.title
+            val iconRes = YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)
+                ?.illustrationRes ?: R.drawable.art_yaazh_bell
             column.addView(
-                buildItemLine(context, R.drawable.art_yaazh_bell, label) {
+                buildItemLine(context, iconRes, label) {
                     Intent(context, EventActivity::class.java).apply {
                         putExtra(EVENT_ID, event.id)
                         putExtra(EVENT_OCCURRENCE_TS, event.startTS)
@@ -224,7 +215,7 @@ internal object WeekHeritageRenderer {
             }
             addView(
                 ImageView(context).apply {
-                    YaazhArtworkHelper.applyCutoutIcon(this, iconRes)
+                    YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
                     layoutParams = LinearLayout.LayoutParams(dp(context, ICON_SIZE_DP), dp(context, ICON_SIZE_DP))
                 }
             )

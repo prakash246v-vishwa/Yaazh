@@ -750,6 +750,26 @@ class EventActivity : SimpleActivity() {
         updateAvailabilityText()
         updateStatusText()
         updateAccessLevelText()
+        updateOccasionBanner()
+    }
+
+    private fun updateOccasionBanner() {
+        val titleText = binding.eventTitle.text?.toString().orEmpty().ifBlank { mEvent.title }
+        val artwork = org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+            title = titleText,
+            importId = mEvent.importId
+        )
+        if (artwork == null) {
+            binding.eventOccasionBanner.visibility = View.GONE
+            return
+        }
+        binding.eventOccasionBanner.visibility = View.VISIBLE
+        org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyOccasionArtwork(
+            binding.eventOccasionIcon,
+            artwork.illustrationRes
+        )
+        binding.eventOccasionTitle.text = artwork.labelTa
+        binding.eventOccasionSubtitle.text = artwork.labelEn
     }
 
     private fun setupEditEvent() {

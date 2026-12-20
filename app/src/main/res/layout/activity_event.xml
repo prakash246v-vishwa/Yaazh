@@ -46,10 +46,56 @@
             android:paddingTop="6dp"
             android:paddingBottom="14dp">
 
+            <LinearLayout
+                android:id="@+id/event_occasion_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/activity_margin"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="@dimen/activity_margin"
+                android:background="@drawable/bg_yaazh_gold_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/event_occasion_icon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@null" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/event_occasion_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/yaazh_emerald_dark"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/event_occasion_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/yaazh_text_gold"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
             <org.fossify.commons.views.MyEditText
                 android:id="@+id/event_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_below="@+id/event_occasion_banner"
                 android:layout_marginStart="@dimen/activity_margin"
                 android:layout_marginTop="10dp"
                 android:layout_marginEnd="@dimen/activity_margin"
