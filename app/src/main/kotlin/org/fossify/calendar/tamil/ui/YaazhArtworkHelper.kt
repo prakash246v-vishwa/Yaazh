@@ -1,0 +1,290 @@
+package org.fossify.calendar.tamil.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
+import android.util.LruCache
+import android.view.View
+import android.widget.ImageView
+import org.fossify.calendar.extensions.config
+import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+private const val MAX_CACHE_BYTES = 12 * 1024 * 1024
+private const val BG_DIST_CUTOFF = 36
+private const val FEATHER_MAX_ALPHA = 255
+private const val FADE_TOP_RATIO = 0.22f
+private const val DEFAULT_ICON_PX = 180
+private const val DEFAULT_CREST_PX = 520
+private const val DEFAULT_BANNER_PX = 900
+private const val ALPHA_CHANNEL_SHIFT = 24
+private const val RED_CHANNEL_SHIFT = 16
+private const val GREEN_CHANNEL_SHIFT = 8
+private const val BYTE_MASK = 0xFF
+private const val RGB_MASK = 0x00FFFFFF
+private const val COLOR_CREAM_R = 250
+private const val COLOR_CREAM_G = 244
+private const val COLOR_CREAM_B = 230
+private const val DARK_HALO_ALPHA = 46
+private const val DARK_RIM_ALPHA = 44
+private const val DARK_GOLD_R = 212
+private const val DARK_GOLD_G = 175
+private const val DARK_GOLD_B = 55
+
+internal object YaazhArtworkHelper {
+    private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
+    fun applyCrest(imageView: ImageView, resId: Int) {
+        val bmp = getOrCreateCutout(imageView.context, resId, DEFAULT_CREST_PX, cropToContent = true)
+        if (bmp != null) {
+            imageView.setImageBitmap(bmp)
+        }
+    }
+
+    fun applyCutoutIcon(imageView: ImageView, resId: Int, targetMaxPx: Int = DEFAULT_ICON_PX) {
+        val bmp = getOrCreateCutout(imageView.context, resId, targetMaxPx, cropToContent = true)
+        if (bmp != null) {
+            imageView.setImageBitmap(bmp)
+        } else {
+            imageView.setImageResource(resId)
+        }
+    }
+
+    fun applyOccasionArtwork(
+        imageView: ImageView,
+        resId: Int,
+        isDarkTheme: Boolean = imageView.context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST,
+    ) {
+        applyCutoutIcon(imageView, resId)
+        imageView.background = if (isDarkTheme) {
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(DARK_HALO_ALPHA, COLOR_CREAM_R, COLOR_CREAM_G, COLOR_CREAM_B))
+                setStroke(1, Color.argb(DARK_RIM_ALPHA, DARK_GOLD_R, DARK_GOLD_G, DARK_GOLD_B))
+            }
+        } else {
+            null
+        }
+    }
+
+    fun applyBannerBackground(
+        view: View,
+        resId: Int,
+        topCornerDp: Float = 0f,
+        bottomCornerDp: Float = 0f,
+        fadeTopToCream: Boolean = false,
+        targetWidthPx: Int = DEFAULT_BANNER_PX,
+    ) {
+        val ctx = view.context
+        val key = "banner_${resId}_${topCornerDp}_${bottomCornerDp}_${fadeTopToCream}_$targetWidthPx"
+        val bmp = cache.get(key) ?: buildRoundedBanner(
+            ctx = ctx,
+            resId = resId,
+            topCornerDp = topCornerDp,
+            bottomCornerDp = bottomCornerDp,
+            fadeTopToCream = fadeTopToCream,
+            targetWidthPx = targetWidthPx
+        )?.also { cache.put(key, it) }
+
+        if (bmp != null) {
+            view.background = BitmapDrawable(ctx.resources, bmp)
+        }
+    }
+
+    private fun getOrCreateCutout(
+        context: Context,
+        resId: Int,
+        targetMaxPx: Int,
+        cropToContent: Boolean,
+    ): Bitmap? {
+        val key = "cutout_${resId}_${targetMaxPx}_$cropToContent"
+        cache.get(key)?.let { return it }
+        val decoded = decodeSampled(context, resId, targetMaxPx) ?: return null
+        val cutout = ArtworkCutoutProcessor.removeBorderBackground(decoded, cropToContent)
+        if (cutout !== decoded) {
+            decoded.recycle()
+        }
+        cache.put(key, cutout)
+        return cutout
+    }
+
+    private fun buildRoundedBanner(
+        ctx: Context,
+        resId: Int,
+        topCornerDp: Float,
+        bottomCornerDp: Float,
+        fadeTopToCream: Boolean,
+        targetWidthPx: Int,
+    ): Bitmap? {
+        val src = decodeSampled(ctx, resId, targetWidthPx) ?: return null
+        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val density = ctx.resources.displayMetrics.density
+        val topR = topCornerDp * density
+        val botR = bottomCornerDp * density
+        val radii = floatArrayOf(topR, topR, topR, topR, botR, botR, botR, botR)
+        val path = Path().apply {
+            addRoundRect(RectF(0f, 0f, src.width.toFloat(), src.height.toFloat()), radii, Path.Direction.CW)
+        }
+        canvas.save()
+        canvas.clipPath(path)
+        canvas.drawBitmap(src, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        if (fadeTopToCream) {
+            val fadeH = src.height * FADE_TOP_RATIO
+            val creamSolid = Color.rgb(COLOR_CREAM_R, COLOR_CREAM_G, COLOR_CREAM_B)
+            val creamZero = Color.argb(0, COLOR_CREAM_R, COLOR_CREAM_G, COLOR_CREAM_B)
+            val fadePaint = Paint().apply {
+                shader = LinearGradient(0f, 0f, 0f, fadeH, creamSolid, creamZero, Shader.TileMode.CLAMP)
+            }
+            canvas.drawRect(0f, 0f, src.width.toFloat(), fadeH, fadePaint)
+        }
+        canvas.restore()
+        src.recycle()
+        return out
+    }
+
+    private fun decodeSampled(context: Context, resId: Int, targetMaxPx: Int): Bitmap? {
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(context.resources, resId, boundsOpts)
+        var sample = 1
+        val maxDim = max(boundsOpts.outWidth, boundsOpts.outHeight)
+        while (maxDim / (sample * 2) >= targetMaxPx) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeResource(context.resources, resId, opts)
+    }
+}
+
+private object ArtworkCutoutProcessor {
+    fun removeBorderBackground(src: Bitmap, cropToContent: Boolean): Bitmap {
+        val w = src.width
+        val h = src.height
+        val pixels = IntArray(w * h)
+        src.getPixels(pixels, 0, w, 0, 0, w, h)
+        val bg = pixels[0]
+        val visited = floodFillBorder(pixels, w, h, bg)
+        return buildAlphaBitmap(pixels, visited, w, h, bg, cropToContent)
+    }
+
+    private fun floodFillBorder(pixels: IntArray, w: Int, h: Int, bg: Int): BooleanArray {
+        val bgR = (bg shr RED_CHANNEL_SHIFT) and BYTE_MASK
+        val bgG = (bg shr GREEN_CHANNEL_SHIFT) and BYTE_MASK
+        val bgB = bg and BYTE_MASK
+        val visited = BooleanArray(w * h)
+        val queue = IntArray(w * h)
+        var head = 0
+        var tail = 0
+
+        fun tryPush(idx: Int) {
+            if (!visited[idx] && colorDistance(pixels[idx], bgR, bgG, bgB) <= BG_DIST_CUTOFF) {
+                visited[idx] = true
+                queue[tail++] = idx
+            }
+        }
+
+        for (x in 0 until w) {
+            tryPush(x)
+            tryPush((h - 1) * w + x)
+        }
+        for (y in 0 until h) {
+            tryPush(y * w)
+            tryPush(y * w + w - 1)
+        }
+
+        while (head < tail) {
+            val idx = queue[head++]
+            val x = idx % w
+            val y = idx / w
+            if (x > 0) tryPush(idx - 1)
+            if (x + 1 < w) tryPush(idx + 1)
+            if (y > 0) tryPush(idx - w)
+            if (y + 1 < h) tryPush(idx + w)
+        }
+        return visited
+    }
+
+    private fun buildAlphaBitmap(
+        pixels: IntArray,
+        visited: BooleanArray,
+        w: Int,
+        h: Int,
+        bg: Int,
+        cropToContent: Boolean,
+    ): Bitmap {
+        val bgR = (bg shr RED_CHANNEL_SHIFT) and BYTE_MASK
+        val bgG = (bg shr GREEN_CHANNEL_SHIFT) and BYTE_MASK
+        val bgB = bg and BYTE_MASK
+        var minX = w
+        var minY = h
+        var maxX = -1
+        var maxY = -1
+
+        for (idx in pixels.indices) {
+            if (visited[idx]) {
+                pixels[idx] = 0
+                continue
+            }
+            val dist = colorDistance(pixels[idx], bgR, bgG, bgB)
+            val nearEdge = dist <= BG_DIST_CUTOFF * 2 && hasTransparentNeighbor(visited, idx, w, h)
+            val alpha = if (nearEdge) {
+                ((dist - BG_DIST_CUTOFF).coerceAtLeast(0) * FEATHER_MAX_ALPHA / BG_DIST_CUTOFF)
+                    .coerceIn(0, FEATHER_MAX_ALPHA)
+            } else {
+                FEATHER_MAX_ALPHA
+            }
+            pixels[idx] = (alpha shl ALPHA_CHANNEL_SHIFT) or (pixels[idx] and RGB_MASK)
+            if (alpha > 0) {
+                minX = min(minX, idx % w)
+                maxX = max(maxX, idx % w)
+                minY = min(minY, idx / w)
+                maxY = max(maxY, idx / w)
+            }
+        }
+
+        val outFull = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
+            setPixels(pixels, 0, w, 0, 0, w, h)
+        }
+        if (!cropToContent || maxX < minX || maxY < minY) {
+            return outFull
+        }
+        val cropped = Bitmap.createBitmap(outFull, minX, minY, maxX - minX + 1, maxY - minY + 1)
+        if (cropped !== outFull) {
+            outFull.recycle()
+        }
+        return cropped
+    }
+
+    private fun hasTransparentNeighbor(visited: BooleanArray, idx: Int, w: Int, h: Int): Boolean {
+        val x = idx % w
+        val y = idx / w
+        val left = x > 0 && visited[idx - 1]
+        val right = x + 1 < w && visited[idx + 1]
+        val top = y > 0 && visited[idx - w]
+        val bottom = y + 1 < h && visited[idx + w]
+        return left || right || top || bottom
+    }
+
+    private fun colorDistance(px: Int, bgR: Int, bgG: Int, bgB: Int): Int {
+        val r = (px shr RED_CHANNEL_SHIFT) and BYTE_MASK
+        val g = (px shr GREEN_CHANNEL_SHIFT) and BYTE_MASK
+        val b = px and BYTE_MASK
+        return max(abs(r - bgR), max(abs(g - bgG), abs(b - bgB)))
+    }
+}

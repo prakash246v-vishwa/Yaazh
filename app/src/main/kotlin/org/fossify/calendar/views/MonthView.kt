@@ -10,12 +10,14 @@ import android.view.View
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.*
 import org.fossify.calendar.helpers.COLUMN_COUNT
+import org.fossify.calendar.helpers.DATE_BOX_MINIMAL
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.ROW_COUNT
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MonthViewEvent
 import org.fossify.calendar.tamil.models.TamilDayInfo
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.FontHelper
 import org.fossify.commons.helpers.HIGHER_ALPHA
@@ -32,6 +34,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val BG_CORNER_RADIUS = 8f
         private const val EVENT_DOT_COLUMN_COUNT = 3
         private const val EVENT_DOT_ROW_COUNT = 1
+        private const val DAY_NUMBER_SCALE = 1.18f
     }
 
     private var textPaint: Paint
@@ -85,9 +88,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
         textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textColor
-            textSize = normalTextSize.toFloat()
+            textSize = normalTextSize * DAY_NUMBER_SCALE
             textAlign = Paint.Align.CENTER
-            typeface = FontHelper.getTypeface(context)
+            typeface = Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
         }
 
         eventDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -125,6 +128,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     fun updateTamilInfo(infoMap: Map<String, TamilDayInfo>) {
+        val palette = YaazhThemeHelper.getPalette(context)
+        textColor = palette.textColor
+        primaryColor = palette.primaryColor
         tamilRenderer.applyCustomizationStyles(textPaint)
         circleStrokePaint.color = config.yaazhTileAccentColor
         tamilInfoMap = infoMap
@@ -132,6 +138,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     fun updateDays(newDays: ArrayList<DayMonthly>, isMonthDayView: Boolean) {
+        val palette = YaazhThemeHelper.getPalette(context)
+        textColor = palette.textColor
+        primaryColor = palette.primaryColor
         tamilRenderer.applyCustomizationStyles(textPaint)
         circleStrokePaint.color = config.yaazhTileAccentColor
         this.isMonthDayView = isMonthDayView
@@ -192,7 +201,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         dayVerticalOffsets.clear()
         measureDaySize(canvas)
 
-        if (config.showGrid && !isMonthDayView) {
+        if (config.showGrid && (isMonthDayView || config.dateBoxStyle == DATE_BOX_MINIMAL)) {
             drawGrid(canvas)
         }
 
@@ -221,7 +230,11 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     val textY = yPos + textPaint.textSize
                     val xPosCenter = xPos + dayWidth / 2
 
-                    val isDaySelected = selectedDayCoords.x != -1 && x == selectedDayCoords.x && y == selectedDayCoords.y
+                    val isDaySelected = selectedDayCoords.x != -1 &&
+                        x == selectedDayCoords.x &&
+                        y == selectedDayCoords.y
+                    val useHeritageTodayTile =
+                        !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
                     if (isDaySelected) {
                         canvas.drawCircle(
                             xPosCenter,
@@ -232,7 +245,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                         if (day.isToday) {
                             textPaint.color = textColor
                         }
-                    } else if (day.isToday && !isPrintVersion) {
+                    } else if (day.isToday && !isPrintVersion && !useHeritageTodayTile) {
                         canvas.drawCircle(
                             xPosCenter,
                             textY - dayTextRect.height() / 2,
@@ -414,7 +427,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     private fun getTextPaint(startDay: DayMonthly): Paint {
+        val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
         var paintColor = when {
+            !isPrintVersion && startDay.isToday && useHeritageTodayTile ->
+                YaazhThemeHelper.getPalette(context).primaryColor
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
             highlightWeekends && startDay.isWeekend -> weekendsTextColor
             else -> textColor

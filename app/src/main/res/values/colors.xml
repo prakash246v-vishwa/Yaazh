@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="color_primary">@color/yaazh_emerald_primary</color>
+    <color name="color_accent">@color/yaazh_antique_gold</color>
     <color name="red_text">@color/md_red_400_dark</color>
     <color name="default_birthdays_color">@color/md_blue_800</color>
     <color name="default_holidays_color">@color/yaazh_emerald_primary</color>

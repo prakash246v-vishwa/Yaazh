@@ -10,6 +10,7 @@ import android.graphics.drawable.shapes.RoundRectShape
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
+import androidx.core.view.WindowCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.ActivityYaazhCustomizationBinding
@@ -35,20 +36,101 @@ import org.fossify.commons.extensions.viewBinding
 class YaazhCustomizationActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityYaazhCustomizationBinding::inflate)
     private var selectedAccentColor: Int = 0
+    private var selectedBoxStyle: Int = DATE_BOX_GOLD_FRAME
+    private var selectedBorderStyle: Int = BORDER_STYLE_SOLID
+    private var selectedFontStyle: Int = FONT_STYLE_CLASSIC
+    private var selectedThemePreset: Int = HERITAGE_BG_CREAM
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         supportActionBar?.hide()
+        setupEdgeToEdge(
+            padTopSystem = listOf(binding.customHeaderBar),
+            padBottomImeAndSystem = listOf(binding.customRoot),
+        )
 
         selectedAccentColor = config.yaazhTileAccentColor
+        selectedBoxStyle = config.dateBoxStyle
+        selectedBorderStyle = config.borderStyle
+        selectedFontStyle = config.yaazhFontStyle
+        selectedThemePreset = config.heritageBgPreset
+
+        binding.customHeader.text = YaazhLabels.pickCompact(
+            this,
+            "தோற்ற அமைப்புகள்",
+            getString(R.string.yaazh_customization_title)
+        )
+        binding.customApplyBtn.text = YaazhLabels.pickCompact(
+            this,
+            "முன்னோட்டம் பார்க்கவும்",
+            getString(R.string.yaazh_preview_button)
+        )
         binding.customBackBtn.setOnClickListener { finish() }
 
-        loadBoxAndBorderSelections()
-        loadFontAndThemeSelections()
+        setupVisualOptionClicks()
         renderColorSwatches()
-        setupListeners()
         refreshPreview()
+    }
+
+    private fun setupVisualOptionClicks() {
+        mapOf(
+            binding.boxRounded to DATE_BOX_ROUNDED,
+            binding.boxGold to DATE_BOX_GOLD_FRAME,
+            binding.boxEmerald to DATE_BOX_EMERALD_PILL,
+            binding.boxMinimal to DATE_BOX_MINIMAL
+        ).forEach { (view, value) ->
+            view.setOnClickListener {
+                selectedBoxStyle = value
+                refreshPreview()
+            }
+        }
+
+        mapOf(
+            binding.borderSolid to BORDER_STYLE_SOLID,
+            binding.borderDashed to BORDER_STYLE_DASHED,
+            binding.borderNone to BORDER_STYLE_NONE
+        ).forEach { (view, value) ->
+            view.setOnClickListener {
+                selectedBorderStyle = value
+                refreshPreview()
+            }
+        }
+
+        mapOf(
+            binding.fontClassic to FONT_STYLE_CLASSIC,
+            binding.fontBold to FONT_STYLE_BOLD_HERITAGE,
+            binding.fontSerif to FONT_STYLE_SERIF
+        ).forEach { (view, value) ->
+            view.setOnClickListener {
+                selectedFontStyle = value
+                refreshPreview()
+            }
+        }
+
+        mapOf(
+            binding.themeCream to HERITAGE_BG_CREAM,
+            binding.themeTempleGold to HERITAGE_BG_TEMPLE_GOLD,
+            binding.themeEmeraldMist to HERITAGE_BG_EMERALD_MIST,
+            binding.themeDarkForest to HERITAGE_BG_DARK_FOREST
+        ).forEach { (view, value) ->
+            view.setOnClickListener {
+                selectedThemePreset = value
+                refreshPreview()
+            }
+        }
+
+        binding.customApplyBtn.setOnClickListener {
+            config.dateBoxStyle = selectedBoxStyle
+            config.borderStyle = selectedBorderStyle
+            config.yaazhFontStyle = selectedFontStyle
+            config.heritageBgPreset = selectedThemePreset
+            config.yaazhTileAccentColor = selectedAccentColor
+            YaazhThemeHelper.applyPresetToFossifyTheme(this, selectedThemePreset)
+            updateWidgets()
+            toast(R.string.yaazh_customization_saved)
+            finish()
+        }
     }
 
     private fun renderColorSwatches() {
@@ -68,122 +150,50 @@ class YaazhCustomizationActivity : SimpleActivity() {
         row.removeAllViews()
 
         for (colorVal in swatches) {
-            row.addView(createSwatchView(colorVal, sizePx, marginPx, density))
-        }
-    }
-
-    private fun createSwatchView(
-        colorVal: Int,
-        sizePx: Int,
-        marginPx: Int,
-        density: Float,
-    ): View {
-        val selected = colorVal == selectedAccentColor
-        val strokePx = if (selected) (SWATCH_SELECTED_STROKE_DP * density).toInt() else 1
-        val strokeColor = if (selected) Color.BLACK else Color.LTGRAY
-        val bg = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(colorVal)
-            setStroke(strokePx, strokeColor)
-        }
-        return View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply {
-                marginEnd = marginPx
+            val selected = colorVal == selectedAccentColor
+            val strokePx = if (selected) (SWATCH_SELECTED_STROKE_DP * density).toInt() else 1
+            val strokeColor = if (selected) Color.BLACK else Color.LTGRAY
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(colorVal)
+                setStroke(strokePx, strokeColor)
             }
-            background = bg
-            setOnClickListener {
-                selectedAccentColor = colorVal
-                renderColorSwatches()
-                refreshPreview()
+            val dot = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply { marginEnd = marginPx }
+                background = bg
+                setOnClickListener {
+                    selectedAccentColor = colorVal
+                    renderColorSwatches()
+                    refreshPreview()
+                }
             }
+            row.addView(dot)
         }
-    }
-
-    private fun loadBoxAndBorderSelections() {
-        val boxId = mapOf(
-            DATE_BOX_ROUNDED to R.id.box_rounded,
-            DATE_BOX_EMERALD_PILL to R.id.box_emerald,
-            DATE_BOX_MINIMAL to R.id.box_minimal
-        )[config.dateBoxStyle] ?: R.id.box_gold
-        binding.customDateBoxGroup.check(boxId)
-
-        val borderId = mapOf(
-            BORDER_STYLE_DASHED to R.id.border_dashed,
-            BORDER_STYLE_NONE to R.id.border_none
-        )[config.borderStyle] ?: R.id.border_solid
-        binding.customBorderGroup.check(borderId)
-    }
-
-    private fun loadFontAndThemeSelections() {
-        val fontId = mapOf(
-            FONT_STYLE_BOLD_HERITAGE to R.id.font_bold,
-            FONT_STYLE_SERIF to R.id.font_serif
-        )[config.yaazhFontStyle] ?: R.id.font_classic
-        binding.customFontGroup.check(fontId)
-
-        val themeId = mapOf(
-            HERITAGE_BG_TEMPLE_GOLD to R.id.theme_temple_gold,
-            HERITAGE_BG_EMERALD_MIST to R.id.theme_emerald_mist,
-            HERITAGE_BG_DARK_FOREST to R.id.theme_dark_forest
-        )[config.heritageBgPreset] ?: R.id.theme_cream
-        binding.customThemeGroup.check(themeId)
-    }
-
-    private fun setupListeners() {
-        binding.customDateBoxGroup.setOnCheckedChangeListener { _, _ -> refreshPreview() }
-        binding.customBorderGroup.setOnCheckedChangeListener { _, _ -> refreshPreview() }
-        binding.customFontGroup.setOnCheckedChangeListener { _, _ -> refreshPreview() }
-        binding.customThemeGroup.setOnCheckedChangeListener { _, _ -> refreshPreview() }
-
-        binding.customApplyBtn.setOnClickListener {
-            saveChoices()
-            YaazhThemeHelper.applyPresetToFossifyTheme(this, YaazhCustomizationMapper.themePreset(binding))
-            updateWidgets()
-            toast(R.string.yaazh_customization_saved)
-            finish()
-        }
-    }
-
-    private fun saveChoices() {
-        config.dateBoxStyle = YaazhCustomizationMapper.boxStyle(binding)
-        config.borderStyle = YaazhCustomizationMapper.borderStyle(binding)
-        config.yaazhFontStyle = YaazhCustomizationMapper.fontStyle(binding)
-        config.heritageBgPreset = YaazhCustomizationMapper.themePreset(binding)
-        config.yaazhTileAccentColor = selectedAccentColor
     }
 
     private fun refreshPreview() {
-        val boxStyle = YaazhCustomizationMapper.boxStyle(binding)
-        val borderStyle = YaazhCustomizationMapper.borderStyle(binding)
-        val fontStyle = YaazhCustomizationMapper.fontStyle(binding)
-        val palette = YaazhThemeHelper.getPalette(this, YaazhCustomizationMapper.themePreset(binding))
+        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
         binding.customRoot.setBackgroundColor(palette.backgroundColor)
         binding.customScroll.setBackgroundColor(palette.backgroundColor)
+        val isDark = selectedThemePreset == HERITAGE_BG_DARK_FOREST
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
 
         val density = resources.displayMetrics.density
-        val corner = if (boxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
+        val corner = if (selectedBoxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
         val radiusPx = corner * density
-
-        if (borderStyle == BORDER_STYLE_DASHED) {
-            val radii = FloatArray(RADII_COUNT) { radiusPx }
-            val shape = ShapeDrawable(RoundRectShape(radii, null, null)).apply {
-                paint.color = selectedAccentColor
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = PREVIEW_STROKE_DP * density
-                paint.pathEffect = DashPathEffect(floatArrayOf(DASH_LEN, DASH_LEN), 0f)
-            }
-            binding.customPreviewCard.background = shape
+        binding.customPreviewCard.background = if (selectedBorderStyle == BORDER_STYLE_DASHED) {
+            makeDashedDrawable(selectedAccentColor, radiusPx, density)
         } else {
-            binding.customPreviewCard.background = GradientDrawable().apply {
+            GradientDrawable().apply {
                 setColor(
-                    if (boxStyle == DATE_BOX_EMERALD_PILL) {
+                    if (selectedBoxStyle == DATE_BOX_EMERALD_PILL) {
                         getColor(R.color.yaazh_emerald_surface)
                     } else {
                         palette.cardColor
                     }
                 )
                 cornerRadius = radiusPx
-                if (borderStyle != BORDER_STYLE_NONE) {
+                if (selectedBorderStyle != BORDER_STYLE_NONE) {
                     setStroke((PREVIEW_STROKE_DP * density).toInt(), selectedAccentColor)
                 }
             }
@@ -191,17 +201,46 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
         binding.customPreviewTamil.setTextColor(palette.primaryColor)
         binding.customPreviewGregorian.setTextColor(palette.textColor)
-        val tf = when (fontStyle) {
+        val tf = when (selectedFontStyle) {
             FONT_STYLE_BOLD_HERITAGE -> Typeface.DEFAULT_BOLD
             FONT_STYLE_SERIF -> Typeface.SERIF
             else -> Typeface.DEFAULT
         }
         binding.customPreviewTamil.typeface = tf
         binding.customPreviewGregorian.typeface = tf
+
+        listOf(
+            binding.customDateBoxLabel,
+            binding.customColorsLabel,
+            binding.customBorderLabel,
+            binding.customFontLabel,
+            binding.customThemeLabel
+        ).forEach { it.setTextColor(palette.primaryColor) }
+
+        YaazhVisualCardsRenderer.renderAll(
+            binding = binding,
+            selectedBox = selectedBoxStyle,
+            selectedBorder = selectedBorderStyle,
+            selectedFont = selectedFontStyle,
+            selectedTheme = selectedThemePreset,
+            accent = selectedAccentColor,
+            palette = palette,
+            density = density
+        )
+    }
+
+    private fun makeDashedDrawable(strokeColor: Int, radiusPx: Float, density: Float): ShapeDrawable {
+        val radii = FloatArray(RADII_COUNT) { radiusPx }
+        return ShapeDrawable(RoundRectShape(radii, null, null)).apply {
+            paint.color = strokeColor
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = PREVIEW_STROKE_DP * density
+            paint.pathEffect = DashPathEffect(floatArrayOf(DASH_LEN, DASH_LEN), 0f)
+        }
     }
 
     companion object {
-        private const val SWATCH_SIZE_DP = 34
+        private const val SWATCH_SIZE_DP = 32
         private const val SWATCH_MARGIN_DP = 10
         private const val SWATCH_SELECTED_STROKE_DP = 3
         private const val PREVIEW_ROUND_CORNER_DP = 22f
@@ -212,30 +251,154 @@ class YaazhCustomizationActivity : SimpleActivity() {
     }
 }
 
-private object YaazhCustomizationMapper {
-    fun themePreset(b: ActivityYaazhCustomizationBinding): Int = when (b.customThemeGroup.checkedRadioButtonId) {
-        R.id.theme_temple_gold -> HERITAGE_BG_TEMPLE_GOLD
-        R.id.theme_emerald_mist -> HERITAGE_BG_EMERALD_MIST
-        R.id.theme_dark_forest -> HERITAGE_BG_DARK_FOREST
-        else -> HERITAGE_BG_CREAM
+private object YaazhVisualCardsRenderer {
+    private const val CARD_CORNER_DP = 12f
+    private const val CORNER_ROUNDED_DP = 18f
+    private const val CORNER_GOLD_DP = 10f
+    private const val CORNER_EMERALD_DP = 12f
+    private const val CORNER_MINIMAL_DP = 3f
+    private const val SELECTED_STROKE_DP = 2.5f
+    private const val NORMAL_STROKE_DP = 1f
+    private const val RADII_COUNT = 8
+    private const val DASH_LEN = 10f
+
+    fun renderAll(
+        binding: ActivityYaazhCustomizationBinding,
+        selectedBox: Int,
+        selectedBorder: Int,
+        selectedFont: Int,
+        selectedTheme: Int,
+        accent: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        density: Float,
+    ) {
+        renderBoxCards(binding, selectedBox, accent, palette, density)
+        renderBorderCards(binding, selectedBorder, accent, palette, density)
+        renderFontAndThemeCards(binding, selectedFont, selectedTheme, accent, palette, density)
     }
 
-    fun boxStyle(b: ActivityYaazhCustomizationBinding): Int = when (b.customDateBoxGroup.checkedRadioButtonId) {
-        R.id.box_rounded -> DATE_BOX_ROUNDED
-        R.id.box_emerald -> DATE_BOX_EMERALD_PILL
-        R.id.box_minimal -> DATE_BOX_MINIMAL
-        else -> DATE_BOX_GOLD_FRAME
+    private fun renderBoxCards(
+        binding: ActivityYaazhCustomizationBinding,
+        selectedBox: Int,
+        accent: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        density: Float,
+    ) {
+        val ctx = binding.root.context
+        val selStroke = (SELECTED_STROKE_DP * density).toInt()
+        val normStroke = (NORMAL_STROKE_DP * density).toInt()
+
+        val goldFill = ctx.getColor(R.color.yaazh_antique_gold_soft)
+        val emeraldFill = ctx.getColor(R.color.yaazh_emerald_surface)
+        val boxItems = listOf(
+            Triple(binding.boxRounded, DATE_BOX_ROUNDED, Pair(CORNER_ROUNDED_DP, palette.cardColor)),
+            Triple(binding.boxGold, DATE_BOX_GOLD_FRAME, Pair(CORNER_GOLD_DP, goldFill)),
+            Triple(binding.boxEmerald, DATE_BOX_EMERALD_PILL, Pair(CORNER_EMERALD_DP, emeraldFill)),
+            Triple(binding.boxMinimal, DATE_BOX_MINIMAL, Pair(CORNER_MINIMAL_DP, palette.cardColor))
+        )
+        boxItems.forEach { (view, style, spec) ->
+            val isSel = style == selectedBox
+            view.background = GradientDrawable().apply {
+                setColor(spec.second)
+                cornerRadius = spec.first * density
+                setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
+            }
+        }
     }
 
-    fun borderStyle(b: ActivityYaazhCustomizationBinding): Int = when (b.customBorderGroup.checkedRadioButtonId) {
-        R.id.border_dashed -> BORDER_STYLE_DASHED
-        R.id.border_none -> BORDER_STYLE_NONE
-        else -> BORDER_STYLE_SOLID
+    private fun renderBorderCards(
+        binding: ActivityYaazhCustomizationBinding,
+        selectedBorder: Int,
+        accent: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        density: Float,
+    ) {
+        val selStroke = (SELECTED_STROKE_DP * density).toInt()
+        val normStroke = (NORMAL_STROKE_DP * density).toInt()
+        val radiusPx = CARD_CORNER_DP * density
+        val isSolid = selectedBorder == BORDER_STYLE_SOLID
+        val isDashed = selectedBorder == BORDER_STYLE_DASHED
+
+        binding.borderSolid.apply {
+            setTextColor(palette.textColor)
+            background = GradientDrawable().apply {
+                setColor(palette.cardColor)
+                cornerRadius = radiusPx
+                setStroke(if (isSolid) selStroke else normStroke, if (isSolid) accent else palette.textColor)
+            }
+        }
+        binding.borderDashed.apply {
+            setTextColor(palette.textColor)
+            val radii = FloatArray(RADII_COUNT) { radiusPx }
+            val dashW = if (isDashed) SELECTED_STROKE_DP else NORMAL_STROKE_DP
+            background = ShapeDrawable(RoundRectShape(radii, null, null)).apply {
+                paint.color = if (isDashed) accent else palette.textColor
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = dashW * density
+                paint.pathEffect = DashPathEffect(floatArrayOf(DASH_LEN, DASH_LEN), 0f)
+            }
+        }
+        binding.borderNone.apply {
+            setTextColor(palette.textColor)
+            background = GradientDrawable().apply {
+                setColor(palette.cardColor)
+                cornerRadius = radiusPx
+                if (selectedBorder == BORDER_STYLE_NONE) {
+                    setStroke(selStroke, accent)
+                }
+            }
+        }
     }
 
-    fun fontStyle(b: ActivityYaazhCustomizationBinding): Int = when (b.customFontGroup.checkedRadioButtonId) {
-        R.id.font_bold -> FONT_STYLE_BOLD_HERITAGE
-        R.id.font_serif -> FONT_STYLE_SERIF
-        else -> FONT_STYLE_CLASSIC
+    private fun renderFontAndThemeCards(
+        binding: ActivityYaazhCustomizationBinding,
+        selectedFont: Int,
+        selectedTheme: Int,
+        accent: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        density: Float,
+    ) {
+        val ctx = binding.root.context
+        val selStroke = (SELECTED_STROKE_DP * density).toInt()
+        val normStroke = (NORMAL_STROKE_DP * density).toInt()
+        val radiusPx = CARD_CORNER_DP * density
+
+        listOf(
+            binding.fontClassic to FONT_STYLE_CLASSIC,
+            binding.fontBold to FONT_STYLE_BOLD_HERITAGE,
+            binding.fontSerif to FONT_STYLE_SERIF
+        ).forEach { (view, fStyle) ->
+            val isSel = fStyle == selectedFont
+            view.setTextColor(palette.textColor)
+            view.background = GradientDrawable().apply {
+                setColor(if (isSel) ctx.getColor(R.color.yaazh_antique_gold_soft) else palette.cardColor)
+                cornerRadius = radiusPx
+                setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
+            }
+        }
+
+        val themes = listOf(
+            Triple(binding.themeCream, HERITAGE_BG_CREAM, R.drawable.art_yaazh_year_courtyard),
+            Triple(binding.themeTempleGold, HERITAGE_BG_TEMPLE_GOLD, R.drawable.art_yaazh_day_banner),
+            Triple(binding.themeEmeraldMist, HERITAGE_BG_EMERALD_MIST, R.drawable.art_yaazh_month_header),
+            Triple(binding.themeDarkForest, HERITAGE_BG_DARK_FOREST, R.drawable.art_yaazh_night_temple)
+        )
+        themes.forEach { (view, preset, artRes) ->
+            val isSel = preset == selectedTheme
+            YaazhArtworkHelper.applyBannerBackground(
+                view = view,
+                resId = artRes,
+                topCornerDp = CARD_CORNER_DP,
+                bottomCornerDp = CARD_CORNER_DP,
+                targetWidthPx = THEME_THUMB_PX
+            )
+            view.foreground = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = radiusPx
+                setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
+            }
+        }
     }
+
+    private const val THEME_THUMB_PX = 280
 }

@@ -1,27 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/festivals_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/festivals_header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/yaazh_emerald_dark"
+        android:background="@color/yaazh_warm_cream"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="12dp">
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
+
+        <ImageButton
+            android:id="@+id/festivals_back_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_text_primary" />
 
         <TextView
             android:id="@+id/festivals_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
             android:text="@string/yaazh_nav_festivals"
-            android:textColor="@color/yaazh_antique_gold_bright"
-            android:textSize="18sp"
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <Button
@@ -30,6 +44,7 @@
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:background="@drawable/bg_yaazh_gold_pill"
+            app:backgroundTint="@null"
             android:paddingHorizontal="12dp"
             android:text="2026"
             android:textColor="@color/yaazh_emerald_primary"
@@ -37,7 +52,13 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/yaazh_warm_cream_border" />
+
     <LinearLayout
+        android:id="@+id/festivals_top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -47,28 +68,49 @@
         <Button
             android:id="@+id/tab_festivals"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="38dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_yaazh_gold_pill"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="2dp"
             android:text="@string/yaazh_festivals_tab"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
 
         <Button
             android:id="@+id/tab_viratham"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="38dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_yaazh_card"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="2dp"
             android:text="@string/yaazh_viratham_tab"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
 
         <Button
             android:id="@+id/tab_muhurtham"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="38dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_yaazh_card"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="2dp"
             android:text="@string/yaazh_muhurtham_tab"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
     </LinearLayout>
 
     <EditText
@@ -102,6 +144,7 @@
             android:layout_height="36dp"
             android:layout_weight="1"
             android:background="@drawable/bg_yaazh_gold_pill"
+            app:backgroundTint="@null"
             android:text="@string/yaazh_muhurtham_filter_all"
             android:textColor="@color/yaazh_emerald_primary"
             android:textSize="12sp"
@@ -115,6 +158,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:background="@drawable/bg_yaazh_gold_pill"
+            app:backgroundTint="@null"
             android:text="@string/yaazh_muhurtham_filter_preferred"
             android:textColor="@color/yaazh_emerald_primary"
             android:textSize="12sp"
@@ -137,6 +181,7 @@
         android:layout_marginHorizontal="14dp"
         android:layout_marginBottom="10dp"
         android:background="@drawable/bg_yaazh_gold_pill"
+        app:backgroundTint="@null"
         android:text="@string/yaazh_view_full_list"
         android:textColor="@color/yaazh_emerald_primary"
         android:textSize="13sp"

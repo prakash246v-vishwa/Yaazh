@@ -1,6 +1,15 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 import java.io.FileInputStream
 
 plugins {
@@ -144,6 +153,103 @@ detekt {
     config.setFrom("$rootDir/detekt.yml")
     buildUponDefaultConfig = true
     allRules = false
+}
+
+abstract class RemoveFossifyFakeWarningFactory : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData): Boolean {
+        return classData.className in TARGET_CLASSES
+    }
+
+    override fun createClassVisitor(
+        classContext: ClassContext,
+        nextClassVisitor: ClassVisitor,
+    ): ClassVisitor {
+        val className = classContext.currentClassData.className
+        return object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            override fun visitMethod(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor {
+                val mv = super.visitMethod(access, name, descriptor, signature, exceptions)
+                val replaceVoid =
+                    (className == ACTIVITY_KT && (name == "showModdedAppWarning" || name == "showSideloadingDialog")) ||
+                        (className == COMPOSE_ACTIVITY_EXT_KT && name == "fakeVersionCheck") ||
+                        (className == COMPOSE_EXT_KT && name == "FakeVersionCheck")
+                if (replaceVoid && descriptor.endsWith(")V")) {
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitCode() {
+                            mv.visitCode()
+                            mv.visitInsn(Opcodes.RETURN)
+                            mv.visitMaxs(0, 4)
+                            mv.visitEnd()
+                        }
+                    }
+                }
+                val replaceFalse =
+                    className == ACTIVITY_KT && (name == "checkAppSideloading" || name == "isAppSideloaded")
+                if (replaceFalse && descriptor.endsWith(")Z")) {
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitCode() {
+                            mv.visitCode()
+                            mv.visitInsn(Opcodes.ICONST_0)
+                            mv.visitInsn(Opcodes.IRETURN)
+                            mv.visitMaxs(1, 2)
+                            mv.visitEnd()
+                        }
+                    }
+                }
+                if (className == BASE_SIMPLE_ACTIVITY && (name == "onCreate" || name == "startCustomizationActivity")) {
+                    return object : MethodVisitor(Opcodes.ASM9, mv) {
+                        override fun visitMethodInsn(
+                            opcode: Int,
+                            owner: String,
+                            methodName: String,
+                            methodDesc: String,
+                            isInterface: Boolean,
+                        ) {
+                            if (opcode == Opcodes.INVOKESTATIC &&
+                                owner == "org/fossify/commons/extensions/ActivityKt" &&
+                                methodName == "showModdedAppWarning"
+                            ) {
+                                mv.visitInsn(Opcodes.POP)
+                            } else {
+                                super.visitMethodInsn(opcode, owner, methodName, methodDesc, isInterface)
+                            }
+                        }
+                    }
+                }
+                return mv
+            }
+        }
+    }
+
+    companion object {
+        private const val ACTIVITY_KT = "org.fossify.commons.extensions.ActivityKt"
+        private const val BASE_SIMPLE_ACTIVITY = "org.fossify.commons.activities.BaseSimpleActivity"
+        private const val COMPOSE_ACTIVITY_EXT_KT = "org.fossify.commons.compose.extensions.ActivityExtensionsKt"
+        private const val COMPOSE_EXT_KT = "org.fossify.commons.compose.extensions.ComposeActivityExtensionsKt"
+        private val TARGET_CLASSES = setOf(
+            ACTIVITY_KT,
+            BASE_SIMPLE_ACTIVITY,
+            COMPOSE_ACTIVITY_EXT_KT,
+            COMPOSE_EXT_KT
+        )
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.instrumentation.transformClassesWith(
+            RemoveFossifyFakeWarningFactory::class.java,
+            InstrumentationScope.ALL
+        ) {}
+        variant.instrumentation.setAsmFramesComputationMode(
+            FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS
+        )
+    }
 }
 
 dependencies {

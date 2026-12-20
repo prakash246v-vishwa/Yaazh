@@ -128,6 +128,9 @@ class ReminderManagerFragment : Fragment() {
             activeTab = TAB_VIRATHAM
             loadData()
         }
+        binding.remindersBackBtn.setOnClickListener {
+            (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
+        }
         binding.remindersAddNewBtn.setOnClickListener { requireContext().launchNewEventIntent() }
     }
 
@@ -140,8 +143,18 @@ class ReminderManagerFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.remindersRoot.setBackgroundColor(palette.backgroundColor)
-        binding.remindersAddNewBtn.setBackgroundColor(palette.primaryColor)
-        binding.remindersAddNewBtn.setTextColor(android.graphics.Color.WHITE)
+        binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
+        val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய Reminder", getString(R.string.yaazh_add_reminder))
+        binding.remindersAddNewBtn.text = addLabel
+        binding.remindersTabUpcoming.text = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
+        binding.remindersTabCompleted.text = YaazhLabels.pickCompact(ctx, "முடிந்தது", "Completed")
+        binding.remindersTabSnoozed.text = YaazhLabels.pickCompact(ctx, "ஒத்திவை", "Snoozed")
+        binding.remindersTabViratham.text = YaazhLabels.pickCompact(ctx, "விரதம்", "Viratham")
+        binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
+            ctx,
+            "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய Reminder' அழுத்தி சேர்க்கலாம்.",
+            "No reminders in this tab yet. Tap + New Reminder to schedule one."
+        )
 
         val buttons = listOf(
             binding.remindersTabUpcoming,
@@ -149,9 +162,15 @@ class ReminderManagerFragment : Fragment() {
             binding.remindersTabSnoozed,
             binding.remindersTabViratham
         )
+        val activeInk = ctx.getColor(R.color.yaazh_emerald_dark)
         buttons.forEachIndexed { idx, btn ->
-            btn.setBackgroundColor(if (idx == activeTab) palette.primaryColor else palette.cardColor)
-            btn.setTextColor(if (idx == activeTab) android.graphics.Color.WHITE else palette.textColor)
+            if (idx == activeTab) {
+                btn.setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
+                btn.setTextColor(activeInk)
+            } else {
+                YaazhThemeHelper.styleCard(btn, palette, TAB_PILL_CORNER_DP)
+                btn.setTextColor(palette.textColor)
+            }
         }
 
         if (activeTab == TAB_VIRATHAM) {
@@ -184,15 +203,39 @@ class ReminderManagerFragment : Fragment() {
 
         ctx.eventsHelper.getEvents(fromTS, toTS) { events ->
             ensureBackgroundThread {
+                val repo = TamilPackRepository(ctx)
+                repo.ensureSeeded()
                 val stateMap = YaazhDatabase.getInstance(ctx).reminderStateDao()
                     .getAll()
                     .associateBy { it.reminderKey }
-                val (upcomingCount, rows) = ReminderEventFilter.buildRows(ctx, tab, events, stateMap, now)
+                val (eventUpCount, rows) = ReminderEventFilter.buildRows(ctx, tab, events, stateMap, now)
+                val allVirathams = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
+                val enabledVirathams = allVirathams.filter { it.enabled }
+                val shownVirathams = enabledVirathams.ifEmpty {
+                    if (rows.isEmpty()) allVirathams.take(UPCOMING_DEFAULT_VIRATHAM_PREVIEW) else emptyList()
+                }
+                val virathamRows = if (tab == TAB_UPCOMING) {
+                    shownVirathams.map { entity ->
+                        val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
+                        val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
+                        val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
+                        val subLbl = YaazhLabels.pickCompact(ctx, "விரத நினைவூட்டல்", "Viratham alert")
+                        ReminderRow.VirathamRow(entity, title, "$subLbl • $timeStr")
+                    }
+                } else {
+                    emptyList()
+                }
+                val combined = rows + virathamRows
+                val totalUpcoming = if (tab == TAB_UPCOMING) {
+                    combined.size
+                } else {
+                    eventUpCount + enabledVirathams.size
+                }
                 activity?.runOnUiThread {
                     if (_binding != null) {
-                        binding.remindersTabUpcoming.text =
-                            "${getString(R.string.yaazh_upcoming_tab)} ($upcomingCount)"
-                        bindAdapter(rows, palette)
+                        val upLbl = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
+                        binding.remindersTabUpcoming.text = "$upLbl ($totalUpcoming)"
+                        bindAdapter(combined, palette)
                     }
                 }
             }
@@ -202,6 +245,13 @@ class ReminderManagerFragment : Fragment() {
     private fun bindAdapter(rows: List<ReminderRow>, palette: YaazhThemeHelper.HeritagePalette) {
         activity?.runOnUiThread {
             if (_binding != null) {
+                if (rows.isEmpty()) {
+                    binding.remindersEmptyHint.visibility = View.VISIBLE
+                    binding.remindersEmptyHint.setTextColor(palette.mutedTextColor)
+                    YaazhThemeHelper.styleCard(binding.remindersEmptyHint, palette)
+                } else {
+                    binding.remindersEmptyHint.visibility = View.GONE
+                }
                 binding.remindersRecycler.adapter = ReminderAdapter(
                     items = rows,
                     palette = palette,
@@ -289,6 +339,11 @@ class ReminderManagerFragment : Fragment() {
             YaazhThemeHelper.styleCard(b.reminderCard, palette)
             when (val item = items[position]) {
                 is ReminderRow.EventRow -> {
+                    val eventIconRes = YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                        item.event.title,
+                        item.event.importId
+                    )?.illustrationRes ?: R.drawable.art_yaazh_bell
+                    YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, eventIconRes)
                     b.reminderItemTitle.text = item.event.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle
@@ -301,6 +356,10 @@ class ReminderManagerFragment : Fragment() {
                 }
 
                 is ReminderRow.VirathamRow -> {
+                    val iconRes = YaazhOccasionArtworkRegistry.resolveVirathamType(item.entity.typeKey)
+                        ?.illustrationRes
+                        ?: R.drawable.ic_occ_fallback_viratham
+                    YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, iconRes)
                     b.reminderItemTitle.text = item.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle
@@ -329,5 +388,7 @@ class ReminderManagerFragment : Fragment() {
         private const val FUTURE_MONTHS_WINDOW = 3
         private const val SNOOZE_ONE_HOUR_SEC = 3600L
         private const val SNOOZE_ONE_HOUR_MINUTES = 60
+        private const val UPCOMING_DEFAULT_VIRATHAM_PREVIEW = 3
+        private const val TAB_PILL_CORNER_DP = 20f
     }
 }

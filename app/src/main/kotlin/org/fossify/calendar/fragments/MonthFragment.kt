@@ -25,9 +25,13 @@ import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.TamilDateCalculator
 import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
+import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
+import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
@@ -81,6 +85,12 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             mTargetDate = Formatter.getDateTimeFromCode(mDayCode)
             getDays(false)    // prefill the screen asap, even if without events
         }
+        MonthTamilChrome.applyHeaderAndCards(
+            this,
+            binding,
+            topNavigationBinding,
+            Formatter.getDateTimeFromCode(mDayCode)
+        )
 
         storeStateVariables()
         updateCalendar()
@@ -106,12 +116,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
         activity?.runOnUiThread {
             topNavigationBinding.topValue.apply {
-                text = month
+                val monthLabel = YaazhLabels.gregorianMonth(requireContext(), currTargetDate.monthOfYear)
+                text = "$monthLabel ${currTargetDate.year}"
                 contentDescription = text
-
-                if (activity != null) {
-                    setTextColor(requireActivity().getProperTextColor())
-                }
+                setTextColor(resources.getColor(R.color.yaazh_warm_cream_card, null))
             }
             updateDays(days)
         }
@@ -120,8 +128,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     private fun setupButtons() {
         mTextColor = requireContext().getProperTextColor()
 
+        val headerArrowTint = resources.getColor(R.color.yaazh_antique_gold_bright, null)
         topNavigationBinding.topLeftArrow.apply {
-            applyColorFilter(mTextColor)
+            applyColorFilter(headerArrowTint)
             background = null
             setOnClickListener {
                 listener?.goLeft()
@@ -134,7 +143,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         }
 
         topNavigationBinding.topRightArrow.apply {
-            applyColorFilter(mTextColor)
+            applyColorFilter(headerArrowTint)
             background = null
             setOnClickListener {
                 listener?.goRight()
@@ -147,17 +156,26 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         }
 
         topNavigationBinding.topValue.apply {
-            setTextColor(requireContext().getProperTextColor())
+            setTextColor(resources.getColor(R.color.yaazh_warm_cream_card, null))
             setOnClickListener {
                 (activity as MainActivity).showGoToDateDialog()
             }
         }
 
+        binding.monthSearchBtn.setOnClickListener {
+            (activity as? MainActivity)?.openCalendarSearch()
+        }
+        binding.monthViewBtn.setOnClickListener {
+            (activity as? MainActivity)?.openViewChooser()
+        }
         binding.monthSettingsBtn.setOnClickListener {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))
         }
+        binding.monthMoreMenuBtn.setOnClickListener { view ->
+            (activity as? MainActivity)?.openCalendarMenuPopup(view)
+        }
         binding.monthReminderStrip.setOnClickListener {
-            (activity as? MainActivity)?.openRemindersTab()
+            (activity as? MainActivity)?.openPanchangamForDay(org.joda.time.LocalDate.now())
         }
     }
 
@@ -171,26 +189,14 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     private fun loadTamilMonthOverlay(days: ArrayList<DayMonthly>) {
         val ctx = context ?: return
         val targetDate = Formatter.getDateTimeFromCode(mDayCode)
-        val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
-        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
-        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
-        binding.monthReminderText.setTextColor(palette.primaryColor)
-        binding.monthReminderChevron.setTextColor(palette.accentColor)
-        binding.monthImportantHeader.setTextColor(palette.primaryColor)
-        binding.monthImportantViewAll.setTextColor(palette.accentColor)
-        binding.monthImportantSummary.setTextColor(palette.textColor)
-        binding.monthImportantViewAll.setOnClickListener {
-            (activity as? MainActivity)?.openFestivalsTab()
-        }
+        MonthTamilChrome.applyHeaderAndCards(this, binding, topNavigationBinding, targetDate)
 
         ensureBackgroundThread {
             val city = CityRepository.getSelectedCity(ctx)
             val repo = TamilPackRepository(ctx)
             val infoMap = HashMap<String, TamilDayInfo>(days.size)
             for (day in days) {
-                val ld = TamilFormatter.parseDayCode(day.code)
-                if (ld != null) {
+                TamilFormatter.parseDayCode(day.code)?.let { ld ->
                     infoMap[day.code] = repo.getDayInfo(ld, city)
                 }
             }
@@ -199,48 +205,37 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 .filter { it.gregorianYear == targetDate.year && it.gregorianMonth == targetDate.monthOfYear }
                 .sortedBy { it.dayCode }
 
-            val firstTamil = thisMonthInfos.firstOrNull()?.tamilDate
-            val lastTamil = thisMonthInfos.lastOrNull()?.tamilDate
-            val subtitle = if (firstTamil != null && lastTamil != null) {
-                val monthsLabel = if (firstTamil.monthIndex == lastTamil.monthIndex) {
-                    firstTamil.month.ta
-                } else {
-                    "${firstTamil.month.ta} – ${lastTamil.month.ta}"
-                }
-                "$monthsLabel • ${lastTamil.tamilYear.ta} (${lastTamil.tamilYear.en})"
-            } else {
-                ""
-            }
-
-            val highlights = thisMonthInfos.flatMap { info ->
-                info.observances
-                    .filter {
-                        it.category == ObservanceCategory.FESTIVAL ||
-                            it.isGovtHoliday ||
-                            it.virathamType != null
-                    }
-                    .take(1)
-                    .map { obs -> "${info.gregorianDay}: ${obs.title.ta}" }
-            }.distinct().take(MAX_MONTH_HIGHLIGHTS)
-
-            val nextReminderHighlight = thisMonthInfos
-                .flatMap { info ->
-                    info.observances
-                        .filter { it.virathamType != null || it.isGovtHoliday }
-                        .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
-                }
-                .firstOrNull()
+            val heroLabel = MonthTamilChrome.buildHeroLabel(ctx, thisMonthInfos, targetDate.year)
+            val subtitle = MonthTamilChrome.buildSubtitleLabel(ctx, thisMonthInfos)
+            val todayPanchangamSummary = MonthTamilChrome.buildTodayPanchangamSummary(ctx, repo, city)
+            val highlights = MonthTamilChrome.buildMonthHighlights(ctx, thisMonthInfos)
+            val nextReminderObs = MonthTamilChrome.findNextReminderObservance(thisMonthInfos)
+            val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(thisMonthInfos)
+            val topFestivalObs = thisMonthInfos
+                .flatMap { it.observances }
+                .firstOrNull { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday }
 
             activity?.runOnUiThread {
                 if (isAdded) {
                     binding.monthViewWrapper.updateTamilInfo(infoMap)
+                    binding.monthTamilHero.text = heroLabel
                     binding.monthTamilSubtitle.text = subtitle
                     binding.monthTamilSubtitle.beVisible()
+                    val vidhiLabel = YaazhLabels.pickCompact(ctx, "விதி Reminder", "Viratham Reminder")
                     binding.monthReminderText.text = if (nextReminderHighlight != null) {
-                        "${getString(R.string.yaazh_vidhi_reminder)} • $nextReminderHighlight"
+                        "$vidhiLabel • $nextReminderHighlight"
                     } else {
-                        getString(R.string.yaazh_vidhi_reminder)
+                        vidhiLabel
                     }
+                    val remIconRes = nextReminderObs?.let {
+                        YaazhOccasionArtworkRegistry.resolve(it).illustrationRes
+                    } ?: R.drawable.art_yaazh_bell
+                    YaazhArtworkHelper.applyOccasionArtwork(binding.monthReminderIcon, remIconRes)
+                    val festIconRes = topFestivalObs?.let {
+                        YaazhOccasionArtworkRegistry.resolve(it).illustrationRes
+                    } ?: R.drawable.art_yaazh_sun
+                    YaazhArtworkHelper.applyOccasionArtwork(binding.monthImportantSunIcon, festIconRes)
+                    binding.monthTodayPanchangamLine.text = todayPanchangamSummary
                     binding.monthImportantSummary.text = if (highlights.isEmpty()) {
                         getString(R.string.yaazh_subtitle)
                     } else {
@@ -276,5 +271,124 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     companion object {
         private const val MAX_MONTH_HIGHLIGHTS = 4
         private const val REMINDER_STRIP_CORNER_DP = 10f
+    }
+}
+
+private object MonthTamilChrome {
+    private const val REMINDER_STRIP_CORNER_DP = 10f
+    private const val HEADER_CORNER_DP = 16f
+    private const val MAX_MONTH_HIGHLIGHTS = 4
+
+    fun buildHeroLabel(ctx: Context, infos: List<TamilDayInfo>, year: Int): String {
+        val lastTamil = infos.lastOrNull()?.tamilDate ?: return "$year"
+        return "${YaazhThemeHelper.formatBilingual(ctx, lastTamil.month)} - $year"
+    }
+
+    fun buildSubtitleLabel(ctx: Context, infos: List<TamilDayInfo>): String {
+        val firstTamil = infos.firstOrNull()?.tamilDate ?: return ""
+        val lastTamil = infos.lastOrNull()?.tamilDate ?: return ""
+        val monthsLabel = if (firstTamil.monthIndex == lastTamil.monthIndex) {
+            YaazhThemeHelper.formatBilingual(ctx, firstTamil.month)
+        } else {
+            "${firstTamil.month.ta} – ${lastTamil.month.ta}"
+        }
+        return "$monthsLabel • ${YaazhThemeHelper.formatBilingual(ctx, lastTamil.tamilYear)}"
+    }
+
+    fun buildTodayPanchangamSummary(
+        ctx: Context,
+        repo: TamilPackRepository,
+        city: org.fossify.calendar.tamil.models.CityLocation,
+    ): String {
+        val todayInfo = repo.getDayInfo(org.joda.time.LocalDate.now(), city)
+        val todayPan = todayInfo.panchangam
+        val todayRahu = TamilFormatter.formatWindow(todayPan.rahuKalam, ctx.config.use24HourFormat)
+        return "${YaazhLabels.pickCompact(ctx, "இன்று", "Today")}: " +
+            "${todayInfo.tamilDate.month.ta} ${todayInfo.tamilDate.dayOfMonth} • " +
+            "${todayPan.tithi.name.ta} • ${todayPan.nakshatra.name.ta} • " +
+            "${YaazhLabels.pickCompact(ctx, "ராகு", "Rahu")} $todayRahu"
+    }
+
+    fun buildMonthHighlights(ctx: Context, infos: List<TamilDayInfo>): List<String> {
+        return infos.flatMap { info ->
+            info.observances
+                .filter {
+                    it.category == ObservanceCategory.FESTIVAL ||
+                        it.isGovtHoliday ||
+                        it.virathamType != null
+                }
+                .take(1)
+                .map { obs ->
+                    val titleStr = obs.title.format(ctx.config.tamilLanguageMode)
+                    "$titleStr (${info.gregorianDay}/${info.gregorianMonth})"
+                }
+        }.distinct().take(MAX_MONTH_HIGHLIGHTS)
+    }
+
+    fun findNextReminderObservance(infos: List<TamilDayInfo>): org.fossify.calendar.tamil.models.DayObservance? {
+        return infos.flatMap { it.observances }
+            .firstOrNull { it.virathamType != null || it.isGovtHoliday }
+    }
+
+    fun findNextReminderHighlight(infos: List<TamilDayInfo>): String? {
+        return infos.flatMap { info ->
+            info.observances
+                .filter { it.virathamType != null || it.isGovtHoliday }
+                .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
+        }.firstOrNull()
+    }
+
+    fun applyHeaderAndCards(
+        fragment: MonthFragment,
+        binding: FragmentMonthBinding,
+        topNavigationBinding: TopNavigationBinding,
+        targetDate: DateTime,
+    ) {
+        val ctx = fragment.context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        val headerGold = ctx.resources.getColor(R.color.yaazh_antique_gold_bright, null)
+        val headerCream = ctx.resources.getColor(R.color.yaazh_warm_cream_card, null)
+        binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyBannerBackground(
+            binding.monthHeritageBanner,
+            R.drawable.art_yaazh_month_header,
+            bottomCornerDp = HEADER_CORNER_DP
+        )
+        YaazhArtworkHelper.applyCrest(binding.monthBrandCrest, R.drawable.art_yaazh_crest)
+        YaazhArtworkHelper.applyCutoutIcon(binding.monthReminderIcon, R.drawable.art_yaazh_bell)
+        YaazhArtworkHelper.applyCutoutIcon(binding.monthImportantSunIcon, R.drawable.art_yaazh_sun)
+        topNavigationBinding.topValue.setTextColor(headerCream)
+        topNavigationBinding.topLeftArrow.applyColorFilter(headerGold)
+        topNavigationBinding.topRightArrow.applyColorFilter(headerGold)
+        topNavigationBinding.topLeftArrow.setBackgroundResource(R.drawable.bg_yaazh_header_arrow_pill)
+        topNavigationBinding.topRightArrow.setBackgroundResource(R.drawable.bg_yaazh_header_arrow_pill)
+        YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
+        YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
+        binding.monthReminderText.setTextColor(palette.primaryColor)
+        binding.monthTodayPanchangamLine.setTextColor(palette.mutedTextColor)
+        binding.monthReminderChevron.setTextColor(palette.accentColor)
+        binding.monthImportantHeader.text =
+            YaazhLabels.pickCompact(ctx, "இந்த மாத முக்கிய நாட்கள்", "Important Days This Month")
+        binding.monthImportantViewAll.text =
+            YaazhLabels.pickCompact(ctx, "View All >", "View All >")
+        binding.monthImportantHeader.setTextColor(palette.primaryColor)
+        binding.monthImportantViewAll.setTextColor(palette.accentColor)
+        binding.monthImportantSummary.setTextColor(palette.textColor)
+        binding.monthImportantDaysCard.setOnClickListener {
+            (fragment.activity as? MainActivity)?.openFestivalsTab()
+        }
+        binding.monthImportantViewAll.setOnClickListener {
+            (fragment.activity as? MainActivity)?.openFestivalsTab()
+        }
+        if (binding.monthTamilSubtitle.text.isNullOrBlank()) {
+            val initialTd = TamilDateCalculator.computeTamilDate(
+                targetDate.toLocalDate(),
+                CityRepository.getSelectedCity(ctx)
+            )
+            binding.monthTamilHero.text = "${initialTd.month.ta} - ${targetDate.year}"
+            binding.monthTamilSubtitle.text =
+                "${initialTd.month.ta} • ${initialTd.tamilYear.ta} (${initialTd.tamilYear.en})"
+            binding.monthTamilSubtitle.beVisible()
+        }
     }
 }

@@ -15,9 +15,11 @@
             android:id="@+id/settings_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/yaazh_emerald_dark"
+            android:background="@color/yaazh_warm_cream"
+            app:navigationIconTint="@color/yaazh_text_primary"
             app:title="@string/settings"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle"
+            app:titleTextColor="@color/yaazh_text_primary" />
 
     </org.fossify.commons.views.MyAppBarLayout>
 

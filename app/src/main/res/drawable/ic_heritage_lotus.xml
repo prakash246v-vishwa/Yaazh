@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Traditional Tamil Lotus / Peacock Emblem -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M12,4 C14,8 14,13 12,17 C10,13 10,8 12,4 Z" />
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M7,7 C10,9 11,13 11,17 C8,15 6.5,11 7,7 Z M17,7 C14,9 13,13 13,17 C16,15 17.5,11 17,7 Z" />
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M4,13 C7.5,13 10,15.5 12,18 C14,15.5 16.5,13 20,13 C18,17.5 15,19.5 12,20 C9,19.5 6,17.5 4,13 Z" />
+</vector>

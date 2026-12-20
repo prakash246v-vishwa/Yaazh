@@ -1,20 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/calendar_holder"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <include layout="@layout/top_navigation" />
+    <!-- Screen 4 Emerald Heritage Year Header -->
+    <LinearLayout
+        android:id="@+id/year_heritage_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/yaazh_emerald_dark"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp">
+
+        <ImageButton
+            android:id="@+id/year_back_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <TextView
+            android:id="@+id/year_header_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="@string/yearly_view"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/year_mode_header_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/yaazh_year_gregorian_grid"
+            android:src="@drawable/ic_today_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <ImageButton
+            android:id="@+id/year_view_switch_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/change_view"
+            android:src="@drawable/ic_change_view_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+    </LinearLayout>
+
+    <RelativeLayout
+        android:id="@+id/year_top_nav_wrapper"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/year_heritage_header">
+
+        <include layout="@layout/top_navigation" />
+    </RelativeLayout>
 
     <LinearLayout
         android:id="@+id/year_mode_toggle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/top_left_arrow"
+        android:layout_below="@+id/year_top_nav_wrapper"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
         android:paddingTop="4dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="6dp"
+        android:visibility="gone">
 
         <Button
             android:id="@+id/year_mode_tamil_btn"
@@ -42,12 +101,26 @@
         android:paddingHorizontal="12dp"
         android:paddingBottom="10dp">
 
-        <GridLayout
-            android:id="@+id/year_tamil_grid"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:columnCount="3"
-            android:rowCount="4" />
+            android:orientation="vertical">
+
+            <GridLayout
+                android:id="@+id/year_tamil_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="3"
+                android:rowCount="4" />
+
+            <ImageView
+                android:id="@+id/year_temple_footer"
+                android:layout_width="match_parent"
+                android:layout_height="220dp"
+                android:layout_marginTop="10dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerCrop" />
+        </LinearLayout>
     </ScrollView>
 
     <GridLayout

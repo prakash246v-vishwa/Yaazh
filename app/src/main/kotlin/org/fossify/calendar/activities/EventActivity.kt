@@ -111,6 +111,7 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MyTimeZone
 import org.fossify.calendar.models.Reminder
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
@@ -220,7 +221,7 @@ class EventActivity : SimpleActivity() {
         setupOptionsMenu()
         refreshMenuItems()
 
-        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.eventNestedScrollview))
+        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.eventBottomCtaBar))
         setupMaterialScrollListener(binding.eventNestedScrollview, binding.eventAppbar)
 
         val intent = intent ?: return
@@ -261,6 +262,24 @@ class EventActivity : SimpleActivity() {
 
     private fun setupTopAppBar() {
         setupTopAppBar(binding.eventAppbar, NavigationIcon.Arrow)
+        val emeraldDark = getColor(R.color.yaazh_emerald_dark)
+        val goldBright = getColor(R.color.yaazh_antique_gold_bright)
+        window.statusBarColor = emeraldDark
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = false
+        binding.eventAppbar.setBackgroundColor(emeraldDark)
+        binding.eventToolbar.setBackgroundColor(emeraldDark)
+        binding.eventToolbar.setTitleTextColor(goldBright)
+        val goldArrow = androidx.core.content.ContextCompat.getDrawable(
+            this,
+            org.fossify.commons.R.drawable.ic_arrow_left_vector
+        )?.mutate()
+        goldArrow?.setTint(goldBright)
+        binding.eventToolbar.navigationIcon = goldArrow
+        binding.eventToolbar.setNavigationIconTint(goldBright)
+        for (i in 0 until binding.eventToolbar.menu.size()) {
+            binding.eventToolbar.menu.getItem(i).icon?.setTint(goldBright)
+        }
         binding.eventToolbar.setNavigationOnClickListener {
             maybeShowUnsavedChangesDialog {
                 hideKeyboard()
@@ -579,8 +598,29 @@ class EventActivity : SimpleActivity() {
         val palette = YaazhThemeHelper.getPalette(this@EventActivity)
         eventCoordinator.setBackgroundColor(palette.backgroundColor)
         YaazhThemeHelper.styleCard(eventHolder, palette, EVENT_CARD_CORNER_DP)
+        eventToolbar.title = if (mIsNewEvent) {
+            YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு சேர்க்க", getString(R.string.new_event))
+        } else {
+            YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு திருத்து", getString(R.string.edit_event))
+        }
+        eventTitle.hint = YaazhLabels.pickCompact(
+            this@EventActivity,
+            "நிகழ்வு பெயர் *",
+            getString(org.fossify.commons.R.string.title)
+        )
+        eventLocation.hint = YaazhLabels.pickCompact(this@EventActivity, "இடம்", getString(R.string.location))
+        eventDescription.hint = YaazhLabels.pickCompact(this@EventActivity, "விவரம்", getString(R.string.description))
+        eventAllDay.text = YaazhLabels.pickCompact(this@EventActivity, "முழு நாள்", getString(R.string.all_day))
+        eventSaveCta.text = YaazhLabels.pickCompact(
+            this@EventActivity,
+            "சேமிக்க",
+            getString(org.fossify.commons.R.string.save)
+        )
 
         updateTextColors(eventNestedScrollview)
+        eventTitle.setBackgroundResource(R.drawable.bg_yaazh_card)
+        eventLocation.setBackgroundResource(R.drawable.bg_yaazh_card)
+        eventDescription.setBackgroundResource(R.drawable.bg_yaazh_card)
         updateIconColors()
         refreshMenuItems()
         showOrHideTimeZone()
@@ -710,6 +750,26 @@ class EventActivity : SimpleActivity() {
         updateAvailabilityText()
         updateStatusText()
         updateAccessLevelText()
+        updateOccasionBanner()
+    }
+
+    private fun updateOccasionBanner() {
+        val titleText = binding.eventTitle.text?.toString().orEmpty().ifBlank { mEvent.title }
+        val artwork = org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+            title = titleText,
+            importId = mEvent.importId
+        )
+        if (artwork == null) {
+            binding.eventOccasionBanner.visibility = View.GONE
+            return
+        }
+        binding.eventOccasionBanner.visibility = View.VISIBLE
+        org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyOccasionArtwork(
+            binding.eventOccasionIcon,
+            artwork.illustrationRes
+        )
+        binding.eventOccasionTitle.text = artwork.labelTa
+        binding.eventOccasionSubtitle.text = artwork.labelEn
     }
 
     private fun setupEditEvent() {
@@ -2407,7 +2467,8 @@ class EventActivity : SimpleActivity() {
     }
 
     private fun updateIconColors() = binding.apply {
-        eventShowOnMap.applyColorFilter(getProperPrimaryColor())
+        val emeraldPrimary = getColor(R.color.yaazh_emerald_primary)
+        eventShowOnMap.applyColorFilter(emeraldPrimary)
         val textColor = getProperTextColor()
         arrayOf(
             eventTimeImage,

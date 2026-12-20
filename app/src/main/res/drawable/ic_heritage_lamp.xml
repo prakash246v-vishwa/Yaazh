@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Kuthuvilakku / Traditional Oil Lamp -->
+    <path
+        android:fillColor="#E6B84D"
+        android:pathData="M12,3 C13.5,5.5 13.5,7.5 12,8.8 C10.5,7.5 10.5,5.5 12,3 Z" />
+    <path
+        android:fillColor="#C9972C"
+        android:pathData="M5,11 C7,15 17,15 19,11 L16,13 L8,13 Z M11,14 L13,14 L13,19 L16,20 L8,20 L11,19 Z" />
+</vector>

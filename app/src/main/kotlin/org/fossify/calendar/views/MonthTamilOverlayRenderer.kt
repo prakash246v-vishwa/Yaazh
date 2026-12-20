@@ -7,10 +7,12 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.core.content.ContextCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
-import org.fossify.calendar.helpers.BORDER_STYLE_DASHED
+import org.fossify.calendar.extensions.isWeekendIndex
 import org.fossify.calendar.helpers.BORDER_STYLE_NONE
+import org.fossify.calendar.helpers.BORDER_STYLE_DASHED
 import org.fossify.calendar.helpers.COLUMN_COUNT
 import org.fossify.calendar.helpers.DATE_BOX_EMERALD_PILL
 import org.fossify.calendar.helpers.DATE_BOX_GOLD_FRAME
@@ -18,12 +20,14 @@ import org.fossify.calendar.helpers.DATE_BOX_MINIMAL
 import org.fossify.calendar.helpers.DATE_BOX_ROUNDED
 import org.fossify.calendar.helpers.FONT_STYLE_BOLD_HERITAGE
 import org.fossify.calendar.helpers.FONT_STYLE_SERIF
+import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.models.VirathamType
+import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.adjustAlpha
-import org.fossify.calendar.extensions.isWeekendIndex
 import org.fossify.commons.helpers.FontHelper
 import org.fossify.commons.helpers.MEDIUM_ALPHA
 
@@ -50,13 +54,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         typeface = FontHelper.getTypeface(context)
     }
 
-    private val virathamBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = res.getColor(R.color.yaazh_viratham_purple, null)
-        textSize = smallerTextSize * VIRATHAM_TEXT_SCALE
-        textAlign = Paint.Align.RIGHT
-        typeface = FontHelper.getTypeface(context)
-    }
-
     private val goldBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = density * GOLD_STROKE_DP
@@ -75,14 +72,15 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         style = Paint.Style.FILL
     }
 
+    // Monday (0) .. Sunday (6) matching design/yaazh-master-ui.png weekday pills
     private val pillColors = intArrayOf(
-        Color.parseColor("#D97706"),
-        Color.parseColor("#15803D"),
-        Color.parseColor("#0F766E"),
-        Color.parseColor("#1D4ED8"),
-        Color.parseColor("#4F46E5"),
-        Color.parseColor("#6B2D90"),
-        Color.parseColor("#B22222")
+        Color.parseColor("#E11D48"), // Mon - Rose Pink
+        Color.parseColor("#2563EB"), // Tue - Cobalt Blue
+        Color.parseColor("#16A34A"), // Wed - Emerald Green
+        Color.parseColor("#0284C7"), // Thu - Sky Blue
+        Color.parseColor("#4F46E5"), // Fri - Indigo
+        Color.parseColor("#7C3AED"), // Sat - Purple
+        Color.parseColor("#DC2626") // Sun - Crimson Red
     )
 
     fun applyCustomizationStyles(textPaint: Paint) {
@@ -90,10 +88,13 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val tf = when (cfg.yaazhFontStyle) {
             FONT_STYLE_BOLD_HERITAGE -> Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
             FONT_STYLE_SERIF -> Typeface.SERIF
-            else -> FontHelper.getTypeface(context)
+            else -> Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
         }
         textPaint.typeface = tf
-        tamilDatePaint.typeface = tf
+        tamilDatePaint.typeface = when (cfg.yaazhFontStyle) {
+            FONT_STYLE_SERIF -> Typeface.SERIF
+            else -> FontHelper.getTypeface(context)
+        }
         goldBoxPaint.color = cfg.yaazhTileAccentColor
         tileBorderPaint.pathEffect = if (cfg.borderStyle == BORDER_STYLE_DASHED) {
             DashPathEffect(floatArrayOf(DASH_INTERVAL, DASH_INTERVAL), 0f)
@@ -131,6 +132,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                     showPill -> {
                         color = Color.WHITE
                         isFakeBoldText = true
+                        textSize = minOf(baseTextPaint.textSize * PILL_TEXT_SCALE, (right - left) * PILL_FIT_FACTOR)
                     }
                     i == currDayOfWeek && !geom.isPrintVersion -> color = primaryColor
                     highlightWeekends && context.isWeekendIndex(i) -> color = weekendsTextColor
@@ -155,13 +157,23 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             geom.horizontalOffset + (x + 1) * geom.dayWidth - inset,
             (y + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
         )
-        val radius = density * PILL_RADIUS_DP
         val cfg = context.config
+        val radius = if (cfg.dateBoxStyle == DATE_BOX_ROUNDED) {
+            density * ROUNDED_TILE_RADIUS_DP
+        } else {
+            density * PILL_RADIUS_DP
+        }
+        val palette = YaazhThemeHelper.getPalette(context)
         if (cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
-            tileFillPaint.color = if (day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL) {
-                res.getColor(R.color.yaazh_emerald_surface, null)
-            } else {
-                res.getColor(R.color.yaazh_warm_cream_card, null).adjustAlpha(TILE_FILL_ALPHA)
+            tileFillPaint.color = when {
+                day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
+                    res.getColor(R.color.yaazh_emerald_surface, null)
+                day.isToday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
+                    Color.parseColor(DARK_TODAY_FILL_HEX)
+                day.isToday ->
+                    Color.parseColor(LIGHT_TODAY_FILL_HEX)
+                else ->
+                    palette.cardColor.adjustAlpha(TILE_FILL_ALPHA)
             }
             canvas.drawRoundRect(geom.bgRectF, radius, radius, tileFillPaint)
         }
@@ -169,7 +181,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             tileBorderPaint.color = if (day.isToday) {
                 cfg.yaazhTileAccentColor
             } else {
-                res.getColor(R.color.yaazh_warm_cream_border, null)
+                palette.borderColor
             }
             canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
         }
@@ -209,14 +221,25 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         textY: Float,
         isPrintVersion: Boolean,
     ) {
-        val baseColor = if (day.isToday && !isPrintVersion) {
-            res.getColor(R.color.yaazh_emerald_primary, null)
-        } else {
-            res.getColor(R.color.yaazh_text_gold, null)
+        val palette = YaazhThemeHelper.getPalette(context)
+        val baseColor = when {
+            day.isToday && !isPrintVersion -> palette.primaryColor
+            context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST -> palette.accentColor
+            else -> res.getColor(R.color.yaazh_text_gold, null)
         }
         tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
+        val label = if (tInfo.tamilDate.dayOfMonth == 1) {
+            "${tInfo.tamilDate.month.ta} 1"
+        } else {
+            "${tInfo.tamilDate.dayOfMonth}"
+        }
+        val origSize = tamilDatePaint.textSize
+        if (label.length > 2) {
+            tamilDatePaint.textSize = origSize * MONTH_DAY1_TEXT_SCALE
+        }
         val tamilLineY = textY + tamilDatePaint.textSize * TAMIL_LINE_Y_FACTOR
-        canvas.drawText("${tInfo.tamilDate.dayOfMonth}", xPosCenter, tamilLineY, tamilDatePaint)
+        canvas.drawText(label, xPosCenter, tamilLineY, tamilDatePaint)
+        tamilDatePaint.textSize = origSize
     }
 
     private fun drawVirathamBadge(
@@ -227,15 +250,21 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         xPos: Float,
         textY: Float,
     ) {
-        val badge = pickCellBadge(tInfo) ?: return
-        val badgeColor = if (tInfo.isSubhaMuhurtham) {
-            res.getColor(R.color.yaazh_muhurtham_teal, null)
+        val iconRes = pickTileIconRes(tInfo) ?: return
+        val drawable = ContextCompat.getDrawable(context, iconRes)?.mutate() ?: return
+        val rowIndex = if (geom.dayHeight > 0f) {
+            ((textY - geom.weekDaysLetterHeight) / geom.dayHeight).toInt().coerceAtLeast(0)
         } else {
-            res.getColor(R.color.yaazh_viratham_purple, null)
+            0
         }
-        virathamBadgePaint.color = if (day.isThisMonth) badgeColor else badgeColor.adjustAlpha(MEDIUM_ALPHA)
-        val badgeX = xPos + geom.dayWidth - geom.smallPadding * BADGE_RIGHT_PAD_MULT
-        canvas.drawText(badge, badgeX, textY, virathamBadgePaint)
+        val tileTop = rowIndex * geom.dayHeight + geom.weekDaysLetterHeight + geom.smallPadding * TILE_INSET_FACTOR
+        val iconSize = minOf(density * TILE_ICON_DP, geom.dayWidth * TILE_ICON_MAX_RATIO).toInt().coerceAtLeast(1)
+        val rightEdge = (xPos + geom.dayWidth - geom.smallPadding * BADGE_RIGHT_PAD_MULT).toInt()
+        val left = (rightEdge - iconSize).coerceAtLeast(xPos.toInt())
+        val top = (tileTop + density * TILE_ICON_TOP_DP).toInt()
+        drawable.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
+        drawable.setBounds(left, top, left + iconSize, top + iconSize)
+        drawable.draw(canvas)
     }
 
     private fun drawTodayHighlightBox(
@@ -246,21 +275,31 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         xPos: Float,
     ) {
         val boxStyle = context.config.dateBoxStyle
-        val active = day.isToday && !geom.isPrintVersion &&
-            (boxStyle == DATE_BOX_GOLD_FRAME || boxStyle == DATE_BOX_ROUNDED)
+        val active = day.isToday && !geom.isPrintVersion && !geom.isMonthDayView &&
+            (boxStyle == DATE_BOX_GOLD_FRAME || boxStyle == DATE_BOX_ROUNDED || boxStyle == DATE_BOX_EMERALD_PILL)
         if (!active) return
-        val inset = geom.smallPadding * 2f
+        val inset = geom.smallPadding * TILE_INSET_FACTOR
         geom.bgRectF.set(
             xPos + inset,
             y * geom.dayHeight + geom.weekDaysLetterHeight + inset,
             xPos + geom.dayWidth - inset,
             (y + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
         )
-        val radius = if (boxStyle == DATE_BOX_ROUNDED) ROUNDED_CORNER_RADIUS else GOLD_CORNER_RADIUS
+        val radius = if (boxStyle == DATE_BOX_ROUNDED) {
+            density * ROUNDED_TILE_RADIUS_DP
+        } else {
+            density * PILL_RADIUS_DP
+        }
         canvas.drawRoundRect(geom.bgRectF, radius, radius, goldBoxPaint)
     }
 
-    private fun pickCellBadge(info: TamilDayInfo): String? {
+    private fun pickTileIconRes(info: TamilDayInfo): Int? {
+        val festivalMatch = info.observances.firstOrNull {
+            it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday
+        }
+        if (festivalMatch != null) {
+            return YaazhOccasionArtworkRegistry.resolve(festivalMatch).tileIconRes
+        }
         val priorityOrder = listOf(
             VirathamType.AMAVASAI,
             VirathamType.POURNAMI,
@@ -268,33 +307,50 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             VirathamType.PRADOSHAM,
             VirathamType.SANKATAHARA_CHATURTHI,
             VirathamType.SASHTI,
-            VirathamType.KRITHIGAI
+            VirathamType.KRITHIGAI,
+            VirathamType.THIRUVONAM,
+            VirathamType.SHIVARATRI,
+            VirathamType.CHATURTHI
         )
         val virathamMatch = priorityOrder.firstOrNull { type ->
             info.observances.any { it.virathamType == type }
         }
         return when {
-            virathamMatch != null -> virathamMatch.badgeSymbol
-            info.observances.any { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday } -> "★"
-            info.isSubhaMuhurtham -> "✦"
+            virathamMatch != null -> {
+                val obs = info.observances.first { it.virathamType == virathamMatch }
+                YaazhOccasionArtworkRegistry.resolve(obs).tileIconRes
+            }
+            info.isSubhaMuhurtham -> {
+                val isPref = info.muhurthamNote.contains("Valarpirai", ignoreCase = true) ||
+                    info.muhurthamNote.contains("வளர்பிறை")
+                YaazhOccasionArtworkRegistry.resolveMuhurtham(isPref).tileIconRes
+            }
             else -> null
         }
     }
 
     companion object {
         private const val TAMIL_TEXT_SCALE = 0.85f
-        private const val VIRATHAM_TEXT_SCALE = 0.9f
-        private const val GOLD_STROKE_DP = 1.5f
+        private const val MONTH_DAY1_TEXT_SCALE = 0.78f
+        private const val TILE_ICON_DP = 13f
+        private const val TILE_ICON_MAX_RATIO = 0.25f
+        private const val TILE_ICON_TOP_DP = 2.5f
+        private const val FULL_ICON_ALPHA = 255
+        private const val MUTED_ICON_ALPHA = 115
+        private const val GOLD_STROKE_DP = 2.2f
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val BADGE_RIGHT_PAD_MULT = 3f
         private const val PILL_INSET_DP = 2f
         private const val PILL_RADIUS_DP = 6f
+        private const val ROUNDED_TILE_RADIUS_DP = 10f
+        private const val PILL_TEXT_SCALE = 0.9f
+        private const val PILL_FIT_FACTOR = 0.34f
         private const val DASH_INTERVAL = 10f
-        private const val TILE_FILL_ALPHA = 0.72f
+        private const val TILE_FILL_ALPHA = 0.88f
         private const val TILE_INSET_FACTOR = 1.5f
         private const val HEADER_TEXT_BASELINE = 0.68f
-        private const val ROUNDED_CORNER_RADIUS = 16f
-        private const val GOLD_CORNER_RADIUS = 8f
+        private const val DARK_TODAY_FILL_HEX = "#2B2514"
+        private const val LIGHT_TODAY_FILL_HEX = "#FFE8A3"
     }
 }

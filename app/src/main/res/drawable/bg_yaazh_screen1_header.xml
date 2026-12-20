@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="156dp"
+    android:viewportWidth="360"
+    android:viewportHeight="156">
+
+    <!-- Deep Emerald Base -->
+    <path android:pathData="M0,0 L360,0 L360,140 Q360,156 344,156 L16,156 Q0,156 0,140 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="360"
+                android:endY="156"
+                android:endColor="#093420"
+                android:centerColor="#0F5132"
+                android:startColor="#17613E"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Warm Sun Halo Behind Temple -->
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#E6B84D"
+        android:pathData="M292,98 m-54,0 a54,54 0 1,0 108,0 a54,54 0 1,0 -108,0" />
+    <path
+        android:fillAlpha="0.34"
+        android:fillColor="#FBE39C"
+        android:pathData="M292,98 m-32,0 a32,32 0 1,0 64,0 a32,32 0 1,0 -64,0" />
+
+    <!-- Subtle Golden Arch Crest -->
+    <path
+        android:pathData="M56,120 C96,38 264,38 304,120"
+        android:strokeAlpha="0.38"
+        android:strokeColor="#E6B84D"
+        android:strokeWidth="1.6" />
+
+    <!-- Layered Tamil Temple Gopuram Silhouette on Right -->
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="#D4A037"
+        android:pathData="M278,156 L278,128 L272,128 L276,112 L279,112 L281,96 L284,96 L286,82 L298,82 L300,96 L303,96 L305,112 L308,112 L312,128 L306,128 L306,156 Z" />
+    <path
+        android:fillAlpha="0.62"
+        android:fillColor="#E6B84D"
+        android:pathData="M286,82 L288,73 L296,73 L298,82 Z M289,73 L290.5,68 L293.5,68 L295,73 Z" />
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#093420"
+        android:pathData="M289,156 L289,138 Q292,133 295,138 L295,156 Z" />
+
+    <!-- Foliage Accents at Bottom Corners -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#1E7D4E"
+        android:pathData="M0,156 L0,126 Q26,122 44,140 Q58,150 70,156 Z" />
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#1E7D4E"
+        android:pathData="M360,156 L360,120 Q334,118 320,136 Q306,148 296,156 Z" />
+
+    <!-- Bottom Gold Trim Line -->
+    <path
+        android:pathData="M16,154.5 L344,154.5"
+        android:strokeColor="#C9972C"
+        android:strokeWidth="2" />
+</vector>

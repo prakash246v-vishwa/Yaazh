@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/more_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,42 +12,32 @@
         android:orientation="vertical">
 
         <LinearLayout
+            android:id="@+id/more_hero_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_yaazh_emerald_banner"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="120dp"
+            android:paddingVertical="18dp">
 
             <ImageView
-                android:layout_width="56dp"
+                android:id="@+id/more_brand_crest"
+                android:layout_width="144dp"
                 android:layout_height="56dp"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/yaazh_logo_crest" />
+                android:scaleType="fitStart"
+                android:src="@drawable/art_yaazh_crest" />
 
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/app_name"
-                    android:textColor="@color/yaazh_antique_gold_bright"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/yaazh_subtitle"
-                    android:textColor="@android:color/white"
-                    android:textSize="14sp" />
-            </LinearLayout>
+                android:layout_marginTop="4dp"
+                android:text="@string/yaazh_subtitle"
+                android:textColor="@color/yaazh_warm_cream"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <Button
@@ -60,38 +51,63 @@
 
         <Button
             android:id="@+id/more_settings_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/settings" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/settings"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_customization_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/yaazh_customization_title" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/yaazh_customization_title"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_date_converter_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/yaazh_date_converter" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/yaazh_date_converter"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_city_picker_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/yaazh_panchangam_city" />
+            android:background="@drawable/bg_yaazh_gold_pill"
+            app:backgroundTint="@null"
+            android:text="@string/yaazh_panchangam_city"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/more_manage_calendars_btn"
+            style="?android:attr/borderlessButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/manage_event_types" />
+            android:background="@drawable/bg_yaazh_card"
+            app:backgroundTint="@null"
+            android:text="@string/manage_event_types"
+            android:textColor="@color/yaazh_emerald_primary"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/more_attribution_text"

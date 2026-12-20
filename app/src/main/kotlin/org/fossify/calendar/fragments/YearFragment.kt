@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import org.fossify.calendar.R
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.databinding.FragmentYearBinding
 import org.fossify.calendar.databinding.SmallMonthViewHolderBinding
@@ -22,6 +23,7 @@ import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.interfaces.YearlyCalendar
 import org.fossify.calendar.models.DayYearly
 import org.fossify.calendar.tamil.ui.YearTamilCardsRenderer
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
@@ -91,6 +93,34 @@ class YearFragment : Fragment(), YearlyCalendar {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.calendarHolder.setBackgroundColor(palette.backgroundColor)
+        topNavigationBinding.topValue.setTextColor(palette.textColor)
+        topNavigationBinding.topLeftArrow.applyColorFilter(palette.textColor)
+        topNavigationBinding.topRightArrow.applyColorFilter(palette.textColor)
+        binding.yearHeaderTitle?.text = YaazhLabels.pickCompact(ctx, "ஆண்டு காலண்டர்", "Year View")
+        binding.yearBackBtn?.setOnClickListener {
+            (activity as? MainActivity)?.returnToMonthlyView()
+        }
+        binding.yearViewSwitchBtn?.setOnClickListener {
+            (activity as? MainActivity)?.openViewChooser()
+        }
+        binding.yearModeHeaderBtn?.setOnClickListener {
+            ctx.config.yaazhYearViewMode = if (ctx.config.yaazhYearViewMode == YEAR_MODE_TAMIL_CARDS) {
+                YEAR_MODE_MINI_GRIDS
+            } else {
+                YEAR_MODE_TAMIL_CARDS
+            }
+            applyYearMode()
+        }
+        binding.yearTempleFooter?.let { footer ->
+            org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyBannerBackground(
+                view = footer,
+                resId = R.drawable.art_yaazh_year_courtyard,
+                bottomCornerDp = COURTYARD_CORNER_DP,
+                fadeTopToCream = true
+            )
+        }
+        binding.yearModeTamilBtn?.text = YaazhLabels.pickCompact(ctx, "தமிழ் 12 மாதங்கள்", "Tamil 12 Months")
+        binding.yearModeGridBtn?.text = YaazhLabels.pickCompact(ctx, "சிறிய கட்டம்", "Mini Grid")
         binding.yearModeTamilBtn?.setOnClickListener {
             ctx.config.yaazhYearViewMode = YEAR_MODE_TAMIL_CARDS
             applyYearMode()
@@ -244,5 +274,9 @@ class YearFragment : Fragment(), YearlyCalendar {
         isPrintVersion = false
         setupMonths()
         monthHolders.forEach { it.smallMonthView.togglePrintMode() }
+    }
+
+    companion object {
+        private const val COURTYARD_CORNER_DP = 14f
     }
 }

@@ -5,23 +5,133 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Screen 1 Emerald Green + Temple Gopuram Heritage Header -->
     <LinearLayout
         android:id="@+id/month_heritage_banner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_yaazh_screen1_header"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
+
+        <!-- Top Utility Row: Search & View on Left | Yaazh Crest Center | Menu & Settings Right -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/month_search_btn"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/search"
+                android:src="@drawable/ic_search_vector"
+                app:tint="@color/yaazh_antique_gold_bright" />
+
+            <ImageButton
+                android:id="@+id/month_view_btn"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/change_view"
+                android:src="@drawable/ic_change_view_vector"
+                app:tint="@color/yaazh_antique_gold_bright" />
+
+            <ImageView
+                android:id="@+id/month_brand_crest"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/app_name"
+                android:paddingHorizontal="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/art_yaazh_crest" />
+
+            <ImageButton
+                android:id="@+id/month_settings_btn"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings"
+                android:src="@drawable/ic_settings_cog_vector"
+                app:tint="@color/yaazh_antique_gold_bright" />
+
+            <ImageButton
+                android:id="@+id/month_more_menu_btn"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/more_options"
+                android:src="@drawable/ic_more_vert_vector"
+                app:tint="@color/yaazh_antique_gold_bright" />
+        </LinearLayout>
+
+        <!-- Center Hero Tamil Month + Year + Span -->
+        <TextView
+            android:id="@+id/month_tamil_hero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/month_tamil_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/yaazh_warm_cream"
+            android:textSize="11sp" />
+
+        <!-- Integrated Month Navigation Bar (< ஜனவரி 2027 >) -->
+        <RelativeLayout
+            android:id="@+id/month_nav_strip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp">
+
+            <include layout="@layout/top_navigation" />
+        </RelativeLayout>
+    </LinearLayout>
+
+    <org.fossify.calendar.views.MonthViewWrapper
+        android:id="@+id/month_view_wrapper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/month_reminder_strip"
+        android:layout_below="@+id/month_heritage_banner"
+        android:layout_marginHorizontal="6dp"
+        android:layout_marginTop="4dp" />
+
+    <!-- Selected / Today Panchangam & Vidhi Reminder Card -->
+    <LinearLayout
+        android:id="@+id/month_reminder_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_above="@+id/month_important_days_card"
         android:layout_marginHorizontal="10dp"
         android:layout_marginTop="4dp"
-        android:background="@drawable/bg_yaazh_emerald_banner"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_yaazh_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp">
+        android:paddingVertical="7dp">
 
         <ImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/yaazh_logo_crest" />
+            android:id="@+id/month_reminder_icon"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="@string/yaazh_vidhi_reminder"
+            android:src="@drawable/art_yaazh_bell" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -31,100 +141,46 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/month_brand_title"
-                android:layout_width="wrap_content"
+                android:id="@+id/month_reminder_text"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/yaazh_antique_gold_bright"
-                android:textSize="14sp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/yaazh_vidhi_reminder"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/month_tamil_subtitle"
-                android:layout_width="wrap_content"
+                android:id="@+id/month_today_panchangam_line"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@android:color/white"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textSize="11sp" />
         </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/month_settings_btn"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/settings"
-            android:src="@drawable/ic_settings_cog_vector"
-            app:tint="@color/yaazh_antique_gold_bright" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/month_nav_strip"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/month_heritage_banner">
-
-        <include layout="@layout/top_navigation" />
-    </LinearLayout>
-
-    <org.fossify.calendar.views.MonthViewWrapper
-        android:id="@+id/month_view_wrapper"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@+id/month_reminder_strip"
-        android:layout_below="@+id/month_nav_strip" />
-
-    <LinearLayout
-        android:id="@+id/month_reminder_strip"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_above="@+id/month_important_days_card"
-        android:layout_marginHorizontal="10dp"
-        android:layout_marginBottom="4dp"
-        android:background="@drawable/bg_yaazh_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp">
-
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="@string/yaazh_vidhi_reminder"
-            android:src="@drawable/ic_bell_outline_vector"
-            app:tint="@color/yaazh_antique_gold" />
-
-        <TextView
-            android:id="@+id/month_reminder_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/yaazh_vidhi_reminder"
-            android:textSize="12sp"
-            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/month_reminder_chevron"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="›"
-            android:textSize="16sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- This Month Important Days Card -->
     <LinearLayout
         android:id="@+id/month_important_days_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:layout_marginHorizontal="10dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="74dp"
         android:layout_marginBottom="6dp"
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp">
+        android:paddingVertical="7dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -150,14 +206,30 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/month_important_summary"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textSize="12sp" />
+            android:layout_marginTop="3dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/month_important_sun_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/yaazh_festivals_tab"
+                android:src="@drawable/art_yaazh_sun" />
+
+            <TextView
+                android:id="@+id/month_important_summary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
 </RelativeLayout>
