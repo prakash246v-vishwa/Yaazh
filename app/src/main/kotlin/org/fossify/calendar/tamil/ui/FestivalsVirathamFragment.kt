@@ -2,7 +2,9 @@ package org.fossify.calendar.tamil.ui
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.DialogInterface
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -255,12 +257,15 @@ class FestivalsVirathamFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
+        binding.festivalsTopBar.setBackgroundColor(palette.backgroundColor)
         val festTitle = YaazhLabels.pickCompact(
             ctx,
             "பண்டிகைகள் & விரதங்கள்",
             getString(R.string.yaazh_nav_festivals)
         )
         binding.festivalsTitle.text = festTitle
+        binding.festivalsTitle.setTextColor(palette.textColor)
+        binding.festivalsBackBtn.setColorFilter(palette.textColor)
         binding.tabFestivals.text = YaazhLabels.pickCompact(ctx, "பண்டிகைகள்", "Festivals")
         binding.tabViratham.text = YaazhLabels.pickCompact(ctx, "விரதங்கள்", "Viratham")
         binding.tabMuhurtham.text = YaazhLabels.pickCompact(ctx, "முகூர்த்தம்", "Muhurtham")
@@ -269,9 +274,18 @@ class FestivalsVirathamFragment : Fragment() {
             "பண்டிகை, விரதம் தேடு...",
             "Search festival, Viratham or Tamil month..."
         )
+        YaazhThemeHelper.styleCard(binding.festivalsSearchInput, palette, SEARCH_INPUT_CORNER_DP)
+        binding.festivalsSearchInput.setTextColor(palette.textColor)
+        binding.festivalsSearchInput.setHintTextColor(palette.mutedTextColor)
+        val activeInk = ctx.getColor(R.color.yaazh_emerald_dark)
         listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham).forEachIndexed { idx, btn ->
-            btn.setBackgroundResource(if (idx == activeTab) R.drawable.bg_yaazh_gold_pill else R.drawable.bg_yaazh_card)
-            btn.setTextColor(palette.textColor)
+            if (idx == activeTab) {
+                btn.setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
+                btn.setTextColor(activeInk)
+            } else {
+                YaazhThemeHelper.styleCard(btn, palette, TAB_PILL_CORNER_DP)
+                btn.setTextColor(palette.textColor)
+            }
         }
         if (activeTab == TAB_MUHURTHAM) binding.muhurthamFilterBar.beVisible() else binding.muhurthamFilterBar.beGone()
 
@@ -394,6 +408,8 @@ class FestivalsVirathamFragment : Fragment() {
         private const val MIN_SUPPORTED_YEAR = 2026
         private const val MAX_SUPPORTED_YEAR = 2028
         private const val COLLAPSED_LIMIT = 15
+        private const val TAB_PILL_CORNER_DP = 20f
+        private const val SEARCH_INPUT_CORNER_DP = 12f
         private val SUPPORTED_YEARS = listOf(2026, 2027, 2028)
     }
 }
@@ -458,12 +474,16 @@ private object OccasionDetailDialogHelper {
         root.addView(descView)
 
         val addLabel = activity.getString(R.string.yaazh_add_to_calendar)
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setView(root)
             .setPositiveButton(addLabel) { _, _ ->
                 YaazhThemeHelper.addObservanceToPersonalCalendar(activity, row.date, row.title, row.description)
             }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
-            .show()
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(palette.cardColor))
+        dialog.show()
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.primaryColor)
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(palette.mutedTextColor)
     }
 }

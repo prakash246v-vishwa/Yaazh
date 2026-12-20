@@ -13,6 +13,7 @@ import org.fossify.calendar.databinding.ActivityMainBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.DAILY_VIEW
 import org.fossify.calendar.helpers.EVENTS_LIST_VIEW
+import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.MONTHLY_DAILY_VIEW
 import org.fossify.calendar.helpers.MONTHLY_VIEW
 import org.fossify.calendar.helpers.WEEKLY_VIEW
@@ -72,8 +73,9 @@ internal object YaazhMainChromeHelper {
         )
         binding.yaazhTabContainer.setPadding(0, statusBarTopPx, 0, 0)
 
+        val isDarkStatusBg = useEmeraldStatusBg || activity.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).isAppearanceLightStatusBars =
-            !useEmeraldStatusBg
+            !isDarkStatusBg
     }
 
     fun updateBottomNav(

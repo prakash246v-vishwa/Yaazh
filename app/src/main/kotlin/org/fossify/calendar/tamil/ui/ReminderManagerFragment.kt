@@ -162,9 +162,15 @@ class ReminderManagerFragment : Fragment() {
             binding.remindersTabSnoozed,
             binding.remindersTabViratham
         )
+        val activeInk = ctx.getColor(R.color.yaazh_emerald_dark)
         buttons.forEachIndexed { idx, btn ->
-            btn.setBackgroundResource(if (idx == activeTab) R.drawable.bg_yaazh_gold_pill else R.drawable.bg_yaazh_card)
-            btn.setTextColor(palette.textColor)
+            if (idx == activeTab) {
+                btn.setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
+                btn.setTextColor(activeInk)
+            } else {
+                YaazhThemeHelper.styleCard(btn, palette, TAB_PILL_CORNER_DP)
+                btn.setTextColor(palette.textColor)
+            }
         }
 
         if (activeTab == TAB_VIRATHAM) {
@@ -383,5 +389,6 @@ class ReminderManagerFragment : Fragment() {
         private const val SNOOZE_ONE_HOUR_SEC = 3600L
         private const val SNOOZE_ONE_HOUR_MINUTES = 60
         private const val UPCOMING_DEFAULT_VIRATHAM_PREVIEW = 3
+        private const val TAB_PILL_CORNER_DP = 20f
     }
 }
