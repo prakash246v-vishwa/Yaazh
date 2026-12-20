@@ -92,11 +92,11 @@ class YearFragment : Fragment(), YearlyCalendar {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.calendarHolder.setBackgroundColor(palette.backgroundColor)
-        binding.yearHeaderTitle.text = YaazhLabels.pickCompact(ctx, "ஆண்டு காலண்டர்", "Year View")
-        binding.yearBackBtn.setOnClickListener {
+        binding.yearHeaderTitle?.text = YaazhLabels.pickCompact(ctx, "ஆண்டு காலண்டர்", "Year View")
+        binding.yearBackBtn?.setOnClickListener {
             (activity as? MainActivity)?.returnToMonthlyView()
         }
-        binding.yearViewSwitchBtn.setOnClickListener {
+        binding.yearViewSwitchBtn?.setOnClickListener {
             (activity as? MainActivity)?.openViewChooser()
         }
         binding.yearModeTamilBtn?.text = YaazhLabels.pickCompact(ctx, "தமிழ் 12 மாதங்கள்", "Tamil 12 Months")

@@ -19,13 +19,14 @@ import org.fossify.calendar.helpers.EVENT_ID
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.models.Event
-import org.fossify.calendar.tamil.calendar.TamilCalendarRepository
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.models.DayObservance
 import org.fossify.calendar.tamil.models.ObservanceCategory
-import org.fossify.calendar.tamil.models.TamilObservance
-import org.fossify.commons.extensions.ensureBackgroundThread
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
 import org.joda.time.DateTimeConstants
-import java.time.LocalDate
+import org.joda.time.LocalDate
 
 private const val DEFAULT_WEEK_DAYS = 7
 private const val DAY_COL_WIDTH_DP = 54
@@ -47,7 +48,7 @@ internal object WeekHeritageRenderer {
         context: Context,
         container: LinearLayout,
         startTimestamp: Long,
-        onDayClick: (String) -> Unit
+        onDayClick: (DateTime) -> Unit
     ) {
         val startDt = Formatter.getDateTimeFromTS(startTimestamp).withTimeAtStartOfDay()
         val daysCount = context.config.weeklyViewDays.coerceIn(1, DEFAULT_WEEK_DAYS)
@@ -56,18 +57,18 @@ internal object WeekHeritageRenderer {
 
         context.eventsHelper.getEvents(startDt.seconds(), endDt.seconds()) { events ->
             ensureBackgroundThread {
-                val repo = TamilCalendarRepository.getInstance(context)
+                val city = CityRepository.getSelectedCity(context)
+                val repo = TamilPackRepository(context)
                 val rows = ArrayList<WeekDayModel>(daysCount)
                 for (offset in 0 until daysCount) {
                     val dt = startDt.plusDays(offset)
                     val code = Formatter.getDayCodeFromDateTime(dt)
-                    val localDate = LocalDate.of(dt.year, dt.monthOfYear, dt.dayOfMonth)
-                    val observances = repo.getObservancesForDate(localDate)
+                    val jodaDate = LocalDate(dt.year, dt.monthOfYear, dt.dayOfMonth)
+                    val observances = repo.getDayInfo(jodaDate, city).observances
                     val dayEvents = filterEventsForDay(events, dt)
                     rows.add(
                         WeekDayModel(
                             dateTime = dt,
-                            dayCode = code,
                             isToday = code == todayCode,
                             observances = observances,
                             events = dayEvents
@@ -94,7 +95,7 @@ internal object WeekHeritageRenderer {
         context: Context,
         container: LinearLayout,
         rows: List<WeekDayModel>,
-        onDayClick: (String) -> Unit
+        onDayClick: (DateTime) -> Unit
     ) {
         container.removeAllViews()
         rows.forEachIndexed { index, row ->
@@ -108,7 +109,7 @@ internal object WeekHeritageRenderer {
     private fun buildRowView(
         context: Context,
         row: WeekDayModel,
-        onDayClick: (String) -> Unit
+        onDayClick: (DateTime) -> Unit
     ): View {
         val rowLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -124,7 +125,7 @@ internal object WeekHeritageRenderer {
                 context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
                 setBackgroundResource(outValue.resourceId)
             }
-            setOnClickListener { onDayClick(row.dayCode) }
+            setOnClickListener { onDayClick(row.dateTime) }
         }
 
         rowLayout.addView(buildLeftDateColumn(context, row))
@@ -182,7 +183,7 @@ internal object WeekHeritageRenderer {
         row.observances.forEach { obs ->
             val iconRes = when (obs.category) {
                 ObservanceCategory.VIRATHAM -> R.drawable.ic_heritage_lotus
-                ObservanceCategory.AUSPICIOUS -> R.drawable.ic_heritage_sun
+                ObservanceCategory.MUHURTHAM -> R.drawable.ic_heritage_sun
                 else -> R.drawable.ic_heritage_kalash
             }
             column.addView(buildItemLine(context, iconRes, obs.title.format(mode), null))
@@ -249,9 +250,8 @@ internal object WeekHeritageRenderer {
 
     private data class WeekDayModel(
         val dateTime: DateTime,
-        val dayCode: String,
         val isToday: Boolean,
-        val observances: List<TamilObservance>,
+        val observances: List<DayObservance>,
         val events: List<Event>
     )
 }

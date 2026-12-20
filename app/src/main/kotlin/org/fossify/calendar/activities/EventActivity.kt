@@ -585,10 +585,18 @@ class EventActivity : SimpleActivity() {
         } else {
             YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு திருத்து", getString(R.string.edit_event))
         }
-        eventTitle.hint = YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு பெயர் *", getString(R.string.title))
+        eventTitle.hint = YaazhLabels.pickCompact(
+            this@EventActivity,
+            "நிகழ்வு பெயர் *",
+            getString(org.fossify.commons.R.string.title)
+        )
         eventLocation.hint = YaazhLabels.pickCompact(this@EventActivity, "இடம்", getString(R.string.location))
         eventDescription.hint = YaazhLabels.pickCompact(this@EventActivity, "விவரம்", getString(R.string.description))
-        eventSaveCta.text = YaazhLabels.pickCompact(this@EventActivity, "சேமிக்க", getString(R.string.save))
+        eventSaveCta.text = YaazhLabels.pickCompact(
+            this@EventActivity,
+            "சேமிக்க",
+            getString(org.fossify.commons.R.string.save)
+        )
 
         updateTextColors(eventNestedScrollview)
         updateIconColors()

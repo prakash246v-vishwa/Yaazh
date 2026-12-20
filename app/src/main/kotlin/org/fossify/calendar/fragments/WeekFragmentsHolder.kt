@@ -201,8 +201,8 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
 
     private fun refreshHeritageWeek() {
         if (!isAdded || !::binding.isInitialized) return
-        WeekHeritageRenderer.renderWeek(requireContext(), binding.weekHeritageRowsContainer, currentWeekTS) { dayCode ->
-            (activity as? MainActivity)?.openDayFromMonthly(dayCode)
+        WeekHeritageRenderer.renderWeek(requireContext(), binding.weekHeritageRowsContainer, currentWeekTS) { dt ->
+            (activity as? MainActivity)?.openDayFromMonthly(dt)
         }
     }
 
