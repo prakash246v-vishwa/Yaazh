@@ -37,15 +37,17 @@ object YaazhOccasionArtworkRegistry {
     fun byId(occasionId: String): OccasionArtwork? = OccasionArtworkData.BY_ID[occasionId]
 
     fun resolve(observance: DayObservance): OccasionArtwork {
-        observance.virathamType?.let { vType ->
+        val fromViratham = observance.virathamType?.let { vType ->
             if (observance.id == "maha_shivaratri") {
-                return OccasionArtworkData.BY_ID.getValue("maha_shivaratri")
+                OccasionArtworkData.BY_ID.getValue("maha_shivaratri")
+            } else {
+                resolveVirathamType(vType.key)
             }
-            resolveVirathamType(vType.key)?.let { return it }
         }
-        resolveByRawId(observance.id)?.let { return it }
-        resolveByText("${observance.title.en} ${observance.title.ta}")?.let { return it }
-        return fallbackForCategory(observance.category, observance.isGovtHoliday)
+        return fromViratham
+            ?: OccasionArtworkData.resolveByRawId(observance.id)
+            ?: OccasionArtworkData.resolveByText("${observance.title.en} ${observance.title.ta}")
+            ?: fallbackForCategory(observance.category, observance.isGovtHoliday)
     }
 
     fun resolveVirathamType(typeKey: String): OccasionArtwork? {
@@ -53,7 +55,7 @@ object YaazhOccasionArtworkRegistry {
             "shivaratri", "masa_shivaratri", "viratham_masa_shivaratri" -> "viratham_masa_shivaratri"
             else -> "viratham_${typeKey.lowercase().removePrefix("viratham_")}"
         }
-        return OccasionArtworkData.BY_ID[normalized] ?: resolveByRawId(typeKey)
+        return OccasionArtworkData.BY_ID[normalized] ?: OccasionArtworkData.resolveByRawId(typeKey)
     }
 
     fun resolveMuhurtham(isPreferred: Boolean): OccasionArtwork {
@@ -62,10 +64,8 @@ object YaazhOccasionArtworkRegistry {
     }
 
     fun resolveForEventOrNull(title: String, importId: String = ""): OccasionArtwork? {
-        if (importId.isNotBlank()) {
-            resolveByRawId(importId)?.let { return it }
-        }
-        return resolveByText(title)
+        val fromId = if (importId.isNotBlank()) OccasionArtworkData.resolveByRawId(importId) else null
+        return fromId ?: OccasionArtworkData.resolveByText(title)
     }
 
     fun resolveForDisplayRow(
@@ -75,14 +75,13 @@ object YaazhOccasionArtworkRegistry {
         isGovtHoliday: Boolean = false,
         isPreferredMuhurtham: Boolean = true,
     ): OccasionArtwork {
-        if (category == ObservanceCategory.MUHURTHAM) {
-            return resolveMuhurtham(isPreferredMuhurtham)
+        val fromRow = if (category == ObservanceCategory.MUHURTHAM) {
+            resolveMuhurtham(isPreferredMuhurtham)
+        } else {
+            val byId = if (rawId.isNotBlank()) OccasionArtworkData.resolveByRawId(rawId) else null
+            byId ?: OccasionArtworkData.resolveByText(title)
         }
-        if (rawId.isNotBlank()) {
-            resolveByRawId(rawId)?.let { return it }
-        }
-        resolveByText(title)?.let { return it }
-        return fallbackForCategory(category, isGovtHoliday)
+        return fromRow ?: fallbackForCategory(category, isGovtHoliday)
     }
 
     fun fallbackForCategory(category: ObservanceCategory, isGovtHoliday: Boolean = false): OccasionArtwork {
@@ -98,26 +97,24 @@ object YaazhOccasionArtworkRegistry {
     fun canonicalKeyForDeduplication(observance: DayObservance): String {
         return resolve(observance).occasionId
     }
-
-    private fun resolveByRawId(rawId: String): OccasionArtwork? {
-        val stripped = rawId.trim().lowercase().replace(Regex("^\\d{4}_"), "")
-        val aliased = OccasionArtworkData.ID_ALIASES[stripped] ?: stripped
-        return OccasionArtworkData.BY_ID[aliased]
-    }
-
-    private fun resolveByText(text: String): OccasionArtwork? {
-        val lower = text.trim().lowercase()
-        if (lower.isEmpty()) return null
-        for ((keywords, occasionId) in OccasionArtworkData.KEYWORD_RULES) {
-            if (keywords.any { lower.contains(it) }) {
-                return OccasionArtworkData.BY_ID[occasionId]
-            }
-        }
-        return null
-    }
 }
 
 private object OccasionArtworkData {
+    fun resolveByRawId(rawId: String): OccasionArtwork? {
+        val stripped = rawId.trim().lowercase().replace(Regex("^\\d{4}_"), "")
+        val aliased = ID_ALIASES[stripped] ?: stripped
+        return BY_ID[aliased]
+    }
+
+    fun resolveByText(text: String): OccasionArtwork? {
+        val lower = text.trim().lowercase()
+        if (lower.isEmpty()) return null
+        val matchedId = KEYWORD_RULES.firstOrNull { (keywords, _) ->
+            keywords.any { lower.contains(it) }
+        }?.second
+        return matchedId?.let { BY_ID[it] }
+    }
+
     private fun item(
         id: String,
         scope: OccasionScope,
