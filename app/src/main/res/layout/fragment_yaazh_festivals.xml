@@ -7,7 +7,7 @@
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/festivals_top_bar"
+        android:id="@+id/festivals_header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/yaazh_warm_cream"

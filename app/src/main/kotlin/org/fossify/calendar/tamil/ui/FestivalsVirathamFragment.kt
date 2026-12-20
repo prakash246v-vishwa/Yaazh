@@ -257,7 +257,7 @@ class FestivalsVirathamFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
-        binding.festivalsTopBar.setBackgroundColor(palette.backgroundColor)
+        binding.festivalsHeaderBar.setBackgroundColor(palette.backgroundColor)
         val festTitle = YaazhLabels.pickCompact(
             ctx,
             "பண்டிகைகள் & விரதங்கள்",
