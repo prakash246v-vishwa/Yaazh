@@ -145,11 +145,12 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingHorizontal="2dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="6dp"
                     android:text="@string/yaazh_nav_calendar"
                     android:textColor="@color/yaazh_antique_gold_bright"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     android:textStyle="bold"
                     app:drawableTopCompat="@drawable/ic_calendar_vector" />
 
@@ -163,11 +164,12 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingHorizontal="2dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="6dp"
                     android:text="@string/yaazh_nav_panchangam"
                     android:textColor="@android:color/white"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     app:drawableTopCompat="@drawable/ic_today_vector" />
 
                 <TextView
@@ -180,11 +182,12 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingHorizontal="2dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="6dp"
                     android:text="@string/yaazh_nav_festivals"
                     android:textColor="@android:color/white"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     app:drawableTopCompat="@drawable/ic_category_outline_vector" />
 
                 <TextView
@@ -197,11 +200,12 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingHorizontal="2dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="6dp"
                     android:text="@string/yaazh_nav_reminders"
                     android:textColor="@android:color/white"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     app:drawableTopCompat="@drawable/ic_bell_outline_vector" />
 
                 <TextView
@@ -214,11 +218,12 @@
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingHorizontal="2dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="6dp"
                     android:text="@string/yaazh_nav_more"
                     android:textColor="@android:color/white"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     app:drawableTopCompat="@drawable/ic_settings_cog_vector" />
             </LinearLayout>
 

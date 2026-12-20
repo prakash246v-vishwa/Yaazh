@@ -342,6 +342,8 @@ private object MonthTamilChrome {
         topNavigationBinding.topValue.setTextColor(headerCream)
         topNavigationBinding.topLeftArrow.applyColorFilter(headerGold)
         topNavigationBinding.topRightArrow.applyColorFilter(headerGold)
+        topNavigationBinding.topLeftArrow.setBackgroundResource(R.drawable.bg_yaazh_header_arrow_pill)
+        topNavigationBinding.topRightArrow.setBackgroundResource(R.drawable.bg_yaazh_header_arrow_pill)
         YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
         YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
         binding.monthReminderText.setTextColor(palette.primaryColor)

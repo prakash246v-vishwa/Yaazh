@@ -205,8 +205,11 @@ class ReminderManagerFragment : Fragment() {
                 val (eventUpCount, rows) = ReminderEventFilter.buildRows(ctx, tab, events, stateMap, now)
                 val allVirathams = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
                 val enabledVirathams = allVirathams.filter { it.enabled }
+                val shownVirathams = enabledVirathams.ifEmpty {
+                    if (rows.isEmpty()) allVirathams.take(UPCOMING_DEFAULT_VIRATHAM_PREVIEW) else emptyList()
+                }
                 val virathamRows = if (tab == TAB_UPCOMING) {
-                    enabledVirathams.map { entity ->
+                    shownVirathams.map { entity ->
                         val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
                         val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
                         val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
@@ -378,5 +381,6 @@ class ReminderManagerFragment : Fragment() {
         private const val FUTURE_MONTHS_WINDOW = 3
         private const val SNOOZE_ONE_HOUR_SEC = 3600L
         private const val SNOOZE_ONE_HOUR_MINUTES = 60
+        private const val UPCOMING_DEFAULT_VIRATHAM_PREVIEW = 3
     }
 }
