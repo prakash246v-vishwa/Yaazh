@@ -22,6 +22,7 @@ import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.interfaces.YearlyCalendar
 import org.fossify.calendar.models.DayYearly
 import org.fossify.calendar.tamil.ui.YearTamilCardsRenderer
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
@@ -91,6 +92,15 @@ class YearFragment : Fragment(), YearlyCalendar {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.calendarHolder.setBackgroundColor(palette.backgroundColor)
+        binding.yearHeaderTitle.text = YaazhLabels.pickCompact(ctx, "ஆண்டு காலண்டர்", "Year View")
+        binding.yearBackBtn.setOnClickListener {
+            (activity as? MainActivity)?.returnToMonthlyView()
+        }
+        binding.yearViewSwitchBtn.setOnClickListener {
+            (activity as? MainActivity)?.openViewChooser()
+        }
+        binding.yearModeTamilBtn?.text = YaazhLabels.pickCompact(ctx, "தமிழ் 12 மாதங்கள்", "Tamil 12 Months")
+        binding.yearModeGridBtn?.text = YaazhLabels.pickCompact(ctx, "சிறிய கட்டம்", "Mini Grid")
         binding.yearModeTamilBtn?.setOnClickListener {
             ctx.config.yaazhYearViewMode = YEAR_MODE_TAMIL_CARDS
             applyYearMode()

@@ -240,6 +240,7 @@ class SettingsActivity : SimpleActivity() {
         setupYaazhSettings()
         setupScreen9OverviewCards()
 
+        val sectionColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsYaazhSectionLabel,
@@ -256,7 +257,7 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsBackupsLabel,
             binding.settingsMigratingLabel
         ).forEach {
-            it.setTextColor(getProperPrimaryColor())
+            it.setTextColor(sectionColor)
         }
     }
 
@@ -1438,6 +1439,7 @@ class SettingsActivity : SimpleActivity() {
             RadioGroupDialog(this@SettingsActivity, items, config.tamilLanguageMode) { chosen ->
                 config.tamilLanguageMode = chosen as Int
                 settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
+                setupScreen9OverviewCards()
             }
         }
 
@@ -1482,6 +1484,19 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupScreen9OverviewCards() {
+        val creamBg = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_cream_background)
+        val inkColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_text_primary)
+        window.statusBarColor = creamBg
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = true
+        binding.settingsToolbar.setBackgroundColor(creamBg)
+        binding.settingsToolbar.title = org.fossify.calendar.tamil.ui.YaazhLabels.pickCompact(
+            this,
+            "அமைப்புகள்",
+            getString(org.fossify.commons.R.string.settings)
+        )
+        binding.settingsToolbar.setTitleTextColor(inkColor)
+        binding.settingsToolbar.navigationIcon?.setTint(inkColor)
         YaazhSettingsOverviewBuilder.populate(
             activity = this,
             binding = binding,

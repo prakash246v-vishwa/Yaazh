@@ -70,55 +70,55 @@ internal object YaazhSettingsOverviewBuilder {
         binding: ActivitySettingsBinding,
         languageSummary: String,
     ): List<Entry> = listOf(
-        Entry(R.drawable.ic_globe_vector, activity.getString(R.string.yaazh_language_mode), languageSummary) {
+        Entry(R.drawable.ic_globe_vector, YaazhLabels.pickCompact(activity, "மொழி", "Language"), languageSummary) {
             binding.settingsYaazhLangModeHolder.performClick()
         },
         Entry(
             R.drawable.ic_calendar_vector,
-            activity.getString(R.string.yaazh_settings_google_sync),
-            "In-app Google OAuth & CalDAV"
+            YaazhLabels.pickCompact(activity, "Calendar Sync", "Calendar Sync"),
+            YaazhLabels.pickCompact(activity, "Google Calendar & CalDAV", "In-app Google OAuth & CalDAV")
         ) {
             activity.startActivity(Intent(activity, GoogleSyncActivity::class.java))
         },
         Entry(
             R.drawable.ic_bell_outline_vector,
-            activity.getString(R.string.yaazh_settings_notifications),
-            "Reminders & Viratham alerts"
+            YaazhLabels.pickCompact(activity, "Notifications", "Notifications"),
+            YaazhLabels.pickCompact(activity, "நினைவூட்டல்கள் & அலாரம்", "Reminders & Viratham alerts")
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsRemindersLabel.top)
         },
         Entry(
             R.drawable.ic_color_outline_vector,
-            activity.getString(R.string.yaazh_settings_appearance),
-            "Date Box, Swatches, Borders & Fonts"
+            YaazhLabels.pickCompact(activity, "Appearance", "Appearance"),
+            YaazhLabels.pickCompact(activity, "Theme & தேதி பெட்டி", "Date Box, Swatches, Borders & Fonts")
         ) {
             activity.startActivity(Intent(activity, YaazhCustomizationActivity::class.java))
         },
         Entry(
             R.drawable.ic_event_available_vector,
-            activity.getString(R.string.yaazh_settings_backup),
-            "ICS Export/Import & Auto Backups"
+            YaazhLabels.pickCompact(activity, "Backup & Restore", "Backup & Restore"),
+            YaazhLabels.pickCompact(activity, "தரவு மேலாண்மை", "ICS Export/Import & Auto Backups")
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsBackupsLabel.top)
         },
         Entry(
             R.drawable.ic_today_vector,
-            activity.getString(R.string.yaazh_settings_widgets),
-            "Home Screen Widgets"
+            YaazhLabels.pickCompact(activity, "Widgets", "Widgets"),
+            YaazhLabels.pickCompact(activity, "முகப்புத் திரை Widgets", "Home Screen Widgets")
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsWidgetsLabel.top)
         },
         Entry(
             R.drawable.ic_lock_outline_vector,
-            activity.getString(R.string.yaazh_settings_privacy),
-            "Offline-first, zero password storage"
+            YaazhLabels.pickCompact(activity, "Privacy", "Privacy"),
+            YaazhLabels.pickCompact(activity, "தனியுரிமை பாதுகாப்பு", "Offline-first, zero password storage")
         ) {
             activity.startActivity(Intent(activity, YaazhPrivacyActivity::class.java))
         },
         Entry(
             org.fossify.commons.R.drawable.ic_info_vector,
-            activity.getString(org.fossify.commons.R.string.about),
-            "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0 • ${activity.config.panchangamCityId}"
+            YaazhLabels.pickCompact(activity, "About App", "About App"),
+            "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0"
         ) {
             activity.startActivity(Intent(activity, YaazhAboutActivity::class.java))
         }

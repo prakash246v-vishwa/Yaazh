@@ -161,6 +161,9 @@ class FestivalsVirathamFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.festivalsRecycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.festivalsBackBtn.setOnClickListener {
+            (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
+        }
         binding.festivalsYearBtn.text = selectedYear.toString()
         binding.festivalsYearBtn.setOnClickListener { showYearPicker() }
         binding.tabFestivals.setOnClickListener {
@@ -232,9 +235,15 @@ class FestivalsVirathamFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
+        val festTitle = YaazhLabels.pickCompact(
+            ctx,
+            "பண்டிகைகள் & விரதங்கள்",
+            getString(R.string.yaazh_nav_festivals)
+        )
+        binding.festivalsTitle.text = festTitle
         listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham).forEachIndexed { idx, btn ->
-            btn.setBackgroundColor(if (idx == activeTab) palette.primaryColor else palette.cardColor)
-            btn.setTextColor(if (idx == activeTab) android.graphics.Color.WHITE else palette.textColor)
+            btn.setBackgroundResource(if (idx == activeTab) R.drawable.bg_yaazh_gold_pill else R.drawable.bg_yaazh_card)
+            btn.setTextColor(palette.textColor)
         }
         if (activeTab == TAB_MUHURTHAM) binding.muhurthamFilterBar.beVisible() else binding.muhurthamFilterBar.beGone()
 
@@ -324,8 +333,18 @@ class FestivalsVirathamFragment : Fragment() {
             val row = items[position]
             val b = holder.binding
             YaazhThemeHelper.styleCard(b.observanceCard, palette)
+            val title = row.title
+            val iconRes = when {
+                title.contains("பொங்கல்") || title.contains("Pongal", ignoreCase = true) ->
+                    R.drawable.ic_heritage_sun
+                title.contains("கார்த்திகை") || title.contains("தீபம்") ||
+                    title.contains("Deepavali", ignoreCase = true) -> R.drawable.ic_heritage_lamp
+                row.badge.contains("🪷") || title.contains("விரதம்") || title.contains("சஷ்டி") ->
+                    R.drawable.ic_heritage_lotus
+                else -> R.drawable.ic_heritage_kalash
+            }
+            b.observanceIcon.setImageResource(iconRes)
             b.observanceBadge.text = row.badge
-            b.observanceBadge.setTextColor(palette.primaryColor)
             b.observanceTitle.text = row.title
             b.observanceTitle.setTextColor(palette.textColor)
             b.observanceDates.text = row.dateSummary

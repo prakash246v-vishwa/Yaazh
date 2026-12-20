@@ -128,6 +128,9 @@ class ReminderManagerFragment : Fragment() {
             activeTab = TAB_VIRATHAM
             loadData()
         }
+        binding.remindersBackBtn.setOnClickListener {
+            (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
+        }
         binding.remindersAddNewBtn.setOnClickListener { requireContext().launchNewEventIntent() }
     }
 
@@ -140,8 +143,9 @@ class ReminderManagerFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.remindersRoot.setBackgroundColor(palette.backgroundColor)
-        binding.remindersAddNewBtn.setBackgroundColor(palette.primaryColor)
-        binding.remindersAddNewBtn.setTextColor(android.graphics.Color.WHITE)
+        binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
+        val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய Reminder", getString(R.string.yaazh_add_reminder))
+        binding.remindersAddNewBtn.text = addLabel
 
         val buttons = listOf(
             binding.remindersTabUpcoming,
@@ -150,8 +154,8 @@ class ReminderManagerFragment : Fragment() {
             binding.remindersTabViratham
         )
         buttons.forEachIndexed { idx, btn ->
-            btn.setBackgroundColor(if (idx == activeTab) palette.primaryColor else palette.cardColor)
-            btn.setTextColor(if (idx == activeTab) android.graphics.Color.WHITE else palette.textColor)
+            btn.setBackgroundResource(if (idx == activeTab) R.drawable.bg_yaazh_gold_pill else R.drawable.bg_yaazh_card)
+            btn.setTextColor(palette.textColor)
         }
 
         if (activeTab == TAB_VIRATHAM) {
@@ -296,6 +300,7 @@ class ReminderManagerFragment : Fragment() {
             YaazhThemeHelper.styleCard(b.reminderCard, palette)
             when (val item = items[position]) {
                 is ReminderRow.EventRow -> {
+                    b.reminderItemIcon.setImageResource(R.drawable.ic_bell_outline_vector)
                     b.reminderItemTitle.text = item.event.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle
@@ -308,6 +313,7 @@ class ReminderManagerFragment : Fragment() {
                 }
 
                 is ReminderRow.VirathamRow -> {
+                    b.reminderItemIcon.setImageResource(R.drawable.ic_heritage_kalash)
                     b.reminderItemTitle.text = item.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle

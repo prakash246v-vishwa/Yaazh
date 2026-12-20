@@ -17,8 +17,10 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@color/yaazh_emerald_dark"
             app:menu="@menu/menu_event"
+            app:navigationIconTint="@color/yaazh_antique_gold_bright"
             app:title="@string/new_event"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle"
+            app:titleTextColor="@color/yaazh_antique_gold_bright" />
 
     </org.fossify.commons.views.MyAppBarLayout>
 
@@ -26,14 +28,19 @@
         android:id="@+id/event_nested_scrollview"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@color/yaazh_cream_background"
+        android:clipToPadding="false"
         android:fillViewport="true"
+        android:padding="12dp"
         android:scrollbars="none"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <RelativeLayout
             android:id="@+id/event_holder"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:paddingBottom="12dp">
 
             <org.fossify.commons.views.MyEditText
                 android:id="@+id/event_title"
@@ -689,19 +696,22 @@
                 android:background="@color/divider_grey"
                 android:importantForAccessibility="no" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/event_save_cta"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="50dp"
                 android:layout_below="@+id/event_color_divider"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="20dp"
-                android:backgroundTint="@color/yaazh_emerald_primary"
                 android:text="@string/yaazh_save_button"
-                android:textColor="@android:color/white"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textColor="@color/yaazh_antique_gold_bright"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/yaazh_emerald_primary"
+                app:cornerRadius="25dp"
+                app:strokeColor="@color/yaazh_gold_accent"
+                app:strokeWidth="1.5dp" />
 
         </RelativeLayout>
     </androidx.core.widget.NestedScrollView>

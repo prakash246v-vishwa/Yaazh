@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="148dp"
+    android:viewportWidth="360"
+    android:viewportHeight="148">
+
+    <!-- Warm Courtyard Sunset Gradient -->
+    <path android:pathData="M12,0 L348,0 Q360,0 360,12 L360,136 Q360,148 348,148 L12,148 Q0,148 0,136 L0,12 Q0,0 12,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:angle="270"
+                android:endColor="#DFC68E"
+                android:centerColor="#F5DEA6"
+                android:startColor="#FAF4E6"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Glowing Temple Sun -->
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="#FFFDF5"
+        android:pathData="M180,68 m-44,0 a44,44 0 1,0 88,0 a44,44 0 1,0 -88,0" />
+
+    <!-- Distant Trees -->
+    <path
+        android:fillAlpha="0.42"
+        android:fillColor="#1A6B45"
+        android:pathData="M0,148 L0,114 Q18,98 38,110 Q56,94 78,116 Q96,108 118,128 L118,148 Z" />
+    <path
+        android:fillAlpha="0.42"
+        android:fillColor="#1A6B45"
+        android:pathData="M360,148 L360,114 Q342,98 322,110 Q304,94 282,116 Q264,108 242,128 L242,148 Z" />
+
+    <!-- Centered Golden Tamil Temple Gopuram -->
+    <path
+        android:fillAlpha="0.88"
+        android:fillColor="#B98322"
+        android:pathData="M138,148 L138,114 L146,114 L152,92 L157,92 L161,72 L166,72 L169,56 L191,56 L194,72 L199,72 L203,92 L208,92 L214,114 L222,114 L222,148 Z" />
+    <path
+        android:fillColor="#E6B84D"
+        android:pathData="M169,56 L172,44 L188,44 L191,56 Z M174,44 L176,36 L184,36 L186,44 Z" />
+    <path
+        android:fillColor="#5B3D0A"
+        android:pathData="M172,148 L172,122 Q180,114 188,122 L188,148 Z" />
+
+    <!-- Courtyard Path -->
+    <path
+        android:fillAlpha="0.65"
+        android:fillColor="#F7EBD0"
+        android:pathData="M168,148 L174,126 L186,126 L192,148 Z" />
+</vector>

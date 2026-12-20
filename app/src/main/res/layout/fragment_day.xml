@@ -13,29 +13,37 @@
         android:background="@color/yaazh_emerald_dark"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="10dp"
         android:paddingVertical="8dp">
 
+        <ImageButton
+            android:id="@+id/day_back_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
         <TextView
+            android:id="@+id/day_header_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:text="@string/yaazh_daily_detail"
             android:textColor="@color/yaazh_antique_gold_bright"
-            android:textSize="16sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/day_panchangam_more_link"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_yaazh_gold_pill"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="@string/yaazh_todays_panchangam"
-            android:textColor="@color/yaazh_emerald_primary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <ImageButton
+            android:id="@+id/day_settings_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings"
+            android:src="@drawable/ic_settings_cog_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
     </LinearLayout>
 
     <RelativeLayout
@@ -67,18 +75,19 @@
                 android:id="@+id/day_hero_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_yaazh_emerald_banner"
+                android:background="@drawable/bg_yaazh_sunlit_day_banner"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="14dp">
 
                 <TextView
-                    android:id="@+id/day_tamil_date_header"
+                    android:id="@+id/day_hero_gregorian"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:textColor="@color/yaazh_antique_gold_bright"
-                    android:textSize="15sp"
+                    android:textColor="@color/yaazh_emerald_dark"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -87,8 +96,47 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:gravity="center"
-                    android:textColor="@android:color/white"
-                    android:textSize="12sp" />
+                    android:textColor="@color/yaazh_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/day_tamil_date_header"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:textColor="@color/yaazh_text_gold"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Today's Panchangam Section Title Row -->
+            <LinearLayout
+                android:id="@+id/day_panchangam_title_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@string/yaazh_todays_panchangam"
+                    android:src="@drawable/ic_heritage_sun" />
+
+                <TextView
+                    android:id="@+id/day_panchangam_more_link"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="@string/yaazh_todays_panchangam"
+                    android:textColor="@color/yaazh_emerald_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- 2x3 Panchangam Card Grid -->
@@ -96,9 +144,9 @@
                 android:id="@+id/day_tamil_panchangam_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="4dp"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:padding="8dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -281,25 +329,41 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_yaazh_gold_pill"
-                android:orientation="vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:padding="10dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/yaazh_todays_special"
-                    android:textColor="@color/yaazh_emerald_primary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:contentDescription="@string/yaazh_todays_special"
+                    android:src="@drawable/ic_heritage_peacock" />
 
-                <TextView
-                    android:id="@+id/day_tamil_special_line"
-                    android:layout_width="match_parent"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="@color/yaazh_text_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/day_special_heading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/yaazh_todays_special"
+                        android:textColor="@color/yaazh_emerald_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/day_tamil_special_line"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/yaazh_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Today's Events Header -->

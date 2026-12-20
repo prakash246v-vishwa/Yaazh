@@ -146,15 +146,43 @@ def main(argv: list[str]) -> int:
             time.sleep(1.0)
             root = dump_ui()
 
-    # Back to Calendar tab & capture Daily + Yearly views
+    # Back to Calendar tab & capture Daily, Weekly, Yearly views
     tap_by_resource_id(root, "com.yaazh.calendar:id/nav_calendar")
     root = capture(out_dir, "09_calendar_returned.png")
-    for view_label, fname in (("Daily", "10_day_view.png"), ("Yearly", "11_year_view.png")):
-        if tap_by_resource_id(root, "com.yaazh.calendar:id/change_view"):
+
+    def open_chooser(cur_root: ET.Element) -> bool:
+        for btn_id in (
+            "com.yaazh.calendar:id/month_view_switch_btn",
+            "com.yaazh.calendar:id/year_view_switch_btn",
+            "com.yaazh.calendar:id/change_view",
+        ):
+            if tap_by_resource_id(cur_root, btn_id):
+                return True
+        for back_id in (
+            "com.yaazh.calendar:id/day_back_btn",
+            "com.yaazh.calendar:id/week_back_btn",
+        ):
+            if tap_by_resource_id(cur_root, back_id):
+                time.sleep(1.5)
+                refreshed = dump_ui()
+                return tap_by_resource_id(refreshed, "com.yaazh.calendar:id/month_view_switch_btn")
+        return False
+
+    for view_label, fname in (
+        ("Daily", "10_day_view.png"),
+        ("Weekly", "11_week_view.png"),
+        ("Yearly", "12_year_view.png"),
+    ):
+        if open_chooser(root):
             time.sleep(1.5)
             menu_root = dump_ui()
             if tap_by_text(menu_root, view_label):
                 root = capture(out_dir, fname)
+
+    # Screen 5: Add / Edit Event
+    if not tap_by_resource_id(root, "com.yaazh.calendar:id/calendar_fab"):
+        adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.EventActivity")
+    capture(out_dir, "13_add_event_view.png")
 
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0

@@ -93,10 +93,13 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val tf = when (cfg.yaazhFontStyle) {
             FONT_STYLE_BOLD_HERITAGE -> Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
             FONT_STYLE_SERIF -> Typeface.SERIF
-            else -> FontHelper.getTypeface(context)
+            else -> Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
         }
         textPaint.typeface = tf
-        tamilDatePaint.typeface = tf
+        tamilDatePaint.typeface = when (cfg.yaazhFontStyle) {
+            FONT_STYLE_SERIF -> Typeface.SERIF
+            else -> FontHelper.getTypeface(context)
+        }
         goldBoxPaint.color = cfg.yaazhTileAccentColor
         tileBorderPaint.pathEffect = if (cfg.borderStyle == BORDER_STYLE_DASHED) {
             DashPathEffect(floatArrayOf(DASH_INTERVAL, DASH_INTERVAL), 0f)
@@ -173,7 +176,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                 day.isToday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
                     Color.parseColor(DARK_TODAY_FILL_HEX)
                 day.isToday ->
-                    res.getColor(R.color.yaazh_antique_gold_soft, null)
+                    Color.parseColor(LIGHT_TODAY_FILL_HEX)
                 else ->
                     palette.cardColor.adjustAlpha(TILE_FILL_ALPHA)
             }
@@ -317,7 +320,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val TAMIL_TEXT_SCALE = 0.85f
         private const val MONTH_DAY1_TEXT_SCALE = 0.78f
         private const val VIRATHAM_TEXT_SCALE = 0.9f
-        private const val GOLD_STROKE_DP = 1.8f
+        private const val GOLD_STROKE_DP = 2.2f
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val BADGE_RIGHT_PAD_MULT = 3f
@@ -331,5 +334,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val TILE_INSET_FACTOR = 1.5f
         private const val HEADER_TEXT_BASELINE = 0.68f
         private const val DARK_TODAY_FILL_HEX = "#2B2514"
+        private const val LIGHT_TODAY_FILL_HEX = "#FFE8A3"
     }
 }

@@ -1,100 +1,232 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/week_view_holder"
+    android:id="@+id/week_root_container"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal">
+    android:layout_height="match_parent"
+    android:background="@color/yaazh_cream_background"
+    android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/week_view_hours_divider"
+    <!-- Screen 3 Emerald Heritage Week Header -->
+    <LinearLayout
+        android:id="@+id/week_heritage_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignEnd="@+id/week_view_hours_scrollview"
-        android:background="@drawable/stroke_bottom_right"
-        android:importantForAccessibility="no" />
-
-    <org.fossify.commons.views.MyTextView
-        android:id="@+id/week_view_month_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignEnd="@+id/week_view_week_number"
-        android:layout_alignParentTop="true"
-        android:gravity="center_horizontal"
-        android:lines="1"
-        android:paddingStart="@dimen/tiny_margin"
-        android:paddingEnd="@dimen/tiny_margin"
-        android:textSize="@dimen/normal_text_size"
-        tools:text="Jan" />
-
-    <org.fossify.commons.views.MyTextView
-        android:id="@+id/week_view_week_number"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/week_view_month_label"
-        android:layout_alignEnd="@+id/week_view_hours_divider"
-        android:gravity="center_horizontal"
-        android:lines="1"
-        android:paddingStart="@dimen/tiny_margin"
-        android:paddingEnd="@dimen/tiny_margin"
-        android:paddingBottom="@dimen/small_margin"
-        android:textSize="@dimen/smaller_text_size"
-        tools:text="Wk. 2" />
-
-    <org.fossify.calendar.views.MyScrollView
-        android:id="@+id/week_view_hours_scrollview"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_above="@+id/week_view_seekbar"
-        android:layout_below="@+id/week_view_hours_divider"
-        android:background="@drawable/stroke_right"
-        android:overScrollMode="never"
-        android:paddingTop="@dimen/medium_margin"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/week_view_hours_holder"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-    </org.fossify.calendar.views.MyScrollView>
-
-    <org.fossify.commons.views.MyViewPager
-        android:id="@+id/week_view_view_pager"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@+id/week_view_days_count_divider"
-        android:layout_toEndOf="@+id/week_view_hours_scrollview" />
-
-    <include
-        android:id="@+id/week_view_days_count_divider"
-        layout="@layout/divider"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/divider_height"
-        android:layout_alignWithParentIfMissing="true"
-        android:layout_above="@+id/week_view_seekbar" />
-
-    <org.fossify.commons.views.MySeekBar
-        android:id="@+id/week_view_seekbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:layout_marginStart="@dimen/activity_margin"
-        android:layout_toStartOf="@+id/week_view_days_count"
-        android:paddingTop="@dimen/normal_margin"
-        android:paddingBottom="@dimen/normal_margin" />
-
-    <org.fossify.commons.views.MyTextView
-        android:id="@+id/week_view_days_count"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_alignTop="@+id/week_view_seekbar"
-        android:layout_alignBottom="@+id/week_view_seekbar"
-        android:layout_alignParentEnd="true"
-        android:layout_marginStart="@dimen/activity_margin"
-        android:layout_marginEnd="@dimen/activity_margin"
+        android:background="@color/yaazh_emerald_dark"
         android:gravity="center_vertical"
-        tools:text="7 days" />
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp">
 
-</RelativeLayout>
+        <ImageButton
+            android:id="@+id/week_back_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <TextView
+            android:id="@+id/week_header_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/weekly_view"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/week_mode_toggle_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/change_view"
+            android:src="@drawable/ic_change_view_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <ImageButton
+            android:id="@+id/week_settings_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings"
+            android:src="@drawable/ic_settings_cog_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+    </LinearLayout>
+
+    <!-- Month/Year Navigation Bar (< ஜனவரி 2027 >) -->
+    <LinearLayout
+        android:id="@+id/week_nav_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/yaazh_cream_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <ImageButton
+            android:id="@+id/week_prev_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/previous"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_text_primary" />
+
+        <TextView
+            android:id="@+id/week_month_year_label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            tools:text="ஜனவரி 2027" />
+
+        <ImageButton
+            android:id="@+id/week_next_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/next"
+            android:src="@drawable/ic_chevron_right_vector"
+            app:tint="@color/yaazh_text_primary" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1.5dp"
+        android:background="@color/yaazh_gold_accent" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Screen 3 Heritage 7-Day Card -->
+        <ScrollView
+            android:id="@+id/week_heritage_scrollview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="18dp">
+
+            <LinearLayout
+                android:id="@+id/week_heritage_rows_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_yaazh_card"
+                android:orientation="vertical"
+                android:paddingVertical="4dp" />
+        </ScrollView>
+
+        <!-- Original Fossify Hourly Weekly Grid (toggled via mode switch) -->
+        <RelativeLayout
+            android:id="@+id/week_view_holder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/week_view_hours_divider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignEnd="@+id/week_view_hours_scrollview"
+                android:background="@drawable/stroke_bottom_right"
+                android:importantForAccessibility="no" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/week_view_month_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignEnd="@+id/week_view_week_number"
+                android:layout_alignParentTop="true"
+                android:gravity="center_horizontal"
+                android:lines="1"
+                android:paddingStart="@dimen/tiny_margin"
+                android:paddingEnd="@dimen/tiny_margin"
+                android:textSize="@dimen/normal_text_size"
+                tools:text="Jan" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/week_view_week_number"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/week_view_month_label"
+                android:layout_alignEnd="@+id/week_view_hours_divider"
+                android:gravity="center_horizontal"
+                android:lines="1"
+                android:paddingStart="@dimen/tiny_margin"
+                android:paddingEnd="@dimen/tiny_margin"
+                android:paddingBottom="@dimen/small_margin"
+                android:textSize="@dimen/smaller_text_size"
+                tools:text="Wk. 2" />
+
+            <org.fossify.calendar.views.MyScrollView
+                android:id="@+id/week_view_hours_scrollview"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_above="@+id/week_view_seekbar"
+                android:layout_below="@+id/week_view_hours_divider"
+                android:background="@drawable/stroke_right"
+                android:overScrollMode="never"
+                android:paddingTop="@dimen/medium_margin"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/week_view_hours_holder"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+            </org.fossify.calendar.views.MyScrollView>
+
+            <org.fossify.commons.views.MyViewPager
+                android:id="@+id/week_view_view_pager"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_above="@+id/week_view_days_count_divider"
+                android:layout_toEndOf="@+id/week_view_hours_scrollview" />
+
+            <include
+                android:id="@+id/week_view_days_count_divider"
+                layout="@layout/divider"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/divider_height"
+                android:layout_alignWithParentIfMissing="true"
+                android:layout_above="@+id/week_view_seekbar" />
+
+            <org.fossify.commons.views.MySeekBar
+                android:id="@+id/week_view_seekbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:layout_marginStart="@dimen/activity_margin"
+                android:layout_toStartOf="@+id/week_view_days_count"
+                android:paddingTop="@dimen/normal_margin"
+                android:paddingBottom="@dimen/normal_margin" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/week_view_days_count"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_alignTop="@+id/week_view_seekbar"
+                android:layout_alignBottom="@+id/week_view_seekbar"
+                android:layout_alignParentEnd="true"
+                android:layout_marginStart="@dimen/activity_margin"
+                android:layout_marginEnd="@dimen/activity_margin"
+                android:gravity="center_vertical"
+                tools:text="7 days" />
+
+        </RelativeLayout>
+    </FrameLayout>
+</LinearLayout>

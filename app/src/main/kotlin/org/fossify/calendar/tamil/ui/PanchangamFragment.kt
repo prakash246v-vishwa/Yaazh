@@ -37,6 +37,9 @@ class PanchangamFragment : Fragment() {
             currentDate = it
         }
 
+        binding.panchangamBackBtn.setOnClickListener {
+            (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
+        }
         binding.panchangamPrevDay.setOnClickListener {
             currentDate = currentDate.minusDays(1)
             loadPanchangam()
@@ -93,16 +96,17 @@ class PanchangamFragment : Fragment() {
         val p = info.panchangam
 
         binding.panchangamScroll.setBackgroundColor(palette.backgroundColor)
+        binding.panchangamRoot.setBackgroundColor(palette.backgroundColor)
+        val headerText = YaazhLabels.pickCompact(ctx, "பஞ்சாங்கம்", getString(R.string.yaazh_nav_panchangam))
+        binding.panchangamHeaderTitle.text = headerText
         YaazhThemeHelper.styleCard(binding.panchangamLimbsCard, palette)
         YaazhThemeHelper.styleCard(binding.panchangamTimingsCard, palette)
         YaazhThemeHelper.styleCard(binding.panchangamSpecialCard, palette)
 
-        binding.panchangamGregorianTitle.text = "%02d-%02d-%04d • %s".format(
-            info.gregorianDay,
-            info.gregorianMonth,
-            info.gregorianYear,
-            YaazhThemeHelper.formatBilingual(ctx, td.weekday)
-        )
+        val gmtTitle = YaazhLabels.gregorianMonth(ctx, info.gregorianMonth)
+        val weekdayStr = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
+        binding.panchangamGregorianTitle.text =
+            "✦ $gmtTitle ${info.gregorianDay}, ${info.gregorianYear} • $weekdayStr"
         binding.panchangamTamilSubtitle.text =
             "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
         binding.panchangamCityChip.text = "📍 $cityName"
@@ -124,31 +128,32 @@ class PanchangamFragment : Fragment() {
         val yogaEnd = TamilFormatter.formatEpochTime(p.yogam.endEpochSeconds, tzId, use24h)
         val karEnd = TamilFormatter.formatEpochTime(p.karanam.endEpochSeconds, tzId, use24h)
 
-        binding.panchangamLimbsHeader.setTextColor(palette.primaryColor)
+        binding.panchangamTithiLabel.text = YaazhLabels.pickCompact(ctx, "திதி", getString(R.string.yaazh_tithi))
         binding.panchangamTithiRow.setTextColor(palette.textColor)
-        binding.panchangamTithiRow.text =
-            "${getString(R.string.yaazh_tithi)}: ${YaazhThemeHelper.formatBilingual(ctx, p.paksha)} — " +
-            "${YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)} (until $tithiEnd)"
+        val tithiName = YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)
+        val pakshaName = YaazhThemeHelper.formatBilingual(ctx, p.paksha)
+        binding.panchangamTithiRow.text = "$pakshaName - $tithiName ($tithiEnd)"
 
+        val nakTitle = YaazhLabels.pickCompact(ctx, "நட்சத்திரம்", getString(R.string.yaazh_nakshatra))
+        binding.panchangamNakshatraLabel.text = nakTitle
         binding.panchangamNakshatraRow.setTextColor(palette.textColor)
-        binding.panchangamNakshatraRow.text =
-            "${getString(R.string.yaazh_nakshatra)}: ${YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)} " +
-            "(Padam ${p.nakshatraPadam}, until $nakEnd)"
+        val nakName = YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)
+        binding.panchangamNakshatraRow.text = "$nakName (P${p.nakshatraPadam}, $nakEnd)"
 
+        binding.panchangamYogamLabel.text = YaazhLabels.pickCompact(ctx, "யோகம்", getString(R.string.yaazh_yogam))
         binding.panchangamYogamRow.setTextColor(palette.textColor)
-        binding.panchangamYogamRow.text =
-            "${getString(R.string.yaazh_yogam)}: " +
-            "${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} (until $yogaEnd)"
+        binding.panchangamYogamRow.text = "${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} ($yogaEnd)"
 
+        binding.panchangamKaranamLabel.text = YaazhLabels.pickCompact(ctx, "கரணம்", getString(R.string.yaazh_karanam))
         binding.panchangamKaranamRow.setTextColor(palette.textColor)
-        binding.panchangamKaranamRow.text =
-            "${getString(R.string.yaazh_karanam)}: ${YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)} " +
-            "(until $karEnd)"
+        binding.panchangamKaranamRow.text = "${YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)} ($karEnd)"
 
+        val sunRasi = YaazhThemeHelper.formatBilingual(ctx, p.sunRasi)
+        val moonRasi = YaazhThemeHelper.formatBilingual(ctx, p.moonRasi)
+        val sunLbl = YaazhLabels.pickCompact(ctx, "சூரிய ராசி", "Sun")
+        val moonLbl = YaazhLabels.pickCompact(ctx, "சந்திர ராசி", "Moon")
         binding.panchangamRasiRow.setTextColor(palette.mutedTextColor)
-        binding.panchangamRasiRow.text =
-            "சூரிய ராசி / Sun: ${YaazhThemeHelper.formatBilingual(ctx, p.sunRasi)}  |  " +
-            "சந்திர ராசி / Moon: ${YaazhThemeHelper.formatBilingual(ctx, p.moonRasi)}"
+        binding.panchangamRasiRow.text = "$sunLbl: $sunRasi  |  $moonLbl: $moonRasi"
     }
 
     private fun renderTimingsSection(
@@ -159,32 +164,38 @@ class PanchangamFragment : Fragment() {
         val ctx = requireContext()
         val sunriseStr = TamilFormatter.formatMinutesOfDay(p.sunriseMinutes, use24h)
         val sunsetStr = TamilFormatter.formatMinutesOfDay(p.sunsetMinutes, use24h)
-        binding.panchangamSunRow.setTextColor(palette.primaryColor)
-        binding.panchangamSunRow.text =
-            "☀ ${getString(R.string.yaazh_sunrise)}: $sunriseStr    🌇 ${getString(R.string.yaazh_sunset)}: $sunsetStr"
+        val sunriseLbl = YaazhLabels.pickCompact(ctx, "சூரிய உதயம்", getString(R.string.yaazh_sunrise))
+        val sunsetLbl = YaazhLabels.pickCompact(ctx, "சூரிய அஸ்தமனம்", getString(R.string.yaazh_sunset))
+        binding.panchangamSunriseLabel.text = sunriseLbl
+        binding.panchangamSunriseValue.text = sunriseStr
+        binding.panchangamSunsetLabel.text = sunsetLbl
+        binding.panchangamSunsetValue.text = sunsetStr
 
+        val nallaLabel = YaazhLabels.pickCompact(ctx, "நல்ல நேரம்", getString(R.string.yaazh_nalla_neram))
+        val nallaM = TamilFormatter.formatWindow(p.nallaNeramMorning, use24h)
+        val nallaE = TamilFormatter.formatWindow(p.nallaNeramEvening, use24h)
         binding.panchangamNallaNeramRow.setTextColor(palette.textColor)
-        binding.panchangamNallaNeramRow.text =
-            "${getString(R.string.yaazh_nalla_neram)}: ${TamilFormatter.formatWindow(p.nallaNeramMorning, use24h)}, " +
-            TamilFormatter.formatWindow(p.nallaNeramEvening, use24h)
+        binding.panchangamNallaNeramRow.text = "$nallaLabel: $nallaM, $nallaE"
 
+        val gowriLabel = YaazhLabels.pickCompact(ctx, "கௌரி நல்ல நேரம்", getString(R.string.yaazh_gowri_nalla_neram))
+        val gowriM = TamilFormatter.formatWindow(p.gowriMorning, use24h)
+        val gowriE = TamilFormatter.formatWindow(p.gowriEvening, use24h)
         binding.panchangamGowriRow.setTextColor(palette.textColor)
-        binding.panchangamGowriRow.text =
-            "${getString(R.string.yaazh_gowri_nalla_neram)}: " +
-            "${TamilFormatter.formatWindow(p.gowriMorning, use24h)}, " +
-            TamilFormatter.formatWindow(p.gowriEvening, use24h)
+        binding.panchangamGowriRow.text = "$gowriLabel: $gowriM, $gowriE"
 
+        val rahuLbl = YaazhLabels.pickCompact(ctx, "ராகு காலம்", getString(R.string.yaazh_rahu_kalam))
+        binding.panchangamRahuLabel.text = rahuLbl
         binding.panchangamRahuRow.setTextColor(palette.textColor)
-        binding.panchangamRahuRow.text =
-            "${getString(R.string.yaazh_rahu_kalam)}: ${TamilFormatter.formatWindow(p.rahuKalam, use24h)}"
+        binding.panchangamRahuRow.text = TamilFormatter.formatWindow(p.rahuKalam, use24h)
 
+        val yamaLbl = YaazhLabels.pickCompact(ctx, "எமகண்டம்", getString(R.string.yaazh_yamagandam))
+        binding.panchangamYamaLabel.text = yamaLbl
         binding.panchangamYamaRow.setTextColor(palette.textColor)
-        binding.panchangamYamaRow.text =
-            "${getString(R.string.yaazh_yamagandam)}: ${TamilFormatter.formatWindow(p.yamagandam, use24h)}"
+        binding.panchangamYamaRow.text = TamilFormatter.formatWindow(p.yamagandam, use24h)
 
+        binding.panchangamKuligaiLabel.text = YaazhLabels.pickCompact(ctx, "குளிகை", getString(R.string.yaazh_kuligai))
         binding.panchangamKuligaiRow.setTextColor(palette.textColor)
-        binding.panchangamKuligaiRow.text =
-            "${getString(R.string.yaazh_kuligai)}: ${TamilFormatter.formatWindow(p.kuligai, use24h)}"
+        binding.panchangamKuligaiRow.text = TamilFormatter.formatWindow(p.kuligai, use24h)
 
         binding.panchangamShoolamRow.setTextColor(palette.mutedTextColor)
         binding.panchangamShoolamRow.text =

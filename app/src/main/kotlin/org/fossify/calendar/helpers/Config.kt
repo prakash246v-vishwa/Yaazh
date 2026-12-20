@@ -376,7 +376,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(value) = prefs.edit().putBoolean(YAAZH_SHOW_VIRATHAM_BADGES, value).apply()
 
     var tamilLanguageMode: Int
-        get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_BILINGUAL)
+        get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_TAMIL_ONLY)
         set(value) = prefs.edit().putInt(YAAZH_TAMIL_LANGUAGE_MODE, value).apply()
 
     var panchangamCityId: String

@@ -34,6 +34,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val BG_CORNER_RADIUS = 8f
         private const val EVENT_DOT_COLUMN_COUNT = 3
         private const val EVENT_DOT_ROW_COUNT = 1
+        private const val DAY_NUMBER_SCALE = 1.18f
     }
 
     private var textPaint: Paint
@@ -87,9 +88,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
         textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textColor
-            textSize = normalTextSize.toFloat()
+            textSize = normalTextSize * DAY_NUMBER_SCALE
             textAlign = Paint.Align.CENTER
-            typeface = FontHelper.getTypeface(context)
+            typeface = Typeface.create(FontHelper.getTypeface(context), Typeface.BOLD)
         }
 
         eventDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)

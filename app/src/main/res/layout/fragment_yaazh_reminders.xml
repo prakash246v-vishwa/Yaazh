@@ -1,27 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/reminders_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/yaazh_cream_background"
     android:orientation="vertical">
 
+    <!-- Screen 6 Cream Heritage Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/yaazh_emerald_dark"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="12dp">
+        android:background="@color/yaazh_cream_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
+
+        <ImageButton
+            android:id="@+id/reminders_back_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_text_primary" />
 
         <TextView
             android:id="@+id/reminders_title"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
             android:text="@string/reminders"
-            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textColor="@color/yaazh_text_primary"
             android:textSize="18sp"
             android:textStyle="bold" />
+
+        <View
+            android:layout_width="36dp"
+            android:layout_height="36dp" />
     </LinearLayout>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/yaazh_card_border" />
+
+    <!-- Pill Filter Chips -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -32,49 +58,65 @@
         <Button
             android:id="@+id/reminders_tab_upcoming"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_weight="1.15"
+            android:background="@drawable/bg_yaazh_gold_pill"
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="4dp"
             android:text="@string/yaazh_upcoming_tab"
-            android:textSize="11sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
 
         <Button
             android:id="@+id/reminders_tab_completed"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_yaazh_card"
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="4dp"
             android:text="@string/yaazh_completed_tab"
-            android:textSize="11sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
 
         <Button
             android:id="@+id/reminders_tab_snoozed"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:layout_weight="0.95"
+            android:background="@drawable/bg_yaazh_card"
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="4dp"
             android:text="@string/yaazh_snoozed_tab"
-            android:textSize="11sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
 
         <Button
             android:id="@+id/reminders_tab_viratham"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:layout_weight="0.95"
+            android:background="@drawable/bg_yaazh_card"
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="4dp"
             android:text="@string/yaazh_viratham_tab"
-            android:textSize="11sp" />
+            android:textAllCaps="false"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
     </LinearLayout>
 
     <TextView
@@ -99,14 +141,18 @@
         android:layout_weight="1"
         android:paddingHorizontal="14dp" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/reminders_add_new_btn"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="50dp"
         android:layout_margin="14dp"
-        android:backgroundTint="@color/yaazh_emerald_primary"
         android:text="@string/yaazh_add_reminder"
-        android:textColor="@android:color/white"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textAllCaps="false"
+        android:textColor="@color/yaazh_antique_gold_bright"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/yaazh_emerald_primary"
+        app:cornerRadius="25dp"
+        app:strokeColor="@color/yaazh_gold_accent"
+        app:strokeWidth="1.5dp" />
 </LinearLayout>

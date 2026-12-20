@@ -111,6 +111,7 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MyTimeZone
 import org.fossify.calendar.models.Reminder
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
@@ -579,6 +580,15 @@ class EventActivity : SimpleActivity() {
         val palette = YaazhThemeHelper.getPalette(this@EventActivity)
         eventCoordinator.setBackgroundColor(palette.backgroundColor)
         YaazhThemeHelper.styleCard(eventHolder, palette, EVENT_CARD_CORNER_DP)
+        eventToolbar.title = if (mIsNewEvent) {
+            YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு சேர்க்க", getString(R.string.new_event))
+        } else {
+            YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு திருத்து", getString(R.string.edit_event))
+        }
+        eventTitle.hint = YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு பெயர் *", getString(R.string.title))
+        eventLocation.hint = YaazhLabels.pickCompact(this@EventActivity, "இடம்", getString(R.string.location))
+        eventDescription.hint = YaazhLabels.pickCompact(this@EventActivity, "விவரம்", getString(R.string.description))
+        eventSaveCta.text = YaazhLabels.pickCompact(this@EventActivity, "சேமிக்க", getString(R.string.save))
 
         updateTextColors(eventNestedScrollview)
         updateIconColors()

@@ -82,6 +82,9 @@ import org.fossify.calendar.models.ListEvent
 import org.fossify.calendar.models.ListItem
 import org.fossify.calendar.models.ListSectionDay
 import android.content.res.ColorStateList
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.TextViewCompat
 import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.calendar.tamil.data.TamilPackRepository
@@ -89,6 +92,7 @@ import org.fossify.calendar.tamil.ui.FestivalsVirathamFragment
 import org.fossify.calendar.tamil.ui.PanchangamFragment
 import org.fossify.calendar.tamil.ui.ReminderManagerFragment
 import org.fossify.calendar.tamil.ui.YaazhAboutActivity
+import org.fossify.calendar.tamil.ui.YaazhMainChromeHelper
 import org.fossify.calendar.tamil.ui.YaazhMoreFragment
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ConfirmationDialog
@@ -166,6 +170,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private var mStoredHighlightWeekendsColor = 0
     private var mStoredYaazhAppearanceKey = ""
     private var activeBottomTab = 0
+    private var statusBarTopInsetPx = 0
 
     // search results have endless scrolling, so reaching the top/bottom fetches further results
     private var minFetchedSearchTS = 0L
@@ -181,10 +186,18 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(
-            padTopSystem = listOf(binding.yaazhTabContainer),
             padBottomImeAndSystem = listOf(binding.searchHolder, binding.yaazhBottomNav),
         )
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainCoordinator) { _, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            if (top != statusBarTopInsetPx) {
+                statusBarTopInsetPx = top
+                syncHeaderChrome()
+            }
+            insets
+        }
         setupYaazhBottomNav()
+        syncHeaderChrome()
         ensureBackgroundThread {
             TamilPackRepository(applicationContext).ensureSeeded()
         }
@@ -297,6 +310,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             val palette = YaazhThemeHelper.getPalette(this@MainActivity)
             calendarFab.backgroundTintList = ColorStateList.valueOf(palette.primaryColor)
             calendarFab.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+            updateBottomNavStyles()
+            syncHeaderChrome()
             fabExtendedOverlay.background =
                 getProperBackgroundColor().adjustAlpha(0.8f).toDrawable()
             fabEventLabel.setTextColor(getProperTextColor())
@@ -361,31 +376,39 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         mainMenu.onSearchTextChangedListener = { text ->
             searchQueryChanged(text)
         }
+        mainMenu.onSearchOpenListener = { syncHeaderChrome() }
+        mainMenu.onSearchClosedListener = {
+            closeSearch()
+            syncHeaderChrome()
+        }
 
         mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
-            if (fabExtendedOverlay.isVisible()) {
-                hideExtendedFab()
-            }
-
-            when (menuItem.itemId) {
-                R.id.change_view -> showViewDialog()
-                R.id.go_to_today -> goToToday()
-                R.id.go_to_date -> showGoToDateDialog()
-                R.id.print -> printView()
-                R.id.filter -> showFilterDialog()
-                R.id.refresh_caldav_calendars -> {
-                    if (config.caldavSync) refreshCalDAVCalendars(true)
-                    if (config.googleSyncEnabled) GoogleSyncWorker.enqueueImmediate(applicationContext)
-                }
-                R.id.manage_holidays -> manageHolidays()
-                R.id.add_birthdays -> tryAddBirthdays()
-                R.id.add_anniversaries -> tryAddAnniversaries()
-                R.id.settings -> launchSettings()
-                R.id.about -> launchAbout()
-                else -> return@setOnMenuItemClickListener false
-            }
-            return@setOnMenuItemClickListener true
+            handleCalendarMenuAction(menuItem.itemId)
         }
+    }
+
+    private fun handleCalendarMenuAction(itemId: Int): Boolean {
+        if (binding.fabExtendedOverlay.isVisible()) {
+            hideExtendedFab()
+        }
+        when (itemId) {
+            R.id.change_view -> showViewDialog()
+            R.id.go_to_today -> goToToday()
+            R.id.go_to_date -> showGoToDateDialog()
+            R.id.print -> printView()
+            R.id.filter -> showFilterDialog()
+            R.id.refresh_caldav_calendars -> {
+                if (config.caldavSync) refreshCalDAVCalendars(true)
+                if (config.googleSyncEnabled) GoogleSyncWorker.enqueueImmediate(applicationContext)
+            }
+            R.id.manage_holidays -> manageHolidays()
+            R.id.add_birthdays -> tryAddBirthdays()
+            R.id.add_anniversaries -> tryAddAnniversaries()
+            R.id.settings -> launchSettings()
+            R.id.about -> launchAbout()
+            else -> return false
+        }
+        return true
     }
 
     override fun onBackPressedCompat(): Boolean {
@@ -1183,6 +1206,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         supportFragmentManager.executePendingTransactions()
         supportFragmentManager.beginTransaction().replace(R.id.fragments_holder, fragment).commitNow()
         binding.mainMenu.toggleForceArrowBackIcon(false)
+        syncHeaderChrome()
     }
 
     private fun fixDayCode(dayCode: String? = null): String? = when {
@@ -1595,19 +1619,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         if (binding.mainMenu.isSearchOpen && !isCalendar) {
             binding.mainMenu.closeSearch()
         }
-        binding.mainMenu.beVisibleIf(isCalendar)
         binding.swipeRefreshLayout.beVisibleIf(isCalendar)
         binding.quickCalendarFilter.beVisibleIf(isCalendar)
         binding.yaazhTabContainer.beVisibleIf(!isCalendar)
         binding.calendarFab.beVisibleIf(isCalendar && shouldShowCalendarFab(config.storedView))
-        val palette = YaazhThemeHelper.getPalette(this)
-        val tabBg = if (tabIndex == TAB_FESTIVALS || tabIndex == TAB_REMINDERS) {
-            resources.getColor(R.color.yaazh_emerald_dark, null)
-        } else {
-            palette.backgroundColor
-        }
-        binding.mainCoordinator.setBackgroundColor(tabBg)
-        binding.yaazhTabContainer.setBackgroundColor(tabBg)
+        syncHeaderChrome()
 
         if (!isCalendar) {
             val fragment = when (tabIndex) {
@@ -1622,33 +1638,34 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
     }
 
+    fun openCalendarSearch() {
+        binding.mainMenu.beVisible()
+        binding.swipeRefreshLayout.setPadding(0, 0, 0, 0)
+        binding.mainMenu.focusView()
+    }
+
+    fun openViewChooser() = showViewDialog()
+
+    fun openCalendarMenuPopup(anchor: View) {
+        YaazhMainChromeHelper.showOverflowMenu(this, anchor) { itemId ->
+            handleCalendarMenuAction(itemId)
+        }
+    }
+
+    fun returnToMonthlyView() {
+        updateView(MONTHLY_VIEW)
+    }
+
+    private fun syncHeaderChrome() {
+        YaazhMainChromeHelper.syncTopChrome(this, binding, activeBottomTab, statusBarTopInsetPx)
+    }
+
     private fun shouldShowCalendarFab(view: Int): Boolean {
         return view !in setOf(YEARLY_VIEW, WEEKLY_VIEW, DAILY_VIEW)
     }
 
     private fun updateBottomNavStyles() {
-        val gold = resources.getColor(R.color.yaazh_antique_gold_bright, null)
-        val creamInactive = resources.getColor(R.color.yaazh_warm_cream, null).adjustAlpha(INACTIVE_NAV_ALPHA)
-        val tabs = listOf(
-            binding.navCalendar,
-            binding.navPanchangam,
-            binding.navFestivals,
-            binding.navReminders,
-            binding.navMore
-        )
-        tabs.forEachIndexed { idx, tv ->
-            val tint = if (idx == activeBottomTab) gold else creamInactive
-            tv.setTextColor(tint)
-            TextViewCompat.setCompoundDrawableTintList(tv, ColorStateList.valueOf(tint))
-            val style = if (idx == activeBottomTab) {
-                android.graphics.Typeface.BOLD
-            } else {
-                android.graphics.Typeface.NORMAL
-            }
-            tv.setTypeface(null, style)
-        }
-        val palette = YaazhThemeHelper.getPalette(this)
-        binding.calendarCoordinator.setBackgroundColor(palette.backgroundColor)
+        YaazhMainChromeHelper.updateBottomNav(this, binding, activeBottomTab)
     }
 
     companion object {
@@ -1657,6 +1674,5 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         private const val TAB_FESTIVALS = 2
         private const val TAB_REMINDERS = 3
         private const val TAB_MORE = 4
-        private const val INACTIVE_NAV_ALPHA = 0.85f
     }
 }
