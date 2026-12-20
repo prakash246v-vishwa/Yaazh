@@ -292,14 +292,17 @@
                     android:layout_weight="1"
                     android:gravity="bottom|center_horizontal"
                     android:orientation="vertical"
-                    android:padding="6dp">
+                    android:padding="5dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_yaazh_gold_pill"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="1dp"
                         android:text="Cream"
                         android:textColor="@color/yaazh_text_primary"
-                        android:textSize="11sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -311,14 +314,17 @@
                     android:layout_weight="1"
                     android:gravity="bottom|center_horizontal"
                     android:orientation="vertical"
-                    android:padding="6dp">
+                    android:padding="5dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_yaazh_gold_pill"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="1dp"
                         android:text="Gold"
                         android:textColor="@color/yaazh_text_primary"
-                        android:textSize="11sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -330,14 +336,17 @@
                     android:layout_weight="1"
                     android:gravity="bottom|center_horizontal"
                     android:orientation="vertical"
-                    android:padding="6dp">
+                    android:padding="5dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_yaazh_gold_pill"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="1dp"
                         android:text="Emerald"
                         android:textColor="@color/yaazh_emerald_dark"
-                        android:textSize="11sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -349,14 +358,17 @@
                     android:layout_weight="1"
                     android:gravity="bottom|center_horizontal"
                     android:orientation="vertical"
-                    android:padding="6dp">
+                    android:padding="5dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_yaazh_gold_pill"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="1dp"
                         android:text="Night"
-                        android:textColor="@color/yaazh_antique_gold_bright"
-                        android:textSize="11sp"
+                        android:textColor="@color/yaazh_emerald_dark"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>

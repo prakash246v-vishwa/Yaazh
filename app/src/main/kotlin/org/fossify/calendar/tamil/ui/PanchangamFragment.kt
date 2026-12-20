@@ -172,6 +172,7 @@ class PanchangamFragment : Fragment() {
         val sunsetStr = TamilFormatter.formatMinutesOfDay(p.sunsetMinutes, use24h)
         val sunriseLbl = YaazhLabels.pickCompact(ctx, "சூரிய உதயம்", getString(R.string.yaazh_sunrise))
         val sunsetLbl = YaazhLabels.pickCompact(ctx, "சூரிய அஸ்தமனம்", getString(R.string.yaazh_sunset))
+        YaazhArtworkHelper.applyCutoutIcon(binding.panchangamSunriseIcon, R.drawable.art_yaazh_sun)
         binding.panchangamSunriseLabel.text = sunriseLbl
         binding.panchangamSunriseValue.text = sunriseStr
         binding.panchangamSunsetLabel.text = sunsetLbl

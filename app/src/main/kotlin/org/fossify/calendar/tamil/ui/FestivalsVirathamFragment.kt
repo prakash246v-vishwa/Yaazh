@@ -345,14 +345,14 @@ class FestivalsVirathamFragment : Fragment() {
             val title = row.title
             val iconRes = when {
                 title.contains("பொங்கல்") || title.contains("Pongal", ignoreCase = true) ->
-                    R.drawable.ic_heritage_sun
+                    R.drawable.art_yaazh_sun
                 title.contains("கார்த்திகை") || title.contains("தீபம்") ||
-                    title.contains("Deepavali", ignoreCase = true) -> R.drawable.ic_heritage_lamp
+                    title.contains("Deepavali", ignoreCase = true) -> R.drawable.art_yaazh_lamp
                 row.badge.contains("🪷") || title.contains("விரதம்") || title.contains("சஷ்டி") ->
-                    R.drawable.ic_heritage_lotus
-                else -> R.drawable.ic_heritage_kalash
+                    R.drawable.art_yaazh_lotus
+                else -> R.drawable.art_yaazh_kalash
             }
-            b.observanceIcon.setImageResource(iconRes)
+            YaazhArtworkHelper.applyCutoutIcon(b.observanceIcon, iconRes)
             b.observanceBadge.text = row.badge
             b.observanceTitle.text = row.title
             b.observanceTitle.setTextColor(palette.textColor)

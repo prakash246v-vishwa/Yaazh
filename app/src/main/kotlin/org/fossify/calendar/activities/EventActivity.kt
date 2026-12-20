@@ -221,7 +221,7 @@ class EventActivity : SimpleActivity() {
         setupOptionsMenu()
         refreshMenuItems()
 
-        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.eventNestedScrollview))
+        setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.eventBottomCtaBar))
         setupMaterialScrollListener(binding.eventNestedScrollview, binding.eventAppbar)
 
         val intent = intent ?: return
@@ -270,8 +270,13 @@ class EventActivity : SimpleActivity() {
         binding.eventAppbar.setBackgroundColor(emeraldDark)
         binding.eventToolbar.setBackgroundColor(emeraldDark)
         binding.eventToolbar.setTitleTextColor(goldBright)
+        val goldArrow = androidx.core.content.ContextCompat.getDrawable(
+            this,
+            org.fossify.commons.R.drawable.ic_arrow_left_vector
+        )?.mutate()
+        goldArrow?.setTint(goldBright)
+        binding.eventToolbar.navigationIcon = goldArrow
         binding.eventToolbar.setNavigationIconTint(goldBright)
-        binding.eventToolbar.navigationIcon?.setTint(goldBright)
         for (i in 0 until binding.eventToolbar.menu.size()) {
             binding.eventToolbar.menu.getItem(i).icon?.setTint(goldBright)
         }
@@ -605,6 +610,7 @@ class EventActivity : SimpleActivity() {
         )
         eventLocation.hint = YaazhLabels.pickCompact(this@EventActivity, "இடம்", getString(R.string.location))
         eventDescription.hint = YaazhLabels.pickCompact(this@EventActivity, "விவரம்", getString(R.string.description))
+        eventAllDay.text = YaazhLabels.pickCompact(this@EventActivity, "முழு நாள்", getString(R.string.all_day))
         eventSaveCta.text = YaazhLabels.pickCompact(
             this@EventActivity,
             "சேமிக்க",
@@ -612,6 +618,9 @@ class EventActivity : SimpleActivity() {
         )
 
         updateTextColors(eventNestedScrollview)
+        eventTitle.setBackgroundResource(R.drawable.bg_yaazh_card)
+        eventLocation.setBackgroundResource(R.drawable.bg_yaazh_card)
+        eventDescription.setBackgroundResource(R.drawable.bg_yaazh_card)
         updateIconColors()
         refreshMenuItems()
         showOrHideTimeZone()

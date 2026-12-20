@@ -378,20 +378,27 @@ private object YaazhVisualCardsRenderer {
         }
 
         val themes = listOf(
-            Triple(binding.themeCream, HERITAGE_BG_CREAM, Pair("#FDF8EE", "#E6C775")),
-            Triple(binding.themeTempleGold, HERITAGE_BG_TEMPLE_GOLD, Pair("#FFF2C6", "#D4AF37")),
-            Triple(binding.themeEmeraldMist, HERITAGE_BG_EMERALD_MIST, Pair("#CFEAD9", "#0F4C3A")),
-            Triple(binding.themeDarkForest, HERITAGE_BG_DARK_FOREST, Pair("#083326", "#D4AF37"))
+            Triple(binding.themeCream, HERITAGE_BG_CREAM, R.drawable.art_yaazh_year_courtyard),
+            Triple(binding.themeTempleGold, HERITAGE_BG_TEMPLE_GOLD, R.drawable.art_yaazh_day_banner),
+            Triple(binding.themeEmeraldMist, HERITAGE_BG_EMERALD_MIST, R.drawable.art_yaazh_month_header),
+            Triple(binding.themeDarkForest, HERITAGE_BG_DARK_FOREST, R.drawable.art_yaazh_night_temple)
         )
-        themes.forEach { (view, preset, colors) ->
+        themes.forEach { (view, preset, artRes) ->
             val isSel = preset == selectedTheme
-            view.background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor(colors.first), Color.parseColor(colors.second))
-            ).apply {
+            YaazhArtworkHelper.applyBannerBackground(
+                view = view,
+                resId = artRes,
+                topCornerDp = CARD_CORNER_DP,
+                bottomCornerDp = CARD_CORNER_DP,
+                targetWidthPx = THEME_THUMB_PX
+            )
+            view.foreground = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
                 cornerRadius = radiusPx
                 setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
             }
         }
     }
+
+    private const val THEME_THUMB_PX = 280
 }

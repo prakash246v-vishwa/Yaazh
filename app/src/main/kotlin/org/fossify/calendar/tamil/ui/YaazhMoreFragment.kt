@@ -57,6 +57,19 @@ class YaazhMoreFragment : Fragment() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.moreScroll.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyBannerBackground(
+            binding.moreHeroBanner,
+            org.fossify.calendar.R.drawable.art_yaazh_month_header,
+            topCornerDp = BANNER_CORNER_DP,
+            bottomCornerDp = BANNER_CORNER_DP
+        )
+        YaazhArtworkHelper.applyCrest(binding.moreBrandCrest, org.fossify.calendar.R.drawable.art_yaazh_crest)
+        val syncLbl = YaazhLabels.pickCompact(ctx, "Google Calendar ஒத்திசைவு", "Google Calendar Sync")
+        binding.moreGoogleSyncBtn.text = syncLbl
+        binding.moreSettingsBtn.text = YaazhLabels.pickCompact(ctx, "அமைப்புகள்", "Settings")
+        binding.moreCustomizationBtn.text = YaazhLabels.pickCompact(ctx, "தோற்ற அமைப்புகள்", "Appearance Customization")
+        binding.moreDateConverterBtn.text = YaazhLabels.pickCompact(ctx, "தமிழ் தேதி மாற்றி", "Tamil Date Converter")
+        binding.moreManageCalendarsBtn.text = YaazhLabels.pickCompact(ctx, "காலண்டர் மேலாண்மை", "Manage Calendars")
         binding.moreAttributionText.setTextColor(palette.mutedTextColor)
         val city = CityRepository.getSelectedCity(ctx)
         binding.moreCityPickerBtn.text = "📍 ${city.nameTa} (${city.nameEn})"
@@ -65,5 +78,9 @@ class YaazhMoreFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val BANNER_CORNER_DP = 14f
     }
 }

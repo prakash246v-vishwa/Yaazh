@@ -37,6 +37,15 @@
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/year_mode_header_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/yaazh_year_gregorian_grid"
+            android:src="@drawable/ic_today_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <ImageButton
             android:id="@+id/year_view_switch_btn"
             android:layout_width="36dp"
             android:layout_height="36dp"
@@ -63,7 +72,8 @@
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
         android:paddingTop="4dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="6dp"
+        android:visibility="gone">
 
         <Button
             android:id="@+id/year_mode_tamil_btn"
@@ -106,11 +116,10 @@
             <ImageView
                 android:id="@+id/year_temple_footer"
                 android:layout_width="match_parent"
-                android:layout_height="148dp"
+                android:layout_height="220dp"
                 android:layout_marginTop="10dp"
                 android:contentDescription="@string/app_name"
-                android:scaleType="fitXY"
-                android:src="@drawable/bg_yaazh_year_temple_footer" />
+                android:scaleType="centerCrop" />
         </LinearLayout>
     </ScrollView>
 

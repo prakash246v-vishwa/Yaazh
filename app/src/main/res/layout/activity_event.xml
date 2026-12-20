@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/event_coordinator"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/yaazh_warm_cream"
+    android:orientation="vertical">
 
     <org.fossify.commons.views.MyAppBarLayout
         android:id="@+id/event_appbar"
@@ -27,32 +29,37 @@
     <androidx.core.widget.NestedScrollView
         android:id="@+id/event_nested_scrollview"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:background="@color/yaazh_warm_cream"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:padding="12dp"
-        android:scrollbars="none"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="none">
 
         <RelativeLayout
             android:id="@+id/event_holder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:paddingBottom="12dp">
+            android:paddingTop="6dp"
+            android:paddingBottom="14dp">
 
             <org.fossify.commons.views.MyEditText
                 android:id="@+id/event_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/activity_margin"
-                android:layout_marginTop="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
                 android:layout_marginEnd="@dimen/activity_margin"
+                android:background="@drawable/bg_yaazh_card"
                 android:hint="@string/title"
                 android:inputType="textCapSentences"
                 android:maxLength="180"
                 android:minEms="20"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
                 android:textCursorDrawable="@null"
                 android:textSize="@dimen/day_text_size" />
 
@@ -62,12 +69,15 @@
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/event_title"
                 android:layout_marginStart="@dimen/activity_margin"
-                android:layout_marginTop="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
                 android:layout_toStartOf="@+id/event_show_on_map"
+                android:background="@drawable/bg_yaazh_card"
                 android:hint="@string/location"
                 android:inputType="textCapWords"
                 android:maxLength="180"
                 android:minEms="20"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
                 android:textCursorDrawable="@null"
                 android:textSize="@dimen/day_text_size" />
 
@@ -89,14 +99,17 @@
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/event_location"
                 android:layout_marginStart="@dimen/activity_margin"
-                android:layout_marginTop="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
                 android:layout_marginEnd="@dimen/activity_margin"
                 android:autoLink="all"
+                android:background="@drawable/bg_yaazh_card"
                 android:gravity="top"
                 android:hint="@string/description"
                 android:inputType="textCapSentences|textMultiLine"
                 android:linksClickable="true"
                 android:minEms="20"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
                 android:textCursorDrawable="@null"
                 android:textSize="@dimen/day_text_size" />
 
@@ -696,23 +709,31 @@
                 android:background="@color/divider_grey"
                 android:importantForAccessibility="no" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/event_save_cta"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_below="@+id/event_color_divider"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="20dp"
-                android:text="@string/yaazh_save_button"
-                android:textColor="@color/yaazh_antique_gold_bright"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/yaazh_emerald_primary"
-                app:cornerRadius="25dp"
-                app:strokeColor="@color/yaazh_antique_gold"
-                app:strokeWidth="1.5dp" />
-
         </RelativeLayout>
     </androidx.core.widget.NestedScrollView>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <LinearLayout
+        android:id="@+id/event_bottom_cta_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/yaazh_warm_cream"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/event_save_cta"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="@string/yaazh_save_button"
+            android:textAllCaps="false"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/yaazh_emerald_primary"
+            app:cornerRadius="25dp"
+            app:strokeColor="@color/yaazh_antique_gold"
+            app:strokeWidth="1.5dp" />
+    </LinearLayout>
+</LinearLayout>

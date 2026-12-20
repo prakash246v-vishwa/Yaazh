@@ -285,10 +285,11 @@
                     android:paddingVertical="5dp">
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:id="@+id/panchangam_sunrise_icon"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:contentDescription="@null"
-                        android:src="@drawable/ic_heritage_sun" />
+                        android:src="@drawable/art_yaazh_sun" />
 
                     <TextView
                         android:id="@+id/panchangam_sunrise_label"

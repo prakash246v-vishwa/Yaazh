@@ -43,10 +43,33 @@ internal object YaazhSettingsOverviewBuilder {
         binding.settingsCoordinator.setBackgroundColor(palette.backgroundColor)
         container.removeAllViews()
 
+        val unifiedCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            YaazhThemeHelper.styleCard(this, palette, CARD_CORNER_DP)
+        }
+        container.addView(unifiedCard)
+
         val entries = buildEntries(activity, binding, languageSummary)
         val density = activity.resources.displayMetrics.density
-        entries.forEach { entry ->
-            container.addView(buildCard(activity, entry, palette, density))
+        val dividerColor = androidx.core.content.ContextCompat.getColor(
+            activity,
+            R.color.yaazh_warm_cream_border
+        )
+        var googleSubView: TextView? = null
+        entries.forEachIndexed { idx, entry ->
+            val (rowView, subView) = buildRow(activity, entry, palette, density)
+            if (idx == 1) {
+                googleSubView = subView
+            }
+            unifiedCard.addView(rowView)
+            if (idx < entries.lastIndex) {
+                unifiedCard.addView(
+                    android.view.View(activity).apply {
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                        setBackgroundColor(dividerColor)
+                    }
+                )
+            }
         }
 
         ensureBackgroundThread {
@@ -54,12 +77,9 @@ internal object YaazhSettingsOverviewBuilder {
                 .googleAccountDao()
                 .getConnected()
                 .size
-            if (count > 0 && container.childCount > 1) {
+            if (count > 0) {
                 activity.runOnUiThread {
-                    val row = container.getChildAt(1) as? LinearLayout
-                    val col = row?.getChildAt(1) as? LinearLayout
-                    val sub = col?.getChildAt(1) as? TextView
-                    sub?.text = "$count Google account(s) connected"
+                    googleSubView?.text = "$count Google account(s) connected"
                 }
             }
         }
@@ -124,13 +144,13 @@ internal object YaazhSettingsOverviewBuilder {
         }
     )
 
-    private fun buildCard(
+    private fun buildRow(
         activity: SettingsActivity,
         entry: Entry,
         palette: YaazhThemeHelper.HeritagePalette,
         density: Float,
-    ): LinearLayout {
-        val card = LinearLayout(activity).apply {
+    ): Pair<LinearLayout, TextView> {
+        val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(
@@ -139,13 +159,9 @@ internal object YaazhSettingsOverviewBuilder {
                 (CARD_PAD_H_DP * density).toInt(),
                 (CARD_PAD_V_DP * density).toInt()
             )
-            YaazhThemeHelper.styleCard(this, palette, CARD_CORNER_DP)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = (CARD_BOTTOM_MARGIN_DP * density).toInt()
-            }
+            val ripple = android.util.TypedValue()
+            activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+            setBackgroundResource(ripple.resourceId)
             setOnClickListener { entry.action() }
         }
         val iconView = ImageView(activity).apply {
@@ -170,21 +186,20 @@ internal object YaazhSettingsOverviewBuilder {
                 setTextColor(palette.textColor)
             }
         )
-        textCol.addView(
-            TextView(activity).apply {
-                text = entry.subtitle
-                textSize = SUBTITLE_SP
-                setTextColor(palette.mutedTextColor)
-            }
-        )
+        val subView = TextView(activity).apply {
+            text = entry.subtitle
+            textSize = SUBTITLE_SP
+            setTextColor(palette.mutedTextColor)
+        }
+        textCol.addView(subView)
         val chevron = TextView(activity).apply {
             text = "›"
             textSize = CHEVRON_SP
             setTextColor(palette.accentColor)
         }
-        card.addView(iconView)
-        card.addView(textCol)
-        card.addView(chevron)
-        return card
+        row.addView(iconView)
+        row.addView(textCol)
+        row.addView(chevron)
+        return row to subView
     }
 }

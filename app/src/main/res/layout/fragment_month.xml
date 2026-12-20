@@ -41,45 +41,15 @@
                 android:src="@drawable/ic_change_view_vector"
                 app:tint="@color/yaazh_antique_gold_bright" />
 
-            <LinearLayout
+            <ImageView
+                android:id="@+id/month_brand_crest"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:contentDescription="@string/app_name"
-                    android:src="@drawable/yaazh_logo_crest" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/month_brand_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="யாழ் • YAAZH"
-                        android:textColor="@color/yaazh_antique_gold_bright"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/month_tamil_subtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/yaazh_warm_cream"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
+                android:contentDescription="@string/app_name"
+                android:paddingHorizontal="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/art_yaazh_crest" />
 
             <ImageButton
                 android:id="@+id/month_settings_btn"
@@ -100,7 +70,7 @@
                 app:tint="@color/yaazh_antique_gold_bright" />
         </LinearLayout>
 
-        <!-- Center Hero Tamil Month + Year -->
+        <!-- Center Hero Tamil Month + Year + Span -->
         <TextView
             android:id="@+id/month_tamil_hero"
             android:layout_width="match_parent"
@@ -108,8 +78,18 @@
             android:layout_marginTop="2dp"
             android:gravity="center"
             android:textColor="@color/yaazh_antique_gold_bright"
-            android:textSize="20sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/month_tamil_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/yaazh_warm_cream"
+            android:textSize="11sp" />
 
         <!-- Integrated Month Navigation Bar (< ஜனவரி 2027 >) -->
         <RelativeLayout
@@ -147,11 +127,11 @@
         android:paddingVertical="7dp">
 
         <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:id="@+id/month_reminder_icon"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:contentDescription="@string/yaazh_vidhi_reminder"
-            android:src="@drawable/ic_bell_outline_vector"
-            app:tint="@color/yaazh_antique_gold" />
+            android:src="@drawable/art_yaazh_bell" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -234,10 +214,11 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:id="@+id/month_important_sun_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:contentDescription="@string/yaazh_festivals_tab"
-                android:src="@drawable/ic_heritage_sun" />
+                android:src="@drawable/art_yaazh_sun" />
 
             <TextView
                 android:id="@+id/month_important_summary"

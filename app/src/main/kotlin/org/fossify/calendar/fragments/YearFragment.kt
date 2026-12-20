@@ -99,6 +99,22 @@ class YearFragment : Fragment(), YearlyCalendar {
         binding.yearViewSwitchBtn?.setOnClickListener {
             (activity as? MainActivity)?.openViewChooser()
         }
+        binding.yearModeHeaderBtn?.setOnClickListener {
+            ctx.config.yaazhYearViewMode = if (ctx.config.yaazhYearViewMode == YEAR_MODE_TAMIL_CARDS) {
+                YEAR_MODE_MINI_GRIDS
+            } else {
+                YEAR_MODE_TAMIL_CARDS
+            }
+            applyYearMode()
+        }
+        binding.yearTempleFooter?.let { footer ->
+            org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyBannerBackground(
+                view = footer,
+                resId = R.drawable.art_yaazh_year_courtyard,
+                bottomCornerDp = COURTYARD_CORNER_DP,
+                fadeTopToCream = true
+            )
+        }
         binding.yearModeTamilBtn?.text = YaazhLabels.pickCompact(ctx, "தமிழ் 12 மாதங்கள்", "Tamil 12 Months")
         binding.yearModeGridBtn?.text = YaazhLabels.pickCompact(ctx, "சிறிய கட்டம்", "Mini Grid")
         binding.yearModeTamilBtn?.setOnClickListener {
@@ -254,5 +270,9 @@ class YearFragment : Fragment(), YearlyCalendar {
         isPrintVersion = false
         setupMonths()
         monthHolders.forEach { it.smallMonthView.togglePrintMode() }
+    }
+
+    companion object {
+        private const val COURTYARD_CORNER_DP = 14f
     }
 }

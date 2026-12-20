@@ -262,6 +262,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
 private object MonthTamilChrome {
     private const val REMINDER_STRIP_CORNER_DP = 10f
+    private const val HEADER_CORNER_DP = 16f
     private const val MAX_MONTH_HIGHLIGHTS = 4
 
     fun buildHeroLabel(ctx: Context, infos: List<TamilDayInfo>, year: Int): String {
@@ -329,6 +330,14 @@ private object MonthTamilChrome {
         val headerGold = ctx.resources.getColor(R.color.yaazh_antique_gold_bright, null)
         val headerCream = ctx.resources.getColor(R.color.yaazh_warm_cream_card, null)
         binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyBannerBackground(
+            binding.monthHeritageBanner,
+            R.drawable.art_yaazh_month_header,
+            bottomCornerDp = HEADER_CORNER_DP
+        )
+        YaazhArtworkHelper.applyCrest(binding.monthBrandCrest, R.drawable.art_yaazh_crest)
+        YaazhArtworkHelper.applyCutoutIcon(binding.monthReminderIcon, R.drawable.art_yaazh_bell)
+        YaazhArtworkHelper.applyCutoutIcon(binding.monthImportantSunIcon, R.drawable.art_yaazh_sun)
         topNavigationBinding.topValue.setTextColor(headerCream)
         topNavigationBinding.topLeftArrow.applyColorFilter(headerGold)
         topNavigationBinding.topRightArrow.applyColorFilter(headerGold)

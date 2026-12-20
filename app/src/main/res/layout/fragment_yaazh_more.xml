@@ -12,6 +12,7 @@
         android:orientation="vertical">
 
         <LinearLayout
+            android:id="@+id/more_hero_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_yaazh_emerald_banner"
@@ -20,10 +21,12 @@
             android:padding="16dp">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:id="@+id/more_brand_crest"
+                android:layout_width="96dp"
+                android:layout_height="44dp"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/yaazh_logo_crest" />
+                android:scaleType="fitCenter"
+                android:src="@drawable/art_yaazh_crest" />
 
             <LinearLayout
                 android:layout_width="0dp"
