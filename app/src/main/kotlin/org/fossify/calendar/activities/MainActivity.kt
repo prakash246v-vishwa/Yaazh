@@ -378,7 +378,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
         mainMenu.onSearchOpenListener = { syncHeaderChrome() }
         mainMenu.onSearchClosedListener = {
-            closeSearch()
+            clearSearchState()
             syncHeaderChrome()
         }
 
@@ -504,7 +504,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun closeSearch() {
-        binding.mainMenu.closeSearch()
+        if (binding.mainMenu.isSearchOpen) {
+            binding.mainMenu.closeSearch()
+        }
+        clearSearchState()
+    }
+
+    private fun clearSearchState() {
         minFetchedSearchTS = 0L
         maxFetchedSearchTS = 0L
         searchResultEvents.clear()
