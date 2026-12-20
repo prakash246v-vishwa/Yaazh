@@ -270,6 +270,7 @@ class EventActivity : SimpleActivity() {
         binding.eventAppbar.setBackgroundColor(emeraldDark)
         binding.eventToolbar.setBackgroundColor(emeraldDark)
         binding.eventToolbar.setTitleTextColor(goldBright)
+        binding.eventToolbar.setNavigationIconTint(goldBright)
         binding.eventToolbar.navigationIcon?.setTint(goldBright)
         for (i in 0 until binding.eventToolbar.menu.size()) {
             binding.eventToolbar.menu.getItem(i).icon?.setTint(goldBright)
@@ -2437,7 +2438,8 @@ class EventActivity : SimpleActivity() {
     }
 
     private fun updateIconColors() = binding.apply {
-        eventShowOnMap.applyColorFilter(getProperPrimaryColor())
+        val emeraldPrimary = getColor(R.color.yaazh_emerald_primary)
+        eventShowOnMap.applyColorFilter(emeraldPrimary)
         val textColor = getProperTextColor()
         arrayOf(
             eventTimeImage,
