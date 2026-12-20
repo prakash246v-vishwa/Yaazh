@@ -28,3 +28,5 @@ if [[ $SCRIPT_RC -ne 0 ]]; then
   adb logcat -d AndroidRuntime:E *:S || true
   exit $SCRIPT_RC
 fi
+
+python3 .github/scripts/build_contact_sheet.py screenshots screenshots/yaazh_occasion_contact_sheet.png "${GITHUB_SHA:-$(git rev-parse --short=9 HEAD)}"
