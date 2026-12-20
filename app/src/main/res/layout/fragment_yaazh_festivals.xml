@@ -69,9 +69,12 @@
             android:layout_height="38dp"
             android:layout_weight="1"
             android:background="@drawable/bg_yaazh_gold_pill"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="2dp"
             android:text="@string/yaazh_festivals_tab"
             android:textAllCaps="false"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
 
@@ -82,9 +85,12 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_yaazh_card"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="2dp"
             android:text="@string/yaazh_viratham_tab"
             android:textAllCaps="false"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
 
@@ -95,9 +101,12 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_yaazh_card"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="2dp"
             android:text="@string/yaazh_muhurtham_tab"
             android:textAllCaps="false"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
     </LinearLayout>

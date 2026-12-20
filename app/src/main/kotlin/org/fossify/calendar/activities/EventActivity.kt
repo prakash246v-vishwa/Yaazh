@@ -262,6 +262,18 @@ class EventActivity : SimpleActivity() {
 
     private fun setupTopAppBar() {
         setupTopAppBar(binding.eventAppbar, NavigationIcon.Arrow)
+        val emeraldDark = getColor(R.color.yaazh_emerald_dark)
+        val goldBright = getColor(R.color.yaazh_antique_gold_bright)
+        window.statusBarColor = emeraldDark
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = false
+        binding.eventAppbar.setBackgroundColor(emeraldDark)
+        binding.eventToolbar.setBackgroundColor(emeraldDark)
+        binding.eventToolbar.setTitleTextColor(goldBright)
+        binding.eventToolbar.navigationIcon?.setTint(goldBright)
+        for (i in 0 until binding.eventToolbar.menu.size()) {
+            binding.eventToolbar.menu.getItem(i).icon?.setTint(goldBright)
+        }
         binding.eventToolbar.setNavigationOnClickListener {
             maybeShowUnsavedChangesDialog {
                 hideKeyboard()

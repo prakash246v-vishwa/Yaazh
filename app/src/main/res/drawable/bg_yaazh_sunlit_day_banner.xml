@@ -9,7 +9,10 @@
     <path android:pathData="M14,1 L346,1 Q359,1 359,14 L359,98 Q359,111 346,111 L14,111 Q1,111 1,98 L1,14 Q1,1 14,1 Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:angle="270"
+                android:startX="180"
+                android:startY="0"
+                android:endX="180"
+                android:endY="112"
                 android:endColor="#FAF0D1"
                 android:centerColor="#FDE29B"
                 android:startColor="#F9CC63"

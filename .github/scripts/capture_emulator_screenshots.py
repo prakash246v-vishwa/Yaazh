@@ -38,7 +38,11 @@ def dump_ui() -> ET.Element:
     for snippet in FORBIDDEN_DIALOG_SNIPPETS:
         if snippet in lower:
             raise AssertionError(f"Detected forbidden Fossify warning dialog text in UI hierarchy: {snippet!r}")
-    return ET.fromstring(xml_text)
+    root = ET.fromstring(xml_text)
+    packages = {n.attrib.get("package", "") for n in root.iter("node")}
+    if "com.yaazh.calendar" not in packages:
+        raise AssertionError(f"App exited to non-YAAZH UI ({sorted(packages)})")
+    return root
 
 
 def tap_by_resource_id(root: ET.Element, res_id: str) -> bool:
@@ -150,6 +154,19 @@ def main(argv: list[str]) -> int:
     tap_by_resource_id(root, "com.yaazh.calendar:id/nav_calendar")
     root = capture(out_dir, "09_calendar_returned.png")
 
+    # Screen 5: Add / Edit Event (launch via Month FAB -> Event, hide IME to show full form + CTA)
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/calendar_fab"):
+        time.sleep(1.2)
+        fab_root = dump_ui()
+        if not tap_by_resource_id(fab_root, "com.yaazh.calendar:id/fab_event_label"):
+            tap_by_text(fab_root, "Event")
+        time.sleep(1.5)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
+        capture(out_dir, "13_add_event_view.png")
+        adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
+        time.sleep(1.5)
+        root = dump_ui()
+
     def open_chooser(cur_root: ET.Element) -> bool:
         for btn_id in (
             "com.yaazh.calendar:id/month_view_btn",
@@ -173,21 +190,11 @@ def main(argv: list[str]) -> int:
         ("Weekly", "11_week_view.png"),
         ("Yearly", "12_year_view.png"),
     ):
-        if open_chooser(root):
-            time.sleep(1.5)
-            menu_root = dump_ui()
-            if tap_by_text(menu_root, view_label):
-                root = capture(out_dir, fname)
-
-    # Screen 5: Add / Edit Event
-    if tap_by_resource_id(root, "com.yaazh.calendar:id/calendar_fab"):
-        time.sleep(1.2)
-        fab_root = dump_ui()
-        if not tap_by_resource_id(fab_root, "com.yaazh.calendar:id/fab_event_label"):
-            tap_by_text(fab_root, "Event")
-    else:
-        adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.EventActivity")
-    capture(out_dir, "13_add_event_view.png")
+        assert open_chooser(root), f"Could not open view chooser before {fname}"
+        time.sleep(1.5)
+        menu_root = dump_ui()
+        assert tap_by_text(menu_root, view_label), f"Could not tap {view_label} in view chooser"
+        root = capture(out_dir, fname)
 
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0

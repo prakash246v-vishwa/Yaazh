@@ -150,6 +150,11 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersTabCompleted.text = YaazhLabels.pickCompact(ctx, "முடிந்தது", "Completed")
         binding.remindersTabSnoozed.text = YaazhLabels.pickCompact(ctx, "ஒத்திவை", "Snoozed")
         binding.remindersTabViratham.text = YaazhLabels.pickCompact(ctx, "விரதம்", "Viratham")
+        binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
+            ctx,
+            "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய Reminder' அழுத்தி சேர்க்கலாம்.",
+            "No reminders in this tab yet. Tap + New Reminder to schedule one."
+        )
 
         val buttons = listOf(
             binding.remindersTabUpcoming,

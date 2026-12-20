@@ -15,4 +15,16 @@ keytool -genkeypair -storetype PKCS12 -keystore "$TEMP_KS" \
 
 adb wait-for-device
 adb install -r -g "$TEMP_APK"
+adb logcat -c || true
+
+set +e
 python3 .github/scripts/capture_emulator_screenshots.py screenshots
+SCRIPT_RC=$?
+set -e
+
+if [[ $SCRIPT_RC -ne 0 ]]; then
+  echo "=== ANDROID CRASH / RUNTIME LOGS ==="
+  adb logcat -d -b crash -v time || true
+  adb logcat -d AndroidRuntime:E *:S || true
+  exit $SCRIPT_RC
+fi
