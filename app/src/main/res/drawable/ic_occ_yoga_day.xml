@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="96dp"
     android:height="96dp"
     android:viewportWidth="96"
     android:viewportHeight="96">
-    <path android:fillColor="#FCEAA6" android:fillAlpha="0.24" android:pathData="M48,6 A42,42 0 1,0 48,90 A42,42 0 1,0 48,6 Z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#28965A" android:strokeWidth="1.6" android:strokeAlpha="0.55" android:pathData="M48,7 A41,41 0 1,0 48,89 A41,41 0 1,0 48,7 Z"/>
-    <path android:fillColor="#F5CE5B" android:fillAlpha="0.45" android:pathData="M26,48 A22,22 0 1,0 70,48 A22,22 0 1,0 26,48 Z"/>
-    <path android:fillColor="#093420" android:pathData="M43,31 A5,5 0 1,0 53,31 A5,5 0 1,0 43,31 Z"/>
-    <path android:fillColor="#0E4D31" android:pathData="M48,38 L37,49 L41,53 L48,47 L55,53 L59,49 Z M35,58 C35,54 61,54 61,58 C65,64 60,70 48,70 C36,70 31,64 35,58 Z"/>
+    <path android:pathData="M6.0,48.0 A42.0,42.0 0 1,0 90.0,48.0 A42.0,42.0 0 1,0 6.0,48.0 Z "><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="48" android:centerY="48" android:gradientRadius="42"><item android:color="#FFF2B2" android:offset="0.0"/><item android:color="#55F5CE5B" android:offset="0.55"/><item android:color="#00F5CE5B" android:offset="1.0"/></gradient></aapt:attr></path>
+    <path android:pathData="M42.0,29.0 A6.0,6.0 0 1,0 54.0,29.0 A6.0,6.0 0 1,0 42.0,29.0 Z " android:fillColor="#093420"/>
+    <path android:pathData="M48,37 L34,51 L39,56 L48,48 L57,56 L62,51 Z M32,62 C32,56 64,56 64,62 C68,69 62,76 48,76 C34,76 28,69 32,62 Z" android:fillColor="#1B7A4B" android:strokeColor="#093420" android:strokeWidth="1.2" android:strokeLineCap="round"/>
 </vector>

@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="96dp"
     android:height="96dp"
     android:viewportWidth="96"
     android:viewportHeight="96">
-    <path android:fillColor="#FCEAA6" android:fillAlpha="0.22" android:pathData="M48,6 A42,42 0 1,0 48,90 A42,42 0 1,0 48,6 Z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#F39C12" android:strokeWidth="1.6" android:strokeAlpha="0.55" android:pathData="M48,7 A41,41 0 1,0 48,89 A41,41 0 1,0 48,7 Z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#9A7418" android:strokeWidth="3.5" android:pathData="M38,44 A10,10 0 1,0 58,44 A10,10 0 1,0 38,44 Z"/>
-    <path android:fillColor="#F39C12" android:pathData="M46.5,21 L49.5,21 L49.5,71 L46.5,71 Z M42,71 L54,71 L52,75 L44,75 Z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#F5CE5B" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M29,63 C25,44 31,32 39,28 M67,63 C71,44 65,32 57,28"/>
+    <path android:pathData="M8.0,48.0 A40.0,40.0 0 1,0 88.0,48.0 A40.0,40.0 0 1,0 8.0,48.0 Z "><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="48" android:centerY="48" android:gradientRadius="40"><item android:color="#FFF2B2" android:offset="0.0"/><item android:color="#55F5CE5B" android:offset="0.55"/><item android:color="#00F5CE5B" android:offset="1.0"/></gradient></aapt:attr></path>
+    <path android:pathData="M35.0,44.0 A13.0,13.0 0 1,0 61.0,44.0 A13.0,13.0 0 1,0 35.0,44.0 Z " android:fillColor="#00000000" android:strokeColor="#B2841D" android:strokeWidth="4.0" android:strokeLineCap="round"/>
+    <path android:pathData="M46,16 L50,16 L50,76 L46,76 Z M41,76 L55,76 L53,80 L43,80 Z" android:fillColor="#F2992E" android:strokeColor="#4A2B11" android:strokeWidth="1.0" android:strokeLineCap="round"/>
+    <path android:pathData="M25,67 C20,44 27,30 37,25 M71,67 C76,44 69,30 59,25" android:fillColor="#00000000" android:strokeColor="#F5CE5B" android:strokeWidth="3.6" android:strokeLineCap="round"/>
 </vector>
