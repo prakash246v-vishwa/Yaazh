@@ -15,7 +15,7 @@
             android:id="@+id/settings_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/yaazh_cream_background"
+            android:background="@color/yaazh_warm_cream"
             app:navigationIconTint="@color/yaazh_text_primary"
             app:title="@string/settings"
             app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle"

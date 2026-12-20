@@ -4,14 +4,14 @@
     android:id="@+id/panchangam_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/yaazh_cream_background"
+    android:background="@color/yaazh_warm_cream"
     android:orientation="vertical">
 
     <!-- Screen 8 Cream Heritage Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/yaazh_cream_background"
+        android:background="@color/yaazh_warm_cream"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
@@ -45,7 +45,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/yaazh_card_border" />
+        android:background="@color/yaazh_warm_cream_border" />
 
     <ScrollView
         android:id="@+id/panchangam_scroll"
@@ -274,7 +274,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginVertical="8dp"
-                    android:background="@color/yaazh_card_border" />
+                    android:background="@color/yaazh_warm_cream_border" />
 
                 <!-- Sunrise Row -->
                 <LinearLayout
@@ -346,7 +346,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginVertical="8dp"
-                    android:background="@color/yaazh_card_border" />
+                    android:background="@color/yaazh_warm_cream_border" />
 
                 <!-- Rahu / Yama / Kuligai Rows -->
                 <LinearLayout

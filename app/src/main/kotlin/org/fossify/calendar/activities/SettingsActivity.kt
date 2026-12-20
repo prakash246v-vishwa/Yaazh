@@ -1484,7 +1484,7 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupScreen9OverviewCards() {
-        val creamBg = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_cream_background)
+        val creamBg = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_warm_cream)
         val inkColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_text_primary)
         window.statusBarColor = creamBg
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)

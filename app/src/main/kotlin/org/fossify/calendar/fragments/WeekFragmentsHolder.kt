@@ -57,7 +57,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val textColor = requireContext().getProperTextColor()
         binding = FragmentWeekHolderBinding.inflate(inflater, container, false)
-        val creamColor = ContextCompat.getColor(requireContext(), R.color.yaazh_cream_background)
+        val creamColor = ContextCompat.getColor(requireContext(), R.color.yaazh_warm_cream)
         binding.root.background = ColorDrawable(creamColor)
         binding.weekViewHolder.background = ColorDrawable(requireContext().getProperBackgroundColor())
         binding.weekViewMonthLabel.setTextColor(textColor)

@@ -288,7 +288,7 @@ private object YaazhVisualCardsRenderer {
         val selStroke = (SELECTED_STROKE_DP * density).toInt()
         val normStroke = (NORMAL_STROKE_DP * density).toInt()
 
-        val goldFill = ctx.getColor(R.color.yaazh_today_gold_fill)
+        val goldFill = ctx.getColor(R.color.yaazh_antique_gold_soft)
         val emeraldFill = ctx.getColor(R.color.yaazh_emerald_surface)
         val boxItems = listOf(
             Triple(binding.boxRounded, DATE_BOX_ROUNDED, Pair(CORNER_ROUNDED_DP, palette.cardColor)),
@@ -371,7 +371,7 @@ private object YaazhVisualCardsRenderer {
             val isSel = fStyle == selectedFont
             view.setTextColor(palette.textColor)
             view.background = GradientDrawable().apply {
-                setColor(if (isSel) ctx.getColor(R.color.yaazh_today_gold_fill) else palette.cardColor)
+                setColor(if (isSel) ctx.getColor(R.color.yaazh_antique_gold_soft) else palette.cardColor)
                 cornerRadius = radiusPx
                 setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
             }

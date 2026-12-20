@@ -4,7 +4,7 @@
     android:id="@+id/custom_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/yaazh_cream_background"
+    android:background="@color/yaazh_warm_cream"
     android:orientation="vertical">
 
     <!-- Screen 10 Cream Heritage Header -->
@@ -12,7 +12,7 @@
         android:id="@+id/custom_header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/yaazh_cream_background"
+        android:background="@color/yaazh_warm_cream"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
@@ -46,7 +46,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/yaazh_card_border" />
+        android:background="@color/yaazh_warm_cream_border" />
 
     <ScrollView
         android:id="@+id/custom_scroll"
@@ -375,6 +375,6 @@
         android:textStyle="bold"
         app:backgroundTint="@color/yaazh_emerald_primary"
         app:cornerRadius="25dp"
-        app:strokeColor="@color/yaazh_gold_accent"
+        app:strokeColor="@color/yaazh_antique_gold"
         app:strokeWidth="1.5dp" />
 </LinearLayout>

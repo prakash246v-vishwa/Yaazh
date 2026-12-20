@@ -137,12 +137,12 @@ internal object WeekHeritageRenderer {
         val weekdayLabel = YaazhLabels.weekdayShort(context, sunBased)
         val isSunday = sunBased == 0
         val dayColor = if (isSunday) {
-            ContextCompat.getColor(context, R.color.yaazh_crimson_highlight)
+            ContextCompat.getColor(context, R.color.yaazh_festival_crimson)
         } else {
             ContextCompat.getColor(context, R.color.yaazh_text_primary)
         }
         val weekColor = if (isSunday) {
-            ContextCompat.getColor(context, R.color.yaazh_crimson_highlight)
+            ContextCompat.getColor(context, R.color.yaazh_festival_crimson)
         } else {
             ContextCompat.getColor(context, R.color.yaazh_text_secondary)
         }
@@ -239,7 +239,7 @@ internal object WeekHeritageRenderer {
     private fun buildDivider(context: Context): View {
         return View(context).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, DIVIDER_HEIGHT_PX)
-            setBackgroundColor(ContextCompat.getColor(context, R.color.yaazh_card_border))
+            setBackgroundColor(ContextCompat.getColor(context, R.color.yaazh_warm_cream_border))
         }
     }
 

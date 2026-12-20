@@ -5,7 +5,7 @@
     android:id="@+id/week_root_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/yaazh_cream_background"
+    android:background="@color/yaazh_warm_cream"
     android:orientation="vertical">
 
     <!-- Screen 3 Emerald Heritage Week Header -->
@@ -63,7 +63,7 @@
         android:id="@+id/week_nav_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/yaazh_cream_background"
+        android:background="@color/yaazh_warm_cream"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
@@ -102,7 +102,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1.5dp"
-        android:background="@color/yaazh_gold_accent" />
+        android:background="@color/yaazh_antique_gold" />
 
     <FrameLayout
         android:layout_width="match_parent"
