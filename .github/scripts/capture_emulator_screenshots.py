@@ -215,10 +215,12 @@ def main(argv: list[str]) -> int:
                 if tap_by_resource_id(cust_root, "com.yaazh.calendar:id/custom_apply_btn"):
                     time.sleep(2.0)
                     dark_root = dump_ui()
-                    if tap_by_resource_id(dark_root, "com.yaazh.calendar:id/nav_calendar"):
-                        dark_root = capture(out_dir, "14_dark_theme_month.png")
-                    else:
-                        dark_root = capture(out_dir, "14_dark_theme_month.png")
+                    tap_by_resource_id(dark_root, "com.yaazh.calendar:id/nav_calendar")
+                    time.sleep(1.5)
+                    dark_root = dump_ui()
+                    if tap_by_resource_id(dark_root, "com.yaazh.calendar:id/year_back_btn"):
+                        time.sleep(1.5)
+                    dark_root = capture(out_dir, "14_dark_theme_month.png")
                     if tap_by_resource_id(dark_root, "com.yaazh.calendar:id/nav_festivals"):
                         capture(out_dir, "15_dark_theme_festivals.png")
 

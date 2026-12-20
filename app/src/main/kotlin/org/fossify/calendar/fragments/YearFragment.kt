@@ -93,6 +93,9 @@ class YearFragment : Fragment(), YearlyCalendar {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.calendarHolder.setBackgroundColor(palette.backgroundColor)
+        topNavigationBinding.topValue.setTextColor(palette.textColor)
+        topNavigationBinding.topLeftArrow.applyColorFilter(palette.textColor)
+        topNavigationBinding.topRightArrow.applyColorFilter(palette.textColor)
         binding.yearHeaderTitle?.text = YaazhLabels.pickCompact(ctx, "ஆண்டு காலண்டர்", "Year View")
         binding.yearBackBtn?.setOnClickListener {
             (activity as? MainActivity)?.returnToMonthlyView()
