@@ -30,6 +30,14 @@ import java.time.LocalDate
 private const val DEFAULT_WEEK_DAYS = 7
 private const val DAY_COL_WIDTH_DP = 54
 private const val ROW_MIN_HEIGHT_DP = 56
+private const val ROW_PAD_H_DP = 12
+private const val ROW_PAD_V_DP = 10
+private const val COL_GAP_DP = 10
+private const val LINE_PAD_V_DP = 3
+private const val ICON_GAP_DP = 8
+private const val WEEKDAY_SP = 13f
+private const val DAY_NUM_SP = 19f
+private const val ITEM_TEXT_SP = 14f
 private const val ICON_SIZE_DP = 18
 private const val DIVIDER_HEIGHT_PX = 2
 
@@ -106,7 +114,7 @@ internal object WeekHeritageRenderer {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(context, ROW_MIN_HEIGHT_DP)
-            setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
+            setPadding(dp(context, ROW_PAD_H_DP), dp(context, ROW_PAD_V_DP), dp(context, ROW_PAD_H_DP), dp(context, ROW_PAD_V_DP))
             if (row.isToday) {
                 setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
             } else {
@@ -145,7 +153,7 @@ internal object WeekHeritageRenderer {
             addView(
                 TextView(context).apply {
                     text = weekdayLabel
-                    textSize = 13f
+                    textSize = WEEKDAY_SP
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(weekColor)
                 }
@@ -153,7 +161,7 @@ internal object WeekHeritageRenderer {
             addView(
                 TextView(context).apply {
                     text = row.dateTime.dayOfMonth.toString()
-                    textSize = 19f
+                    textSize = DAY_NUM_SP
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(dayColor)
                 }
@@ -165,7 +173,7 @@ internal object WeekHeritageRenderer {
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(context, 10)
+                marginStart = dp(context, COL_GAP_DP)
             }
         }
         val mode = context.config.tamilLanguageMode
@@ -201,7 +209,7 @@ internal object WeekHeritageRenderer {
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(context, 3), 0, dp(context, 3))
+            setPadding(0, dp(context, LINE_PAD_V_DP), 0, dp(context, LINE_PAD_V_DP))
             if (onClick != null) {
                 setOnClickListener { onClick() }
             }
@@ -214,13 +222,13 @@ internal object WeekHeritageRenderer {
             addView(
                 TextView(context).apply {
                     text = label
-                    textSize = 14f
+                    textSize = ITEM_TEXT_SP
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(ContextCompat.getColor(context, R.color.yaazh_text_primary))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = dp(context, 8) }
+                    ).apply { marginStart = dp(context, ICON_GAP_DP) }
                 }
             )
         }

@@ -188,8 +188,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val repo = TamilPackRepository(ctx)
             val infoMap = HashMap<String, TamilDayInfo>(days.size)
             for (day in days) {
-                val ld = TamilFormatter.parseDayCode(day.code)
-                if (ld != null) {
+                TamilFormatter.parseDayCode(day.code)?.let { ld ->
                     infoMap[day.code] = repo.getDayInfo(ld, city)
                 }
             }
@@ -198,54 +197,11 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 .filter { it.gregorianYear == targetDate.year && it.gregorianMonth == targetDate.monthOfYear }
                 .sortedBy { it.dayCode }
 
-            val firstTamil = thisMonthInfos.firstOrNull()?.tamilDate
-            val lastTamil = thisMonthInfos.lastOrNull()?.tamilDate
-            val heroLabel = if (lastTamil != null) {
-                "${YaazhThemeHelper.formatBilingual(ctx, lastTamil.month)} - ${targetDate.year}"
-            } else {
-                "${targetDate.year}"
-            }
-            val subtitle = if (firstTamil != null && lastTamil != null) {
-                val monthsLabel = if (firstTamil.monthIndex == lastTamil.monthIndex) {
-                    YaazhThemeHelper.formatBilingual(ctx, firstTamil.month)
-                } else {
-                    "${firstTamil.month.ta} – ${lastTamil.month.ta}"
-                }
-                "$monthsLabel • ${YaazhThemeHelper.formatBilingual(ctx, lastTamil.tamilYear)}"
-            } else {
-                ""
-            }
-
-            val todayInfo = repo.getDayInfo(org.joda.time.LocalDate.now(), city)
-            val todayPan = todayInfo.panchangam
-            val todayRahu = TamilFormatter.formatWindow(todayPan.rahuKalam, ctx.config.use24HourFormat)
-            val todayPanchangamSummary =
-                "${YaazhLabels.pickCompact(ctx, "இன்று", "Today")}: " +
-                    "${todayInfo.tamilDate.month.ta} ${todayInfo.tamilDate.dayOfMonth} • " +
-                    "${todayPan.tithi.name.ta} • ${todayPan.nakshatra.name.ta} • " +
-                    "${YaazhLabels.pickCompact(ctx, "ராகு", "Rahu")} $todayRahu"
-
-            val highlights = thisMonthInfos.flatMap { info ->
-                info.observances
-                    .filter {
-                        it.category == ObservanceCategory.FESTIVAL ||
-                            it.isGovtHoliday ||
-                            it.virathamType != null
-                    }
-                    .take(1)
-                    .map { obs ->
-                        val titleStr = obs.title.format(ctx.config.tamilLanguageMode)
-                        "$titleStr (${info.gregorianDay}/${info.gregorianMonth})"
-                    }
-            }.distinct().take(MAX_MONTH_HIGHLIGHTS)
-
-            val nextReminderHighlight = thisMonthInfos
-                .flatMap { info ->
-                    info.observances
-                        .filter { it.virathamType != null || it.isGovtHoliday }
-                        .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
-                }
-                .firstOrNull()
+            val heroLabel = MonthTamilChrome.buildHeroLabel(ctx, thisMonthInfos, targetDate.year)
+            val subtitle = MonthTamilChrome.buildSubtitleLabel(ctx, thisMonthInfos)
+            val todayPanchangamSummary = MonthTamilChrome.buildTodayPanchangamSummary(ctx, repo, city)
+            val highlights = MonthTamilChrome.buildMonthHighlights(ctx, thisMonthInfos)
+            val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(thisMonthInfos)
 
             activity?.runOnUiThread {
                 if (isAdded) {
@@ -300,6 +256,61 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
 private object MonthTamilChrome {
     private const val REMINDER_STRIP_CORNER_DP = 10f
+    private const val MAX_MONTH_HIGHLIGHTS = 4
+
+    fun buildHeroLabel(ctx: Context, infos: List<TamilDayInfo>, year: Int): String {
+        val lastTamil = infos.lastOrNull()?.tamilDate ?: return "$year"
+        return "${YaazhThemeHelper.formatBilingual(ctx, lastTamil.month)} - $year"
+    }
+
+    fun buildSubtitleLabel(ctx: Context, infos: List<TamilDayInfo>): String {
+        val firstTamil = infos.firstOrNull()?.tamilDate ?: return ""
+        val lastTamil = infos.lastOrNull()?.tamilDate ?: return ""
+        val monthsLabel = if (firstTamil.monthIndex == lastTamil.monthIndex) {
+            YaazhThemeHelper.formatBilingual(ctx, firstTamil.month)
+        } else {
+            "${firstTamil.month.ta} – ${lastTamil.month.ta}"
+        }
+        return "$monthsLabel • ${YaazhThemeHelper.formatBilingual(ctx, lastTamil.tamilYear)}"
+    }
+
+    fun buildTodayPanchangamSummary(
+        ctx: Context,
+        repo: TamilPackRepository,
+        city: org.fossify.calendar.tamil.models.CityLocation,
+    ): String {
+        val todayInfo = repo.getDayInfo(org.joda.time.LocalDate.now(), city)
+        val todayPan = todayInfo.panchangam
+        val todayRahu = TamilFormatter.formatWindow(todayPan.rahuKalam, ctx.config.use24HourFormat)
+        return "${YaazhLabels.pickCompact(ctx, "இன்று", "Today")}: " +
+            "${todayInfo.tamilDate.month.ta} ${todayInfo.tamilDate.dayOfMonth} • " +
+            "${todayPan.tithi.name.ta} • ${todayPan.nakshatra.name.ta} • " +
+            "${YaazhLabels.pickCompact(ctx, "ராகு", "Rahu")} $todayRahu"
+    }
+
+    fun buildMonthHighlights(ctx: Context, infos: List<TamilDayInfo>): List<String> {
+        return infos.flatMap { info ->
+            info.observances
+                .filter {
+                    it.category == ObservanceCategory.FESTIVAL ||
+                        it.isGovtHoliday ||
+                        it.virathamType != null
+                }
+                .take(1)
+                .map { obs ->
+                    val titleStr = obs.title.format(ctx.config.tamilLanguageMode)
+                    "$titleStr (${info.gregorianDay}/${info.gregorianMonth})"
+                }
+        }.distinct().take(MAX_MONTH_HIGHLIGHTS)
+    }
+
+    fun findNextReminderHighlight(infos: List<TamilDayInfo>): String? {
+        return infos.flatMap { info ->
+            info.observances
+                .filter { it.virathamType != null || it.isGovtHoliday }
+                .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
+        }.firstOrNull()
+    }
 
     fun applyHeaderAndCards(
         fragment: MonthFragment,

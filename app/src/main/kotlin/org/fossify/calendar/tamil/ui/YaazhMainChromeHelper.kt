@@ -22,10 +22,13 @@ import org.fossify.commons.extensions.beVisibleIf
 
 internal object YaazhMainChromeHelper {
     private const val TAB_CALENDAR = 0
-    private const val TAB_PANCHANGAM = 1
-    private const val TAB_FESTIVALS = 2
-    private const val TAB_REMINDERS = 3
-    private const val TAB_MORE = 4
+    private const val ORDER_CHANGE_VIEW = 0
+    private const val ORDER_TODAY = 1
+    private const val ORDER_DATE = 2
+    private const val ORDER_FILTER = 3
+    private const val ORDER_SYNC = 4
+    private const val ORDER_SETTINGS = 5
+    private const val ORDER_ABOUT = 6
     private const val INACTIVE_NAV_ALPHA = 0.85f
     private const val ACTIVE_PILL_ALPHA = 0.18f
     private const val ACTIVE_PILL_CORNER_DP = 12f
@@ -53,8 +56,7 @@ internal object YaazhMainChromeHelper {
         binding.mainMenu.beVisibleIf(showSearchToolbar)
         val palette = YaazhThemeHelper.getPalette(activity)
         val emeraldDark = activity.resources.getColor(R.color.yaazh_emerald_dark, null)
-        val useEmeraldStatusBg = !showSearchToolbar &&
-            (isCalendar || activeBottomTab == TAB_FESTIVALS || activeBottomTab == TAB_REMINDERS)
+        val useEmeraldStatusBg = !showSearchToolbar && isCalendar
 
         val topBg = if (useEmeraldStatusBg) emeraldDark else palette.backgroundColor
         binding.mainCoordinator.setBackgroundColor(topBg)
@@ -125,15 +127,15 @@ internal object YaazhMainChromeHelper {
     ) {
         val popup = PopupMenu(activity, anchor)
         val menu = popup.menu
-        menu.add(0, R.id.change_view, 0, YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view"))
-        menu.add(0, R.id.go_to_today, 1, YaazhLabels.pickCompact(activity, "இன்று செல்", "Go to today"))
+        menu.add(0, R.id.change_view, ORDER_CHANGE_VIEW, YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view"))
+        menu.add(0, R.id.go_to_today, ORDER_TODAY, YaazhLabels.pickCompact(activity, "இன்று செல்", "Go to today"))
         if (activity.config.storedView != EVENTS_LIST_VIEW) {
-            menu.add(0, R.id.go_to_date, 2, YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date"))
+            menu.add(0, R.id.go_to_date, ORDER_DATE, YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date"))
         }
-        menu.add(0, R.id.filter, 3, YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars"))
-        menu.add(0, R.id.refresh_caldav_calendars, 4, YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars"))
-        menu.add(0, R.id.settings, 5, YaazhLabels.pickCompact(activity, "அமைப்புகள்", "Settings"))
-        menu.add(0, R.id.about, 6, YaazhLabels.pickCompact(activity, "செயலி பற்றி", "About"))
+        menu.add(0, R.id.filter, ORDER_FILTER, YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars"))
+        menu.add(0, R.id.refresh_caldav_calendars, ORDER_SYNC, YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars"))
+        menu.add(0, R.id.settings, ORDER_SETTINGS, YaazhLabels.pickCompact(activity, "அமைப்புகள்", "Settings"))
+        menu.add(0, R.id.about, ORDER_ABOUT, YaazhLabels.pickCompact(activity, "செயலி பற்றி", "About"))
         popup.setOnMenuItemClickListener {
             onAction(it.itemId)
             true

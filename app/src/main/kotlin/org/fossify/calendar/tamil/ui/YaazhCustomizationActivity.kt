@@ -182,7 +182,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         val corner = if (selectedBoxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
         val radiusPx = corner * density
         binding.customPreviewCard.background = if (selectedBorderStyle == BORDER_STYLE_DASHED) {
-            makeDashedDrawable(palette.cardColor, selectedAccentColor, radiusPx, density)
+            makeDashedDrawable(selectedAccentColor, radiusPx, density)
         } else {
             GradientDrawable().apply {
                 setColor(
@@ -229,7 +229,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         )
     }
 
-    private fun makeDashedDrawable(fillColor: Int, strokeColor: Int, radiusPx: Float, density: Float): ShapeDrawable {
+    private fun makeDashedDrawable(strokeColor: Int, radiusPx: Float, density: Float): ShapeDrawable {
         val radii = FloatArray(RADII_COUNT) { radiusPx }
         return ShapeDrawable(RoundRectShape(radii, null, null)).apply {
             paint.color = strokeColor
@@ -272,14 +272,14 @@ private object YaazhVisualCardsRenderer {
         palette: YaazhThemeHelper.HeritagePalette,
         density: Float,
     ) {
-        renderBoxAndBorderCards(binding, selectedBox, selectedBorder, accent, palette, density)
+        renderBoxCards(binding, selectedBox, accent, palette, density)
+        renderBorderCards(binding, selectedBorder, accent, palette, density)
         renderFontAndThemeCards(binding, selectedFont, selectedTheme, accent, palette, density)
     }
 
-    private fun renderBoxAndBorderCards(
+    private fun renderBoxCards(
         binding: ActivityYaazhCustomizationBinding,
         selectedBox: Int,
-        selectedBorder: Int,
         accent: Int,
         palette: YaazhThemeHelper.HeritagePalette,
         density: Float,
@@ -304,25 +304,35 @@ private object YaazhVisualCardsRenderer {
                 setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
             }
         }
+    }
 
+    private fun renderBorderCards(
+        binding: ActivityYaazhCustomizationBinding,
+        selectedBorder: Int,
+        accent: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        density: Float,
+    ) {
+        val selStroke = (SELECTED_STROKE_DP * density).toInt()
+        val normStroke = (NORMAL_STROKE_DP * density).toInt()
         val radiusPx = CARD_CORNER_DP * density
+        val isSolid = selectedBorder == BORDER_STYLE_SOLID
+        val isDashed = selectedBorder == BORDER_STYLE_DASHED
+
         binding.borderSolid.apply {
             setTextColor(palette.textColor)
             background = GradientDrawable().apply {
                 setColor(palette.cardColor)
                 cornerRadius = radiusPx
-                setStroke(
-                    if (selectedBorder == BORDER_STYLE_SOLID) selStroke else normStroke,
-                    if (selectedBorder == BORDER_STYLE_SOLID) accent else palette.textColor
-                )
+                setStroke(if (isSolid) selStroke else normStroke, if (isSolid) accent else palette.textColor)
             }
         }
         binding.borderDashed.apply {
             setTextColor(palette.textColor)
             val radii = FloatArray(RADII_COUNT) { radiusPx }
-            val dashW = if (selectedBorder == BORDER_STYLE_DASHED) SELECTED_STROKE_DP else NORMAL_STROKE_DP
+            val dashW = if (isDashed) SELECTED_STROKE_DP else NORMAL_STROKE_DP
             background = ShapeDrawable(RoundRectShape(radii, null, null)).apply {
-                paint.color = if (selectedBorder == BORDER_STYLE_DASHED) accent else palette.textColor
+                paint.color = if (isDashed) accent else palette.textColor
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = dashW * density
                 paint.pathEffect = DashPathEffect(floatArrayOf(DASH_LEN, DASH_LEN), 0f)

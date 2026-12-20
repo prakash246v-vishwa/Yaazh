@@ -391,24 +391,28 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         if (binding.fabExtendedOverlay.isVisible()) {
             hideExtendedFab()
         }
-        when (itemId) {
-            R.id.change_view -> showViewDialog()
-            R.id.go_to_today -> goToToday()
-            R.id.go_to_date -> showGoToDateDialog()
-            R.id.print -> printView()
-            R.id.filter -> showFilterDialog()
-            R.id.refresh_caldav_calendars -> {
-                if (config.caldavSync) refreshCalDAVCalendars(true)
-                if (config.googleSyncEnabled) GoogleSyncWorker.enqueueImmediate(applicationContext)
-            }
-            R.id.manage_holidays -> manageHolidays()
-            R.id.add_birthdays -> tryAddBirthdays()
-            R.id.add_anniversaries -> tryAddAnniversaries()
-            R.id.settings -> launchSettings()
-            R.id.about -> launchAbout()
-            else -> return false
+        val simpleActions = mapOf(
+            R.id.change_view to { showViewDialog() },
+            R.id.go_to_today to { goToToday() },
+            R.id.go_to_date to { showGoToDateDialog() },
+            R.id.print to { printView() },
+            R.id.filter to { showFilterDialog() },
+            R.id.manage_holidays to { manageHolidays() },
+            R.id.add_birthdays to { tryAddBirthdays() },
+            R.id.add_anniversaries to { tryAddAnniversaries() },
+            R.id.settings to { launchSettings() },
+            R.id.about to { launchAbout() },
+        )
+        simpleActions[itemId]?.let {
+            it.invoke()
+            return true
         }
-        return true
+        if (itemId == R.id.refresh_caldav_calendars) {
+            if (config.caldavSync) refreshCalDAVCalendars(true)
+            if (config.googleSyncEnabled) GoogleSyncWorker.enqueueImmediate(applicationContext)
+            return true
+        }
+        return false
     }
 
     override fun onBackPressedCompat(): Boolean {
