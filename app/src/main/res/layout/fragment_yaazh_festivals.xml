@@ -120,7 +120,7 @@
         android:layout_marginHorizontal="14dp"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_yaazh_card"
-        android:hint="Search festival, Viratham or Tamil month..."
+        android:hint="@string/yaazh_festivals_search_hint"
         android:importantForAutofill="no"
         android:inputType="text"
         android:paddingHorizontal="12dp"

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/reminder_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -47,7 +48,9 @@
             android:id="@+id/reminder_item_switch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:thumbTint="@color/yaazh_switch_thumb_tint"
+            app:trackTint="@color/yaazh_switch_track_tint" />
     </LinearLayout>
 
     <LinearLayout

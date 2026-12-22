@@ -5,12 +5,14 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.hasDummyAlarm
 import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.calendar.jobs.AppStartupWorker
+import org.fossify.calendar.tamil.ui.YaazhLocaleHelper
 import org.fossify.commons.FossifyApp
 
 class App : FossifyApp() {
     override fun onCreate() {
         initializeYaazhHeritageDefaults()
         super.onCreate()
+        YaazhLocaleHelper.applyAppLocale(this)
         if (!hasDummyAlarm()) {
             AppStartupWorker.start(this)
         }

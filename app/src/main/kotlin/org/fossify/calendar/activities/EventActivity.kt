@@ -125,7 +125,6 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getDatePickerDialogTheme
-import org.fossify.commons.extensions.getFormattedMinutes
 import org.fossify.commons.extensions.getIntValue
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -1318,7 +1317,7 @@ class EventActivity : SimpleActivity() {
     }
 
     private fun updateReminder1Text() {
-        binding.eventReminder1.text = getFormattedMinutes(mReminder1Minutes)
+        binding.eventReminder1.text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this, mReminder1Minutes)
     }
 
     private fun updateReminder2Text() {
@@ -1328,7 +1327,7 @@ class EventActivity : SimpleActivity() {
                 text = resources.getString(R.string.add_another_reminder)
                 alpha = 0.4f
             } else {
-                text = getFormattedMinutes(mReminder2Minutes)
+                text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this, mReminder2Minutes)
                 alpha = 1f
             }
         }
@@ -1343,7 +1342,7 @@ class EventActivity : SimpleActivity() {
                 text = resources.getString(R.string.add_another_reminder)
                 alpha = 0.4f
             } else {
-                text = getFormattedMinutes(mReminder3Minutes)
+                text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this, mReminder3Minutes)
                 alpha = 1f
             }
         }

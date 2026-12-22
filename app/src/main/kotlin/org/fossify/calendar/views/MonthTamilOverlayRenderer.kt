@@ -332,15 +332,15 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     companion object {
         private const val TAMIL_TEXT_SCALE = 0.85f
         private const val MONTH_DAY1_TEXT_SCALE = 0.78f
-        private const val TILE_ICON_DP = 13f
-        private const val TILE_ICON_MAX_RATIO = 0.25f
-        private const val TILE_ICON_TOP_DP = 2.5f
+        private const val TILE_ICON_DP = 15.5f
+        private const val TILE_ICON_MAX_RATIO = 0.28f
+        private const val TILE_ICON_TOP_DP = 2.0f
         private const val FULL_ICON_ALPHA = 255
         private const val MUTED_ICON_ALPHA = 115
         private const val GOLD_STROKE_DP = 2.2f
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
-        private const val BADGE_RIGHT_PAD_MULT = 3f
+        private const val BADGE_RIGHT_PAD_MULT = 2.6f
         private const val PILL_INSET_DP = 2f
         private const val PILL_RADIUS_DP = 6f
         private const val ROUNDED_TILE_RADIUS_DP = 10f

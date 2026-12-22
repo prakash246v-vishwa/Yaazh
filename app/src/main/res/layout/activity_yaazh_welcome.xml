@@ -53,7 +53,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="✦  Thirukanitha Tamil Solar Calendar &amp; Panchangam"
+                android:text="@string/yaazh_welcome_feature_1"
                 android:textColor="@color/yaazh_text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -62,7 +62,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="✦  Tamil Festivals, Viratham &amp; Subha Muhurtham Finder"
+                android:text="@string/yaazh_welcome_feature_2"
                 android:textColor="@color/yaazh_text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -71,7 +71,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="✦  Bidirectional Google Calendar Sync &amp; CalDAV Support"
+                android:text="@string/yaazh_welcome_feature_3"
                 android:textColor="@color/yaazh_text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />

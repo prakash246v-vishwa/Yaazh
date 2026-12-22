@@ -28,32 +28,41 @@ class YaazhMoreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.moreGoogleSyncBtn.setOnClickListener {
+        binding.moreGoogleSyncRow.setOnClickListener {
             startActivity(Intent(requireContext(), GoogleSyncActivity::class.java))
         }
-        binding.moreSettingsBtn.setOnClickListener {
+        binding.moreSettingsRow.setOnClickListener {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))
         }
-        binding.moreCustomizationBtn.setOnClickListener {
+        binding.moreCustomizationRow.setOnClickListener {
             startActivity(Intent(requireContext(), YaazhCustomizationActivity::class.java))
         }
-        binding.moreDateConverterBtn.setOnClickListener {
+        binding.moreDateConverterRow.setOnClickListener {
             startActivity(Intent(requireContext(), DateConverterActivity::class.java))
         }
-        binding.moreCityPickerBtn.setOnClickListener {
+        binding.moreCityPickerRow.setOnClickListener {
             activity?.let { act ->
                 CityPickerDialog.show(act) { city ->
-                    act.toast("${city.nameTa} (${city.nameEn})")
+                    act.toast(YaazhLabels.pickCompact(
+                        act,
+                        city.nameTa,
+                        city.nameEn
+                    ))
+                    refreshContent()
                 }
             }
         }
-        binding.moreManageCalendarsBtn.setOnClickListener {
+        binding.moreManageCalendarsRow.setOnClickListener {
             startActivity(Intent(requireContext(), ManageCalendarsActivity::class.java))
         }
     }
 
     override fun onResume() {
         super.onResume()
+        refreshContent()
+    }
+
+    private fun refreshContent() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.moreScroll.setBackgroundColor(palette.backgroundColor)
@@ -64,15 +73,64 @@ class YaazhMoreFragment : Fragment() {
             bottomCornerDp = BANNER_CORNER_DP
         )
         YaazhArtworkHelper.applyCrest(binding.moreBrandCrest, org.fossify.calendar.R.drawable.art_yaazh_crest)
-        val syncLbl = YaazhLabels.pickCompact(ctx, "Google Calendar ஒத்திசைவு", "Google Calendar Sync")
-        binding.moreGoogleSyncBtn.text = syncLbl
+        YaazhThemeHelper.styleCard(binding.moreListCard, palette)
+
+        val titles = listOf(
+            binding.moreGoogleSyncBtn,
+            binding.moreSettingsBtn,
+            binding.moreCustomizationBtn,
+            binding.moreDateConverterBtn,
+            binding.moreCityPickerBtn,
+            binding.moreManageCalendarsBtn
+        )
+        titles.forEach { it.setTextColor(palette.primaryColor) }
+
+        val subtitles = listOf(
+            binding.moreGoogleSyncSubtitle,
+            binding.moreSettingsSubtitle,
+            binding.moreCustomizationSubtitle,
+            binding.moreDateConverterSubtitle,
+            binding.moreCityPickerSubtitle,
+            binding.moreManageCalendarsSubtitle
+        )
+        subtitles.forEach { it.setTextColor(palette.mutedTextColor) }
+
+        val icons = listOf(
+            binding.moreGoogleSyncIcon,
+            binding.moreSettingsIcon,
+            binding.moreCustomizationIcon,
+            binding.moreDateConverterIcon,
+            binding.moreCityPickerIcon,
+            binding.moreManageCalendarsIcon
+        )
+        icons.forEach { it.setColorFilter(palette.primaryColor) }
+
+        val chevrons = listOf(
+            binding.moreGoogleSyncChevron,
+            binding.moreSettingsChevron,
+            binding.moreCustomizationChevron,
+            binding.moreDateConverterChevron,
+            binding.moreCityPickerChevron,
+            binding.moreManageCalendarsChevron
+        )
+        chevrons.forEach { it.setColorFilter(palette.accentColor) }
+
+        binding.moreGoogleSyncBtn.text = YaazhLabels.pickCompact(ctx, "Google Calendar ஒத்திசைவு", "Google Calendar Sync")
+        binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickCompact(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
         binding.moreSettingsBtn.text = YaazhLabels.pickCompact(ctx, "அமைப்புகள்", "Settings")
+        binding.moreSettingsSubtitle.text = YaazhLabels.pickCompact(ctx, "காலண்டர், அறிவிப்புகள் & காப்பு", "Calendar, Notifications & Backup")
         binding.moreCustomizationBtn.text = YaazhLabels.pickCompact(ctx, "தோற்ற அமைப்புகள்", "Appearance Customization")
+        binding.moreCustomizationSubtitle.text = YaazhLabels.pickCompact(ctx, "தீம், தேதி பெட்டி & எழுத்துரு", "Theme, Date Box & Fonts")
         binding.moreDateConverterBtn.text = YaazhLabels.pickCompact(ctx, "தமிழ் தேதி மாற்றி", "Tamil Date Converter")
+        binding.moreDateConverterSubtitle.text = YaazhLabels.pickCompact(ctx, "கிரிகோரியன் ↔ தமிழ் நாள்", "Gregorian ↔ Tamil Date")
         binding.moreManageCalendarsBtn.text = YaazhLabels.pickCompact(ctx, "காலண்டர் மேலாண்மை", "Manage Calendars")
+        binding.moreManageCalendarsSubtitle.text = YaazhLabels.pickCompact(ctx, "நிகழ்வு வகைகள் & ஒத்திசைவு", "Event types & sync")
         binding.moreAttributionText.setTextColor(palette.mutedTextColor)
+
         val city = CityRepository.getSelectedCity(ctx)
-        binding.moreCityPickerBtn.text = "📍 ${city.nameTa} (${city.nameEn})"
+        binding.moreCityPickerBtn.text = YaazhLabels.pickCompact(ctx, "பஞ்சாங்க நகரம்", "Panchangam City")
+        val cityLabel = YaazhLabels.pick(ctx, city.nameTa, city.nameEn)
+        binding.moreCityPickerSubtitle.text = "📍 $cityLabel"
     }
 
     override fun onDestroyView() {

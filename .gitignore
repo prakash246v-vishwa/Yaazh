@@ -12,3 +12,6 @@ keystore.properties
 fastlane/fastlane.json
 fastlane/report.xml
 .kotlin/
+
+.tmp-artifacts/
+__pycache__/

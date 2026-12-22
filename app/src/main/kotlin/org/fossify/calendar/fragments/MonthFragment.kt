@@ -221,7 +221,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     binding.monthTamilHero.text = heroLabel
                     binding.monthTamilSubtitle.text = subtitle
                     binding.monthTamilSubtitle.beVisible()
-                    val vidhiLabel = YaazhLabels.pickCompact(ctx, "விதி Reminder", "Viratham Reminder")
+                    val vidhiLabel = YaazhLabels.pickCompact(ctx, "விரத நினைவூட்டல்", "Viratham Reminder")
                     binding.monthReminderText.text = if (nextReminderHighlight != null) {
                         "$vidhiLabel • $nextReminderHighlight"
                     } else {
@@ -370,7 +370,7 @@ private object MonthTamilChrome {
         binding.monthImportantHeader.text =
             YaazhLabels.pickCompact(ctx, "இந்த மாத முக்கிய நாட்கள்", "Important Days This Month")
         binding.monthImportantViewAll.text =
-            YaazhLabels.pickCompact(ctx, "View All >", "View All >")
+            YaazhLabels.pickCompact(ctx, "அனைத்தும் >", "View All >")
         binding.monthImportantHeader.setTextColor(palette.primaryColor)
         binding.monthImportantViewAll.setTextColor(palette.accentColor)
         binding.monthImportantSummary.setTextColor(palette.textColor)

@@ -12,6 +12,8 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
+import org.fossify.calendar.tamil.models.BilingualText
+import org.fossify.calendar.tamil.models.CityLocation
 import org.fossify.calendar.tamil.models.PanchangamInfo
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -82,13 +84,13 @@ class PanchangamFragment : Fragment() {
             val info = TamilPackRepository(ctx).getDayInfo(dateToLoad, city)
             activity?.runOnUiThread {
                 if (_binding != null) {
-                    renderInfo(info, city.nameEn, city.timeZoneId)
+                    renderInfo(info, city, city.timeZoneId)
                 }
             }
         }
     }
 
-    private fun renderInfo(info: TamilDayInfo, cityName: String, tzId: String) {
+    private fun renderInfo(info: TamilDayInfo, city: CityLocation, tzId: String) {
         val ctx = requireContext()
         val palette = YaazhThemeHelper.getPalette(ctx)
         val use24h = ctx.config.use24HourFormat
@@ -109,7 +111,11 @@ class PanchangamFragment : Fragment() {
             "✦ $gmtTitle ${info.gregorianDay}, ${info.gregorianYear} • $weekdayStr"
         binding.panchangamTamilSubtitle.text =
             "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
-        binding.panchangamCityChip.text = "📍 $cityName"
+        val cityLabel = YaazhThemeHelper.formatBilingual(
+            ctx,
+            BilingualText(city.nameTa, city.nameEn)
+        )
+        binding.panchangamCityChip.text = "📍 $cityLabel"
         binding.panchangamTodayChip.text = YaazhLabels.pickCompact(ctx, "இன்று", getString(R.string.go_to_today))
         binding.panchangamOpenConverterBtn.text = YaazhLabels.pickCompact(
             ctx,

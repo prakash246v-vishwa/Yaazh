@@ -7,6 +7,8 @@ import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
 import org.fossify.calendar.tamil.models.BilingualText
 
 internal object YaazhLabels {
+    private const val MINUTES_PER_HOUR = 60
+    private const val MINUTES_PER_DAY = 1440
     private val GREGORIAN_MONTHS_TA = arrayOf(
         "ஜனவரி", "பெப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்",
         "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"
@@ -51,4 +53,41 @@ internal object YaazhLabels {
     }
 
     fun isEnglishOnly(context: Context): Boolean = context.config.tamilLanguageMode == TAMIL_LANG_ENGLISH_ONLY
+
+    fun reminderBefore(context: Context, minutes: Int): String {
+        if (minutes < 0) {
+            return pick(context, "நினைவூட்டல் இல்லை", "No reminder")
+        }
+        if (minutes == 0) {
+            return pick(context, "நிகழ்வு நேரத்தில்", "At event time")
+        }
+        val ta: String
+        val en: String
+        when {
+            minutes % MINUTES_PER_DAY == 0 -> {
+                val days = minutes / MINUTES_PER_DAY
+                ta = if (days == 1) "1 நாள் முன்" else "$days நாட்கள் முன்"
+                en = if (days == 1) "1 day before" else "$days days before"
+            }
+
+            minutes % MINUTES_PER_HOUR == 0 -> {
+                val hours = minutes / MINUTES_PER_HOUR
+                ta = if (hours == 1) "1 மணி நேரத்திற்கு முன்" else "$hours மணி நேரங்களுக்கு முன்"
+                en = if (hours == 1) "1 hour before" else "$hours hours before"
+            }
+
+            minutes < MINUTES_PER_HOUR -> {
+                ta = "$minutes நிமிடங்களுக்கு முன்"
+                en = "$minutes minutes before"
+            }
+
+            else -> {
+                val hours = minutes / MINUTES_PER_HOUR
+                val mins = minutes % MINUTES_PER_HOUR
+                ta = "$hours மணி $mins நிமிடம் முன்"
+                en = "$hours hr $mins min before"
+            }
+        }
+        return pick(context, ta, en)
+    }
 }

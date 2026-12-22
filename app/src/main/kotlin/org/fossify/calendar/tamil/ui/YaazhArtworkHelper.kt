@@ -41,6 +41,7 @@ private const val DARK_RIM_ALPHA = 44
 private const val DARK_GOLD_R = 212
 private const val DARK_GOLD_G = 175
 private const val DARK_GOLD_B = 55
+private const val DARK_HALO_PAD_DP = 3f
 
 internal object YaazhArtworkHelper {
     private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
@@ -69,6 +70,12 @@ internal object YaazhArtworkHelper {
         isDarkTheme: Boolean = imageView.context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST,
     ) {
         applyCutoutIcon(imageView, resId)
+        val padPx = if (isDarkTheme) {
+            (DARK_HALO_PAD_DP * imageView.resources.displayMetrics.density).toInt()
+        } else {
+            0
+        }
+        imageView.setPadding(padPx, padPx, padPx, padPx)
         imageView.background = if (isDarkTheme) {
             GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -174,6 +181,10 @@ internal object YaazhArtworkHelper {
 
 private object ArtworkCutoutProcessor {
     fun removeBorderBackground(src: Bitmap, cropToContent: Boolean): Bitmap {
+        val cornerAlpha = (src.getPixel(0, 0) ushr ALPHA_CHANNEL_SHIFT) and BYTE_MASK
+        if (cornerAlpha < FEATHER_MAX_ALPHA) {
+            return src
+        }
         val w = src.width
         val h = src.height
         val pixels = IntArray(w * h)

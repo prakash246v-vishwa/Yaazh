@@ -57,10 +57,14 @@ def tap_by_resource_id(root: ET.Element, res_id: str) -> bool:
     return False
 
 
-def tap_by_text(root: ET.Element, text_substr: str) -> bool:
-    target = text_substr.lower()
+def tap_by_text(root: ET.Element, text_substr) -> bool:
+    targets = (
+        (text_substr,) if isinstance(text_substr, str) else tuple(text_substr)
+    )
+    targets = tuple(t.lower() for t in targets)
     for node in root.iter("node"):
-        if target in node.attrib.get("text", "").lower():
+        node_text = node.attrib.get("text", "").lower()
+        if any(t in node_text for t in targets):
             m = BOUNDS_RE.match(node.attrib.get("bounds", ""))
             if m:
                 x1, y1, x2, y2 = map(int, m.groups())
@@ -193,9 +197,9 @@ def main(argv: list[str]) -> int:
         return False
 
     for view_label, fname in (
-        ("Daily", "10_day_view.png"),
-        ("Weekly", "11_week_view.png"),
-        ("Yearly", "12_year_view.png"),
+        (("Daily", "நாள் காட்சி"), "10_day_view.png"),
+        (("Weekly", "வாரம்"), "11_week_view.png"),
+        (("Yearly", "ஆண்டு"), "12_year_view.png"),
     ):
         assert open_chooser(root), f"Could not open view chooser before {fname}"
         time.sleep(1.5)

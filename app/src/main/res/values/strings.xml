@@ -382,6 +382,9 @@
     <string name="yaazh_attribution_notice">Based on Fossify Calendar (GPL-3.0). Modified for யாழ் – YAAZH Tamil Calendar.</string>
     <string name="yaazh_welcome_title">யாழ் – YAAZH Tamil Calendar</string>
     <string name="yaazh_welcome_subtitle">Offline-first Thirukanitha Panchangam, Tamil Solar Calendar, Viratham Alerts &amp; Google Calendar Sync.</string>
+    <string name="yaazh_welcome_feature_1">✦  Thirukanitha Tamil Solar Calendar &amp; Panchangam</string>
+    <string name="yaazh_welcome_feature_2">✦  Tamil Festivals, Viratham &amp; Subha Muhurtham Finder</string>
+    <string name="yaazh_welcome_feature_3">✦  Bidirectional Google Calendar Sync &amp; CalDAV Support</string>
     <string name="yaazh_continue_with_google">Continue with Google</string>
     <string name="yaazh_continue_offline">Use Offline Only (Local Calendar)</string>
     <string name="yaazh_google_sync_title">Google Calendar Sync</string>
@@ -415,4 +418,12 @@
     <string name="yaazh_snooze_1h">Snooze 1h</string>
     <string name="yaazh_mark_done">Complete</string>
     <string name="yaazh_customization_saved">Appearance settings applied</string>
+    <string name="yaazh_converter_greg_to_tamil">Gregorian → Tamil</string>
+    <string name="yaazh_converter_pick_greg">Pick Gregorian Date</string>
+    <string name="yaazh_converter_tamil_to_greg">Tamil → Gregorian</string>
+    <string name="yaazh_converter_day_hint">Day (1-32)</string>
+    <string name="yaazh_converter_anchor_year_hint">Gregorian Anchor Year</string>
+    <string name="yaazh_converter_to_greg">Convert to Gregorian</string>
+    <string name="yaazh_converter_not_found">Date not found for that month/day</string>
+    <string name="yaazh_festivals_search_hint">Search festival, Viratham or Tamil month...</string>
 </resources>

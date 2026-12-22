@@ -1440,6 +1440,7 @@ class SettingsActivity : SimpleActivity() {
                 config.tamilLanguageMode = chosen as Int
                 settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
                 setupScreen9OverviewCards()
+                org.fossify.calendar.tamil.ui.YaazhLocaleHelper.applyAppLocale(this@SettingsActivity)
             }
         }
 
@@ -1502,6 +1503,23 @@ class SettingsActivity : SimpleActivity() {
             binding = binding,
             languageSummary = getTamilLangModeText(config.tamilLanguageMode)
         )
+        val sectionColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
+        listOf(
+            binding.settingsColorCustomizationSectionLabel,
+            binding.settingsYaazhSectionLabel,
+            binding.settingsGeneralSettingsLabel,
+            binding.settingsRemindersLabel,
+            binding.settingsCaldavLabel,
+            binding.settingsNewEventsLabel,
+            binding.settingsWeeklyViewLabel,
+            binding.settingsMonthlyViewLabel,
+            binding.settingsEventListsLabel,
+            binding.settingsWidgetsLabel,
+            binding.settingsEventsLabel,
+            binding.settingsTasksLabel,
+            binding.settingsBackupsLabel,
+            binding.settingsMigratingLabel
+        ).forEach { it.setTextColor(sectionColor) }
     }
 
     private fun getTamilLangModeText(mode: Int): String = when (mode) {

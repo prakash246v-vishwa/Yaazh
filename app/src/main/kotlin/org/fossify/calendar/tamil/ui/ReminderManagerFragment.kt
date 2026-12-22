@@ -144,7 +144,7 @@ class ReminderManagerFragment : Fragment() {
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.remindersRoot.setBackgroundColor(palette.backgroundColor)
         binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
-        val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய Reminder", getString(R.string.yaazh_add_reminder))
+        val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய நினைவூட்டல்", getString(R.string.yaazh_add_reminder))
         binding.remindersAddNewBtn.text = addLabel
         binding.remindersTabUpcoming.text = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
         binding.remindersTabCompleted.text = YaazhLabels.pickCompact(ctx, "முடிந்தது", "Completed")
@@ -152,7 +152,7 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersTabViratham.text = YaazhLabels.pickCompact(ctx, "விரதம்", "Viratham")
         binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
             ctx,
-            "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய Reminder' அழுத்தி சேர்க்கலாம்.",
+            "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய நினைவூட்டல்' அழுத்தி சேர்க்கலாம்.",
             "No reminders in this tab yet. Tap + New Reminder to schedule one."
         )
 

@@ -89,7 +89,7 @@ class DateConverterActivity : SimpleActivity() {
                 td.dayOfMonth
             )
         } else {
-            "Date not found for that month/day"
+            getString(R.string.yaazh_converter_not_found)
         }
     }
 

@@ -3,6 +3,7 @@ package org.fossify.calendar.helpers
 import android.content.Context
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.seconds
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import org.joda.time.LocalDate
@@ -43,7 +44,7 @@ object Formatter {
     fun getDayTitle(context: Context, dayCode: String, addDayOfWeek: Boolean = true): String {
         val date = getDateFromCode(context, dayCode)
         val dateTime = getDateTimeFromCode(dayCode)
-        val day = dateTime.toString(DAY_OF_WEEK_PATTERN)
+        val day = YaazhLabels.weekdayShort(context, dateTime.dayOfWeek % 7)
         return if (addDayOfWeek)
             "$date ($day)"
         else

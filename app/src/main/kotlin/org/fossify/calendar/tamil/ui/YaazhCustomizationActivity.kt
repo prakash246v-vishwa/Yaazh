@@ -66,6 +66,23 @@ class YaazhCustomizationActivity : SimpleActivity() {
             "முன்னோட்டம் பார்க்கவும்",
             getString(R.string.yaazh_preview_button)
         )
+        binding.customDateBoxLabel.text = YaazhLabels.pick(this, "தேதி பெட்டி பாணி", "Date Box Style")
+        binding.customColorsLabel.text = YaazhLabels.pick(this, "நிறங்கள்", "Colors")
+        binding.customBorderLabel.text = YaazhLabels.pick(this, "விளிம்பு பாணி", "Border Style")
+        binding.customFontLabel.text = YaazhLabels.pick(this, "எழுத்துரு பாணி", "Font Style")
+        binding.customThemeLabel.text = YaazhLabels.pick(this, "தீம்", "Theme")
+        binding.borderSolid.text = YaazhLabels.pick(this, "திடம்", "Solid")
+        binding.borderDashed.text = YaazhLabels.pick(this, "கோடு", "Dashed")
+        binding.borderNone.text = YaazhLabels.pick(this, "இல்லை", "None")
+        binding.themeCreamLabel.text = YaazhLabels.pick(this, "கிரீம்", "Cream")
+        binding.themeTempleGoldLabel.text = YaazhLabels.pick(this, "தங்கம்", "Gold")
+        binding.themeEmeraldMistLabel.text = YaazhLabels.pick(this, "மரகதம்", "Emerald")
+        binding.themeDarkForestLabel.text = YaazhLabels.pick(this, "இரவு", "Night")
+        binding.customPreviewGregorian.text = YaazhLabels.pick(
+            this,
+            "15 ஜன 2027 • வெள்ளிக்கிழமை",
+            "15 Jan 2027 • Friday"
+        )
         binding.customBackBtn.setOnClickListener { finish() }
 
         setupVisualOptionClicks()

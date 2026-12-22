@@ -29,7 +29,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Gregorian → Tamil"
+                android:text="@string/yaazh_converter_greg_to_tamil"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -38,7 +38,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Pick Gregorian Date" />
+                android:text="@string/yaazh_converter_pick_greg" />
 
             <TextView
                 android:id="@+id/converter_greg_result"
@@ -59,7 +59,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tamil → Gregorian"
+                android:text="@string/yaazh_converter_tamil_to_greg"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -80,7 +80,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Day (1-32)"
+                    android:hint="@string/yaazh_converter_day_hint"
                     android:inputType="number"
                     android:text="1" />
 
@@ -90,7 +90,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:hint="Gregorian Anchor Year"
+                    android:hint="@string/yaazh_converter_anchor_year_hint"
                     android:inputType="number"
                     android:text="2026" />
             </LinearLayout>
@@ -100,7 +100,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Convert to Gregorian" />
+                android:text="@string/yaazh_converter_to_greg" />
 
             <TextView
                 android:id="@+id/converter_tamil_result"
