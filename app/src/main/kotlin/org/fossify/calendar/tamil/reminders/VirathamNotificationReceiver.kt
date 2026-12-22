@@ -57,7 +57,7 @@ class VirathamNotificationReceiver : BroadcastReceiver() {
         val channelName = context.getString(R.string.yaazh_viratham_reminder_channel)
         val channelId = NotificationTones.channelIdFor(toneId)
         val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH)
-        val soundUri = NotificationTones.soundUri(context, toneId)
+        val soundUri = NotificationTones.soundUri(toneId)
         if (soundUri != null) {
             val usage = if (NotificationTones.normalize(toneId) == NotificationTones.TONE_ALARM) {
                 AudioAttributes.USAGE_ALARM

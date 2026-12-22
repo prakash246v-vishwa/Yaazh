@@ -79,20 +79,21 @@ object GoogleSyncManager {
         }
         val initialToken = GoogleAuthManager.getCachedAccessToken(accountEmail)
             ?: GoogleAuthManager.requestSilentAccessToken(context, accountEmail)
-        if (initialToken.isNullOrBlank()) {
+        val firstAttempt = if (initialToken.isNullOrBlank()) {
             markConsentRequired(context, accountEmail, "Re-consent needed")
-            return SyncSummary(success = false, errorMessage = "Re-consent needed", needsReconnect = true)
+            SyncSummary(success = false, errorMessage = "Re-consent needed", needsReconnect = true)
+        } else {
+            syncAccountWithToken(context, accountEmail, initialToken, apiClient)
         }
-        val firstAttempt = syncAccountWithToken(context, accountEmail, initialToken, apiClient)
         if (!firstAttempt.needsReconnect) return firstAttempt
-
         GoogleAuthManager.cacheAccessToken(accountEmail, null)
         val refreshedToken = GoogleAuthManager.requestSilentAccessToken(context, accountEmail)
-        if (refreshedToken.isNullOrBlank()) {
+        return if (refreshedToken.isNullOrBlank()) {
             markConsentRequired(context, accountEmail, firstAttempt.errorMessage.ifBlank { "Re-consent needed" })
-            return firstAttempt
+            firstAttempt
+        } else {
+            syncAccountWithToken(context, accountEmail, refreshedToken, apiClient)
         }
-        return syncAccountWithToken(context, accountEmail, refreshedToken, apiClient)
     }
 
     private fun markConsentRequired(context: Context, email: String, error: String) {

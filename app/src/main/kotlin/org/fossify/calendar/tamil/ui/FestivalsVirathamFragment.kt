@@ -163,6 +163,7 @@ private object ObservanceRowsBuilder {
     }
 }
 
+@Suppress("TooManyFunctions")
 class FestivalsVirathamFragment : Fragment() {
     data class ObservanceRow(
         val date: LocalDate,
@@ -457,16 +458,18 @@ class FestivalsVirathamFragment : Fragment() {
             configs = cachedConfigs,
             overrides = cachedOverrides,
             palette = palette,
-            onOpenDay = { row ->
-                (activity as? org.fossify.calendar.activities.MainActivity)?.openPanchangamForDay(row.date)
-            },
-            onToggle = { row, checked -> onOccurrenceToggle(row, checked) },
-            onEdit = { row -> showOccurrenceEditor(row) },
-            onAdd = { row ->
-                activity?.let { act ->
-                    YaazhThemeHelper.addObservanceToPersonalCalendar(act, row.date, row.title, row.description)
+            callbacks = VirathamOccurrenceCallbacks(
+                onOpenDay = { row ->
+                    (activity as? org.fossify.calendar.activities.MainActivity)?.openPanchangamForDay(row.date)
+                },
+                onToggle = { row, checked -> onOccurrenceToggle(row, checked) },
+                onEdit = { row -> showOccurrenceEditor(row) },
+                onAdd = { row ->
+                    activity?.let { act ->
+                        YaazhThemeHelper.addObservanceToPersonalCalendar(act, row.date, row.title, row.description)
+                    }
                 }
-            }
+            )
         )
     }
 
@@ -605,7 +608,7 @@ class FestivalsVirathamFragment : Fragment() {
         val dateCode = VirathamOccurrencePlanner.dateCode(row.date)
         val existing = cachedOverrides[VirathamOccurrencePlanner.overrideKey(typeKey, dateCode)]
         val density = act.resources.displayMetrics.density
-        val pad = (16 * density).toInt()
+        val pad = (OCCURRENCE_EDITOR_PAD_DP * density).toInt()
         val root = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
@@ -790,15 +793,19 @@ class FestivalsVirathamFragment : Fragment() {
         override fun getItemCount(): Int = items.size
     }
 
+    private data class VirathamOccurrenceCallbacks(
+        val onOpenDay: (ObservanceRow) -> Unit,
+        val onToggle: (ObservanceRow, Boolean) -> Unit,
+        val onEdit: (ObservanceRow) -> Unit,
+        val onAdd: (ObservanceRow) -> Unit,
+    )
+
     private class VirathamOccurrenceAdapter(
         private val items: List<ObservanceRow>,
         private val configs: Map<String, VirathamReminderEntity>,
         private val overrides: Map<String, VirathamOccurrenceEntity>,
         private val palette: YaazhThemeHelper.HeritagePalette,
-        private val onOpenDay: (ObservanceRow) -> Unit,
-        private val onToggle: (ObservanceRow, Boolean) -> Unit,
-        private val onEdit: (ObservanceRow) -> Unit,
-        private val onAdd: (ObservanceRow) -> Unit,
+        private val callbacks: VirathamOccurrenceCallbacks,
     ) : RecyclerView.Adapter<VirathamOccurrenceAdapter.Holder>() {
         class Holder(val binding: ItemYaazhVirathamOccurrenceBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -835,14 +842,14 @@ class FestivalsVirathamFragment : Fragment() {
             b.virathamOccurrenceSwitch.isChecked =
                 VirathamOccurrencePlanner.isEnabledForDate(config, overrides, row.date)
             b.virathamOccurrenceSwitch.setOnCheckedChangeListener { _, checked ->
-                onToggle(row, checked)
+                callbacks.onToggle(row, checked)
             }
             b.virathamOccurrenceNotesBtn.setTextColor(palette.accentColor)
-            b.virathamOccurrenceNotesBtn.setOnClickListener { onEdit(row) }
+            b.virathamOccurrenceNotesBtn.setOnClickListener { callbacks.onEdit(row) }
             b.virathamOccurrenceAddBtn.setTextColor(palette.accentColor)
             b.virathamOccurrenceAddBtn.contentDescription = ctx.getString(R.string.yaazh_add_to_calendar)
-            b.virathamOccurrenceAddBtn.setOnClickListener { onAdd(row) }
-            b.root.setOnClickListener { onOpenDay(row) }
+            b.virathamOccurrenceAddBtn.setOnClickListener { callbacks.onAdd(row) }
+            b.root.setOnClickListener { callbacks.onOpenDay(row) }
         }
 
         override fun getItemCount(): Int = items.size
@@ -850,6 +857,7 @@ class FestivalsVirathamFragment : Fragment() {
 
     companion object {
         const val ARG_VIRATHAM_TYPE = "arg_viratham_type"
+        private const val OCCURRENCE_EDITOR_PAD_DP = 16
         private const val TAB_FESTIVALS = 0
         private const val TAB_VIRATHAM = 1
         private const val TAB_MUHURTHAM = 2

@@ -1604,6 +1604,38 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         switchBottomTab(TAB_FESTIVALS, null, typeKey)
     }
 
+    private fun buildYaazhTabFragment(
+        tabIndex: Int,
+        panchangamDate: org.joda.time.LocalDate?,
+        virathamTypeKey: String?,
+    ): androidx.fragment.app.Fragment {
+        return when (tabIndex) {
+            TAB_PANCHANGAM -> PanchangamFragment().apply {
+                if (panchangamDate != null) {
+                    arguments = Bundle().apply {
+                        putString(
+                            PanchangamFragment.ARG_DAY_CODE,
+                            "%04d%02d%02d".format(
+                                panchangamDate.year,
+                                panchangamDate.monthOfYear,
+                                panchangamDate.dayOfMonth
+                            )
+                        )
+                    }
+                }
+            }
+            TAB_FESTIVALS -> FestivalsVirathamFragment().apply {
+                if (virathamTypeKey != null) {
+                    arguments = Bundle().apply {
+                        putString(FestivalsVirathamFragment.ARG_VIRATHAM_TYPE, virathamTypeKey)
+                    }
+                }
+            }
+            TAB_REMINDERS -> ReminderManagerFragment()
+            else -> YaazhMoreFragment()
+        }
+    }
+
     private fun switchBottomTab(
         tabIndex: Int,
         panchangamDate: org.joda.time.LocalDate? = null,
@@ -1622,31 +1654,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         syncHeaderChrome()
 
         if (!isCalendar) {
-            val fragment = when (tabIndex) {
-                TAB_PANCHANGAM -> PanchangamFragment().apply {
-                    if (panchangamDate != null) {
-                        arguments = Bundle().apply {
-                            putString(
-                                PanchangamFragment.ARG_DAY_CODE,
-                                "%04d%02d%02d".format(
-                                    panchangamDate.year,
-                                    panchangamDate.monthOfYear,
-                                    panchangamDate.dayOfMonth
-                                )
-                            )
-                        }
-                    }
-                }
-                TAB_FESTIVALS -> FestivalsVirathamFragment().apply {
-                    if (virathamTypeKey != null) {
-                        arguments = Bundle().apply {
-                            putString(FestivalsVirathamFragment.ARG_VIRATHAM_TYPE, virathamTypeKey)
-                        }
-                    }
-                }
-                TAB_REMINDERS -> ReminderManagerFragment()
-                else -> YaazhMoreFragment()
-            }
+            val fragment = buildYaazhTabFragment(tabIndex, panchangamDate, virathamTypeKey)
             supportFragmentManager.beginTransaction()
                 .replace(R.id.yaazh_tab_container, fragment)
                 .commit()

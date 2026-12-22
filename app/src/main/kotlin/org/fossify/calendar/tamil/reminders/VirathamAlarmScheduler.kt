@@ -31,50 +31,72 @@ object VirathamAlarmScheduler {
     fun rescheduleAll(context: Context) {
         val db = YaazhDatabase.getInstance(context)
         val allConfigs = db.virathamReminderDao().getAll()
-        val allTypes = VirathamType.entries
-
-        allTypes.forEachIndexed { idx, _ ->
+        VirathamType.entries.forEachIndexed { idx, _ ->
             val pending = buildPendingIntent(context, VIRATHAM_ALARM_BASE_REQUEST_CODE + idx, "", "", "", "", "", "")
             context.getAlarmManager().cancel(pending)
         }
-
         if (allConfigs.isEmpty()) return
-
         val configsByKey = allConfigs.associateBy { it.typeKey }
         val overridesByKey = db.virathamOccurrenceDao().getAll()
             .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
-        if (configsByKey.values.none { cfg ->
-                VirathamOccurrencePlanner.effectiveEnabled(cfg.enabled, null)
-        } && overridesByKey.values.none { it.enabled }) {
-            return
-        }
-
+        if (!hasAnythingEnabled(configsByKey, overridesByKey)) return
         val city = CityRepository.getSelectedCity(context)
         val tz = DateTimeZone.forID(city.timeZoneId)
         val nowMillis = System.currentTimeMillis()
         val today = LocalDate.now(tz)
         val scheduledTypes = HashSet<String>()
-
         for (offset in 0..LOOKAHEAD_DAYS) {
             if (scheduledTypes.size >= configsByKey.size) break
-            val candidate = today.plusDays(offset)
-            val td = TamilDateCalculator.computeTamilDate(candidate, city)
-            val pan = PanchangamCalculator.computePanchangam(candidate, city)
-            val matches = VirathamRulesEngine.detectObservances(td, pan)
-                .filter { it.virathamType != null }
-            for (match in matches) {
+            scheduleDay(
+                context = context,
+                candidate = today.plusDays(offset),
+                city = city,
+                tz = tz,
+                nowMillis = nowMillis,
+                configsByKey = configsByKey,
+                overridesByKey = overridesByKey,
+                scheduledTypes = scheduledTypes
+            )
+        }
+    }
+
+    private fun hasAnythingEnabled(
+        configsByKey: Map<String, VirathamReminderEntity>,
+        overridesByKey: Map<String, org.fossify.calendar.tamil.data.VirathamOccurrenceEntity>,
+    ): Boolean {
+        val anyMasterOn = configsByKey.values.any { it.enabled }
+        val anyOverrideOn = overridesByKey.values.any { it.enabled }
+        return anyMasterOn || anyOverrideOn
+    }
+
+    private fun scheduleDay(
+        context: Context,
+        candidate: LocalDate,
+        city: CityLocation,
+        tz: DateTimeZone,
+        nowMillis: Long,
+        configsByKey: Map<String, VirathamReminderEntity>,
+        overridesByKey: Map<String, org.fossify.calendar.tamil.data.VirathamOccurrenceEntity>,
+        scheduledTypes: MutableSet<String>,
+    ) {
+        val td = TamilDateCalculator.computeTamilDate(candidate, city)
+        val pan = PanchangamCalculator.computePanchangam(candidate, city)
+        VirathamRulesEngine.detectObservances(td, pan)
+            .filter { it.virathamType != null }
+            .forEach { match ->
                 val typeKey = match.virathamType!!.key
-                if (typeKey in scheduledTypes) continue
-                val config = configsByKey[typeKey] ?: continue
-                if (!VirathamOccurrencePlanner.isEnabledForDate(config, overridesByKey, candidate)) continue
-                val scheduled = scheduleForOccurrence(
-                    context, config, candidate, match.title.ta, match.title.en, td, city, tz, nowMillis
-                )
-                if (scheduled) {
-                    scheduledTypes.add(typeKey)
+                if (typeKey !in scheduledTypes) {
+                    val config = configsByKey[typeKey]
+                    if (config != null &&
+                        VirathamOccurrencePlanner.isEnabledForDate(config, overridesByKey, candidate)
+                    ) {
+                        val scheduled = scheduleForOccurrence(
+                            context, config, candidate, match.title.ta, match.title.en, td, tz, nowMillis
+                        )
+                        if (scheduled) scheduledTypes.add(typeKey)
+                    }
                 }
             }
-        }
     }
 
     private fun scheduleForOccurrence(
@@ -84,7 +106,6 @@ object VirathamAlarmScheduler {
         titleTa: String,
         titleEn: String,
         td: org.fossify.calendar.tamil.models.TamilDate,
-        city: CityLocation,
         tz: DateTimeZone,
         nowMillis: Long,
     ): Boolean {

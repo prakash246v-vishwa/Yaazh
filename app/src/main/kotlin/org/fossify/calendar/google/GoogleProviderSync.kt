@@ -122,7 +122,7 @@ object GoogleProviderSync {
         context.config.caldavSync = true
         context.config.googleSyncEnabled = true
         context.config.lastGoogleSyncTs = nowSec
-        requestProviderSync(context, email)
+        requestProviderSync(email)
         context.calDAVHelper.refreshCalendars(false, true) {}
         return GoogleSyncManager.SyncSummary(
             success = true,
@@ -135,7 +135,7 @@ object GoogleProviderSync {
         val db = YaazhDatabase.getInstance(context)
         val account = db.googleAccountDao().getByEmail(email)
             ?: return GoogleSyncManager.SyncSummary(success = false, errorMessage = "Account not connected")
-        requestProviderSync(context, email)
+        requestProviderSync(email)
         context.calDAVHelper.refreshCalendars(false, true) {}
         val nowSec = System.currentTimeMillis() / MILLIS_PER_SEC
         db.googleAccountDao().upsert(account.copy(lastSyncedAt = nowSec, lastError = ""))
@@ -173,7 +173,7 @@ object GoogleProviderSync {
 
     private fun compositeId(email: String, providerId: Int): String = "$COMPOSITE_PREFIX$email|$providerId"
 
-    private fun requestProviderSync(context: Context, email: String) {
+    private fun requestProviderSync(email: String) {
         val extras = Bundle().apply {
             putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
             putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true)

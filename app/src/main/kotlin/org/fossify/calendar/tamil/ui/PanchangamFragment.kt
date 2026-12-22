@@ -33,6 +33,7 @@ import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.LocalDate
 
+@Suppress("TooManyFunctions")
 class PanchangamFragment : Fragment() {
     private var _binding: FragmentYaazhPanchangamBinding? = null
     private val binding get() = _binding!!
@@ -319,68 +320,9 @@ class PanchangamFragment : Fragment() {
         val container = binding.panchangamDayEventsContainer
         container.removeAllViews()
         val date = TamilFormatter.parseDayCode(info.dayCode) ?: currentDate
-        var renderedAny = false
-
-        info.observances.filter { it.virathamType != null }.forEach { obs ->
-            val vType = obs.virathamType ?: return@forEach
-            val config = configs[vType.key]
-            val effective = VirathamOccurrencePlanner.isEnabledForDate(config, overrides, date)
-            val timeStr = "%02d:%02d".format(config?.hour ?: 6, config?.minute ?: 0)
-            val tone = VirathamOccurrencePlanner.resolveToneId(config, overrides, date)
-            val notes = VirathamOccurrencePlanner.resolveNotes(config, overrides, date)
-            val stateLbl = if (effective) {
-                YaazhLabels.pickCompact(ctx, "அறிவிப்பு உள்ளது", "Alert on")
-            } else {
-                YaazhLabels.pickCompact(ctx, "அறிவிப்பு இல்லை", "Alert off")
-            }
-            val line = "🔔 ${YaazhThemeHelper.formatBilingual(ctx, obs.title)} • $timeStr • $tone • $stateLbl" +
-                if (notes.isNotBlank()) " • $notes" else ""
-            container.addView(TextView(ctx).apply {
-                text = line
-                textSize = 13f
-                setTextColor(palette.textColor)
-                setPadding(0, 4, 0, 4)
-            })
-            renderedAny = true
-        }
-
-        events.sortedBy { it.startTS }.forEach { event ->
-            val timeStr = if (event.getIsAllDay()) {
-                YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
-            } else {
-                Formatter.getTimeFromTS(ctx, event.startTS)
-            }
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 6, 0, 6)
-                setOnClickListener {
-                    Intent(ctx, getActivityToOpen(event.isTask())).apply {
-                        putExtra(EVENT_ID, event.id)
-                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
-                        ctx.startActivity(this)
-                    }
-                }
-            }
-            val timeView = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.32f)
-                text = timeStr
-                textSize = 12f
-                setTextColor(palette.primaryColor)
-            }
-            val titleView = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.68f)
-                text = event.title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textColor)
-            }
-            row.addView(timeView)
-            row.addView(titleView)
-            container.addView(row)
-            renderedAny = true
-        }
-
+        val renderedReminders = renderVirathamReminderLines(info, palette, configs, overrides, date, container)
+        val renderedEvents = renderDayEventRows(events, palette, container)
+        val renderedAny = renderedReminders || renderedEvents
         binding.panchangamDayEventsEmpty.visibility = if (renderedAny) View.GONE else View.VISIBLE
         if (!renderedAny) {
             binding.panchangamDayEventsEmpty.text = YaazhLabels.pickCompact(
@@ -392,6 +334,93 @@ class PanchangamFragment : Fragment() {
         }
     }
 
+    private fun renderVirathamReminderLines(
+        info: TamilDayInfo,
+        palette: YaazhThemeHelper.HeritagePalette,
+        configs: Map<String, VirathamReminderEntity>,
+        overrides: Map<String, VirathamOccurrenceEntity>,
+        date: org.joda.time.LocalDate,
+        container: LinearLayout,
+    ): Boolean {
+        val ctx = requireContext()
+        var renderedAny = false
+        info.observances.filter { it.virathamType != null }.forEach { obs ->
+            val vType = obs.virathamType ?: return@forEach
+            val config = configs[vType.key]
+            val effective = VirathamOccurrencePlanner.isEnabledForDate(config, overrides, date)
+            val hour = config?.hour ?: DEFAULT_REMINDER_HOUR
+            val minute = config?.minute ?: DEFAULT_REMINDER_MINUTE
+            val timeStr = "%02d:%02d".format(hour, minute)
+            val tone = VirathamOccurrencePlanner.resolveToneId(config, overrides, date)
+            val notes = VirathamOccurrencePlanner.resolveNotes(config, overrides, date)
+            val stateLbl = if (effective) {
+                YaazhLabels.pickCompact(ctx, "அறிவிப்பு உள்ளது", "Alert on")
+            } else {
+                YaazhLabels.pickCompact(ctx, "அறிவிப்பு இல்லை", "Alert off")
+            }
+            val baseLine = "🔔 ${YaazhThemeHelper.formatBilingual(ctx, obs.title)} • $timeStr • $tone • $stateLbl"
+            val line = if (notes.isNotBlank()) "$baseLine • $notes" else baseLine
+            container.addView(TextView(ctx).apply {
+                text = line
+                textSize = REMINDER_LINE_TEXT_SP
+                setTextColor(palette.textColor)
+                setPadding(ZERO_DIMENSION, REMINDER_LINE_PAD_DP, ZERO_DIMENSION, REMINDER_LINE_PAD_DP)
+            })
+            renderedAny = true
+        }
+        return renderedAny
+    }
+
+    private fun renderDayEventRows(
+        events: List<Event>,
+        palette: YaazhThemeHelper.HeritagePalette,
+        container: LinearLayout,
+    ): Boolean {
+        val ctx = requireContext()
+        var renderedAny = false
+        events.sortedBy { it.startTS }.forEach { event ->
+            val timeStr = if (event.getIsAllDay()) {
+                YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
+            } else {
+                Formatter.getTimeFromTS(ctx, event.startTS)
+            }
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(ZERO_DIMENSION, EVENT_ROW_PAD_DP, ZERO_DIMENSION, EVENT_ROW_PAD_DP)
+                setOnClickListener {
+                    Intent(ctx, getActivityToOpen(event.isTask())).apply {
+                        putExtra(EVENT_ID, event.id)
+                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                        ctx.startActivity(this)
+                    }
+                }
+            }
+            val timeView = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ZERO_DIMENSION, LinearLayout.LayoutParams.WRAP_CONTENT, EVENT_TIME_WEIGHT
+                )
+                text = timeStr
+                textSize = EVENT_TIME_TEXT_SP
+                setTextColor(palette.primaryColor)
+            }
+            val titleView = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ZERO_DIMENSION, LinearLayout.LayoutParams.WRAP_CONTENT, EVENT_TITLE_WEIGHT
+                )
+                text = event.title
+                textSize = EVENT_TITLE_TEXT_SP
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textColor)
+            }
+            row.addView(timeView)
+            row.addView(titleView)
+            container.addView(row)
+            renderedAny = true
+        }
+        return renderedAny
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -399,5 +428,15 @@ class PanchangamFragment : Fragment() {
 
     companion object {
         const val ARG_DAY_CODE = "arg_day_code"
+        private const val DEFAULT_REMINDER_HOUR = 6
+        private const val DEFAULT_REMINDER_MINUTE = 0
+        private const val REMINDER_LINE_TEXT_SP = 13f
+        private const val REMINDER_LINE_PAD_DP = 4
+        private const val EVENT_TIME_TEXT_SP = 12f
+        private const val EVENT_TITLE_TEXT_SP = 14f
+        private const val EVENT_ROW_PAD_DP = 6
+        private const val EVENT_TIME_WEIGHT = 0.32f
+        private const val EVENT_TITLE_WEIGHT = 0.68f
+        private const val ZERO_DIMENSION = 0
     }
 }

@@ -1,6 +1,5 @@
 package org.fossify.calendar.tamil.reminders
 
-import android.content.Context
 import android.media.RingtoneManager
 import android.net.Uri
 
@@ -16,9 +15,15 @@ object NotificationTones {
 
     val TONE_IDS = listOf(TONE_DEFAULT, TONE_SILENT, TONE_VIBRATE_ONLY, TONE_ALARM)
 
+    private const val VIBRATE_ONLY_PAUSE_MS = 200L
+    private const val VIBRATE_ONLY_PULSE_MS = 350L
+    private const val DEFAULT_VIBRATE_PAUSE_MS = 120L
+    private const val DEFAULT_VIBRATE_PULSE_MS = 180L
+    private const val VIBRATION_START_DELAY_MS = 0L
+
     fun normalize(toneId: String?): String = if (toneId in TONE_IDS) toneId!! else TONE_DEFAULT
 
-    fun soundUri(context: Context, toneId: String): Uri? {
+    fun soundUri(toneId: String): Uri? {
         return when (normalize(toneId)) {
             TONE_SILENT, TONE_VIBRATE_ONLY -> null
             TONE_ALARM -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
@@ -29,9 +34,15 @@ object NotificationTones {
 
     fun vibrationPattern(toneId: String): LongArray? {
         return when (normalize(toneId)) {
-            TONE_VIBRATE_ONLY -> longArrayOf(0L, 350L, 200L, 350L)
+            TONE_VIBRATE_ONLY -> longArrayOf(
+                VIBRATION_START_DELAY_MS, VIBRATE_ONLY_PULSE_MS,
+                VIBRATE_ONLY_PAUSE_MS, VIBRATE_ONLY_PULSE_MS
+            )
             TONE_SILENT -> null
-            else -> longArrayOf(0L, 180L, 120L, 180L)
+            else -> longArrayOf(
+                VIBRATION_START_DELAY_MS, DEFAULT_VIBRATE_PULSE_MS,
+                DEFAULT_VIBRATE_PAUSE_MS, DEFAULT_VIBRATE_PULSE_MS
+            )
         }
     }
 

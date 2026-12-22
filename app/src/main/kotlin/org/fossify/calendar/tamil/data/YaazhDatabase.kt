@@ -120,7 +120,10 @@ abstract class YaazhDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+        private const val FROM_VERSION = 2
+        private const val TO_VERSION = 3
+
+        val MIGRATION_2_3: Migration = object : Migration(FROM_VERSION, TO_VERSION) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `viratham_reminders` ADD COLUMN `tone_id` TEXT NOT NULL DEFAULT 'default'")
                 db.execSQL("ALTER TABLE `viratham_reminders` ADD COLUMN `notes` TEXT NOT NULL DEFAULT ''")

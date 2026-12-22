@@ -164,6 +164,10 @@ class SettingsActivity : SimpleActivity() {
         private const val PICK_SETTINGS_IMPORT_SOURCE_INTENT = 2
         private const val PICK_EVENTS_IMPORT_SOURCE_INTENT = 3
         private const val PICK_EVENTS_EXPORT_FILE_INTENT = 4
+        private const val LIGHT_LUMINANCE_THRESHOLD = 0.5
+        private const val SETTINGS_CARD_MARGIN_DP = 14
+        private const val SETTINGS_DIVIDER_MAX_HEIGHT_DP = 2
+        private const val SETTINGS_CARD_CORNER_DP = 12f
     }
 
     private var mStoredPrimaryColor = 0
@@ -1493,7 +1497,8 @@ class SettingsActivity : SimpleActivity() {
     private fun setupScreen9OverviewCards() {
         val palette = YaazhThemeHelper.getPalette(this)
         window.statusBarColor = palette.backgroundColor
-        val isLightBackground = androidx.core.graphics.ColorUtils.calculateLuminance(palette.backgroundColor) > 0.5
+        val luminance = androidx.core.graphics.ColorUtils.calculateLuminance(palette.backgroundColor)
+        val isLightBackground = luminance > LIGHT_LUMINANCE_THRESHOLD
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = isLightBackground
         binding.settingsToolbar.setBackgroundColor(palette.backgroundColor)
@@ -1515,7 +1520,12 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun applyYaazhPaletteToSettings(palette: YaazhThemeHelper.HeritagePalette) {
-        val sectionLabelIds = setOf(
+        cardifySettingsHolders(palette)
+        walkSettingsViews(binding.settingsHolder, palette, sectionLabelIds())
+    }
+
+    private fun sectionLabelIds(): Set<Int> {
+        return setOf(
             R.id.settings_color_customization_section_label,
             R.id.settings_yaazh_section_label,
             R.id.settings_general_settings_label,
@@ -1531,8 +1541,11 @@ class SettingsActivity : SimpleActivity() {
             R.id.settings_backups_label,
             R.id.settings_migrating_label
         )
+    }
+
+    private fun cardifySettingsHolders(palette: YaazhThemeHelper.HeritagePalette) {
         val density = resources.displayMetrics.density
-        val cardMargin = (14 * density).toInt()
+        val cardMargin = (SETTINGS_CARD_MARGIN_DP * density).toInt()
         for (index in 0 until binding.settingsHolder.childCount) {
             val child = binding.settingsHolder.getChildAt(index)
             if (child is ViewGroup && child.id != R.id.settings_purchase_thank_you_holder &&
@@ -1544,31 +1557,43 @@ class SettingsActivity : SimpleActivity() {
                     lp.rightMargin = cardMargin
                     child.layoutParams = lp
                 }
-                YaazhThemeHelper.styleCard(child, palette, 12f)
+                YaazhThemeHelper.styleCard(child, palette, SETTINGS_CARD_CORNER_DP)
             }
         }
-        fun walk(view: View) {
-            when (view) {
-                is SwitchCompat -> view.setTextColor(
-                    if (view.id in sectionLabelIds) palette.primaryColor else palette.textColor
-                )
-                is TextView -> view.setTextColor(
-                    if (view.id in sectionLabelIds) palette.primaryColor else palette.textColor
-                )
-                is ViewGroup -> {
-                    for (i in 0 until view.childCount) {
-                        walk(view.getChildAt(i))
-                    }
-                }
-                else -> {
-                    val lp = view.layoutParams
-                    if (lp != null && lp.height in 1..(2 * density).toInt() && lp.height > 0) {
-                        view.setBackgroundColor(palette.borderColor)
-                    }
+    }
+
+    private fun walkSettingsViews(
+        view: View,
+        palette: YaazhThemeHelper.HeritagePalette,
+        sectionLabelIds: Set<Int>,
+    ) {
+        when (view) {
+            is SwitchCompat -> view.setTextColor(settingsTextColor(view.id, palette, sectionLabelIds))
+            is TextView -> view.setTextColor(settingsTextColor(view.id, palette, sectionLabelIds))
+            is ViewGroup -> {
+                for (i in 0 until view.childCount) {
+                    walkSettingsViews(view.getChildAt(i), palette, sectionLabelIds)
                 }
             }
+            else -> colorSettingsDivider(view, palette)
         }
-        walk(binding.settingsHolder)
+    }
+
+    private fun settingsTextColor(
+        viewId: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        sectionLabelIds: Set<Int>,
+    ): Int {
+        return if (viewId in sectionLabelIds) palette.primaryColor else palette.textColor
+    }
+
+    private fun colorSettingsDivider(view: View, palette: YaazhThemeHelper.HeritagePalette) {
+        val density = resources.displayMetrics.density
+        val maxHeight = (SETTINGS_DIVIDER_MAX_HEIGHT_DP * density).toInt()
+        val lp = view.layoutParams
+        if (lp != null && lp.height in 1..maxHeight) {
+            view.setBackgroundColor(palette.borderColor)
+        }
     }
 
     private fun getTamilLangModeText(mode: Int): String = when (mode) {

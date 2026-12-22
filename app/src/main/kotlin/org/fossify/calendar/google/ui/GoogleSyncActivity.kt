@@ -42,6 +42,7 @@ import org.fossify.commons.extensions.viewBinding
 import org.joda.time.DateTime
 import org.joda.time.format.DateTimeFormat
 
+@Suppress("TooManyFunctions")
 class GoogleSyncActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityGoogleSyncBinding::inflate)
     private var pendingProfile: GoogleIdentityProfile? = null
@@ -113,13 +114,13 @@ class GoogleSyncActivity : SimpleActivity() {
                 }
 
                 is GoogleAuthOutcome.Failed -> {
-                    tryProviderFallback(outcome)
+                    tryProviderFallback()
                 }
             }
         }
     }
 
-    private fun tryProviderFallback(outcome: GoogleAuthOutcome.Failed) {
+    private fun tryProviderFallback() {
         lifecycleScope.launch {
             val accounts = withContext(Dispatchers.IO) {
                 GoogleProviderSync.listProviderAccounts(this@GoogleSyncActivity)

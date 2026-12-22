@@ -63,7 +63,8 @@ class VirathamOccurrencePlannerTest {
         val overrides = overridesOf(override(second, enabled = true, tone = "silent", notes = "Fasting at home"))
         assertEquals("silent", VirathamOccurrencePlanner.resolveToneId(config(), overrides, second))
         assertEquals("Fasting at home", VirathamOccurrencePlanner.resolveNotes(config(), overrides, second))
-        assertEquals(NotificationTones.TONE_DEFAULT, VirathamOccurrencePlanner.resolveToneId(config(), overrides, first))
+        val defaultTone = VirathamOccurrencePlanner.resolveToneId(config(), overrides, first)
+        assertEquals(NotificationTones.TONE_DEFAULT, defaultTone)
         assertEquals("Nandi temple", VirathamOccurrencePlanner.resolveNotes(config(), overrides, first))
     }
 
