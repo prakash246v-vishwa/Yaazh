@@ -1,6 +1,8 @@
 package org.fossify.calendar.tamil.ui
 
 import android.content.Context
+import android.content.res.Configuration
+import java.util.Locale
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import org.fossify.calendar.extensions.config
@@ -16,6 +18,23 @@ import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
 object YaazhLocaleHelper {
     private const val LOCALE_TAMIL = "ta"
     private const val LOCALE_ENGLISH = "en"
+
+    fun wrapContext(base: Context): Context {
+        val desired = if (base.config.tamilLanguageMode == TAMIL_LANG_ENGLISH_ONLY) {
+            LOCALE_ENGLISH
+        } else {
+            LOCALE_TAMIL
+        }
+        return wrapWithLocale(base, desired)
+    }
+
+    private fun wrapWithLocale(base: Context, languageTag: String): Context {
+        val locale = Locale.forLanguageTag(languageTag)
+        Locale.setDefault(locale)
+        val configuration = Configuration(base.resources.configuration)
+        configuration.setLocale(locale)
+        return base.createConfigurationContext(configuration)
+    }
 
     fun applyAppLocale(context: Context) {
         val desired = if (context.config.tamilLanguageMode == TAMIL_LANG_ENGLISH_ONLY) {

@@ -1,5 +1,6 @@
 package org.fossify.calendar.activities
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -13,6 +14,12 @@ import org.fossify.commons.helpers.SIDELOADING_FALSE
 import org.joda.time.DateTime
 
 class SplashActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(
+            org.fossify.calendar.tamil.ui.YaazhLocaleHelper.wrapContext(newBase)
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         config.appSideloadingStatus = SIDELOADING_FALSE

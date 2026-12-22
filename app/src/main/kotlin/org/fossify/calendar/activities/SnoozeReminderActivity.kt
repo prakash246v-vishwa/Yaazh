@@ -1,5 +1,6 @@
 package org.fossify.calendar.activities
 
+import android.content.Context
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import org.fossify.calendar.extensions.config
@@ -10,6 +11,12 @@ import org.fossify.commons.extensions.showPickSecondsDialogHelper
 import org.fossify.commons.helpers.ensureBackgroundThread
 
 class SnoozeReminderActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(
+            org.fossify.calendar.tamil.ui.YaazhLocaleHelper.wrapContext(newBase)
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

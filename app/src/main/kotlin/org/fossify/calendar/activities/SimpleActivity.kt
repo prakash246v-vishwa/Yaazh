@@ -20,6 +20,12 @@ import org.fossify.commons.helpers.isSPlus
 import org.fossify.commons.helpers.isTiramisuPlus
 
 open class SimpleActivity : BaseSimpleActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(
+            org.fossify.calendar.tamil.ui.YaazhLocaleHelper.wrapContext(newBase)
+        )
+    }
+
     val CALDAV_REFRESH_DELAY = 3000L
     val calDAVRefreshHandler = Handler()
     var calDAVRefreshCallback: (() -> Unit)? = null
