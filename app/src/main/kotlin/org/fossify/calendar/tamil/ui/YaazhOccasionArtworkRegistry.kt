@@ -155,7 +155,8 @@ private object OccasionArtworkData {
         ),
         item(
             "regional_harvest_new_year", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_regional_harvest_new_year, "மகர சங்கராந்தி / அறுவடைத் திருநாள்", "Makar Sankranti / Regional Harvest"
+            R.drawable.ic_occ_regional_harvest_new_year,
+            "மகர சங்கராந்தி / அறுவடைத் திருநாள்", "Makar Sankranti / Regional Harvest"
         ),
 
         // Tamil & Hindu Festivals
@@ -378,7 +379,8 @@ private object OccasionArtworkData {
         ),
         item(
             "viratham_masa_shivaratri", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_masa_shivaratri, VirathamType.SHIVARATRI.title.ta, VirathamType.SHIVARATRI.title.en
+            R.drawable.ic_occ_viratham_masa_shivaratri,
+            VirathamType.SHIVARATRI.title.ta, VirathamType.SHIVARATRI.title.en
         ),
         item(
             "viratham_ashtami", OccasionScope.VIRATHAM,

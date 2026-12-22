@@ -33,6 +33,7 @@ data class ProviderAccount(
  * through the standard Fossify CalDAV-mirror import, requests an expedited
  * sync, and never asks for passwords.
  */
+@Suppress("TooManyFunctions")
 object GoogleProviderSync {
     const val MODE_PROVIDER = "provider"
     const val MODE_OAUTH = "oauth"
@@ -40,6 +41,12 @@ object GoogleProviderSync {
     private const val MILLIS_PER_SEC = 1000L
     private const val COLOR_MASK = 0xFFFFFF
     private const val WRITE_ACCESS_LEVEL = 500
+    private const val COL_ID = 0
+    private const val COL_DISPLAY_NAME = 1
+    private const val COL_ACCOUNT_NAME = 2
+    private const val COL_ACCOUNT_TYPE = 3
+    private const val COL_COLOR = 4
+    private const val COL_ACCESS_LEVEL = 5
 
     fun groupAccounts(infos: List<ProviderCalendarInfo>): List<ProviderAccount> {
         return infos
@@ -76,6 +83,19 @@ object GoogleProviderSync {
         return groupAccounts(infos)
     }
 
+    private fun cursorToProviderInfo(cursor: android.database.Cursor): ProviderCalendarInfo? {
+        val accountName = cursor.getString(COL_ACCOUNT_NAME) ?: return null
+        if (!accountName.contains("@")) return null
+        return ProviderCalendarInfo(
+            providerId = cursor.getInt(COL_ID),
+            displayName = cursor.getString(COL_DISPLAY_NAME) ?: accountName,
+            accountName = accountName,
+            accountType = cursor.getString(COL_ACCOUNT_TYPE) ?: GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE,
+            color = cursor.getInt(COL_COLOR),
+            canWrite = cursor.getInt(COL_ACCESS_LEVEL) >= WRITE_ACCESS_LEVEL
+        )
+    }
+
     fun queryProviderCalendars(context: Context, emailFilter: String? = null): List<ProviderCalendarInfo> {
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
@@ -101,18 +121,7 @@ object GoogleProviderSync {
                 CalendarContract.Calendars.CONTENT_URI, projection, selection, args, null
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
-                    val accountName = cursor.getString(2) ?: continue
-                    if (!accountName.contains("@")) continue
-                    result.add(
-                        ProviderCalendarInfo(
-                            providerId = cursor.getInt(0),
-                            displayName = cursor.getString(1) ?: accountName,
-                            accountName = accountName,
-                            accountType = cursor.getString(3) ?: GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE,
-                            color = cursor.getInt(4),
-                            canWrite = cursor.getInt(5) >= WRITE_ACCESS_LEVEL
-                        )
-                    )
+                    cursorToProviderInfo(cursor)?.let { result.add(it) }
                 }
             }
         } catch (_: SecurityException) {

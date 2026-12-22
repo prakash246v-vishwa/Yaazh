@@ -172,49 +172,75 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val isGovtHoliday = tInfo?.observances?.any { it.isGovtHoliday } == true
         val govtRed = Color.parseColor(GOVT_RED_HEX)
         if (cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
-            tileFillPaint.color = when {
-                day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
-                    res.getColor(R.color.yaazh_emerald_surface, null)
-                day.isToday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
-                    Color.parseColor(DARK_TODAY_FILL_HEX)
-                day.isToday ->
-                    Color.parseColor(LIGHT_TODAY_FILL_HEX)
-                isGovtHoliday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
-                    Color.parseColor(GOVT_FILL_DARK_HEX)
-                isGovtHoliday ->
-                    Color.parseColor(GOVT_FILL_LIGHT_HEX)
-                else ->
-                    palette.cardColor.adjustAlpha(TILE_FILL_ALPHA)
-            }
+            tileFillPaint.color = tileFillColor(day, cfg, isGovtHoliday, palette)
             canvas.drawRoundRect(geom.bgRectF, radius, radius, tileFillPaint)
         }
         if (cfg.borderStyle != BORDER_STYLE_NONE) {
-            tileBorderPaint.strokeWidth = density * if (isGovtHoliday && !day.isToday) {
-                GOVT_STROKE_DP
-            } else {
-                NORMAL_STROKE_DP
-            }
-            tileBorderPaint.color = when {
-                day.isToday -> cfg.yaazhTileAccentColor
-                isGovtHoliday -> govtRed
-                else -> palette.borderColor
-            }
-            canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
+            drawTileBorder(canvas, geom, day, cfg, palette, isGovtHoliday, govtRed, radius)
         }
         if (isGovtHoliday && cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
-            tileFillPaint.color = govtRed
-            val barInset = density * GOVT_BAR_HEIGHT_DP * 2f
-            val barHeight = density * GOVT_BAR_HEIGHT_DP
-            val barRadius = density * GOVT_BAR_RADIUS_DP
-            val bottom = geom.bgRectF.bottom - barInset
-            val barRect = RectF(
-                geom.bgRectF.left + barInset,
-                bottom - barHeight,
-                geom.bgRectF.right - barInset,
-                bottom
-            )
-            canvas.drawRoundRect(barRect, barRadius, barRadius, tileFillPaint)
+            drawGovtBar(canvas, geom, govtRed)
         }
+    }
+
+    private fun tileFillColor(
+        day: DayMonthly,
+        cfg: org.fossify.calendar.helpers.Config,
+        isGovtHoliday: Boolean,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ): Int {
+        return when {
+            day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
+                res.getColor(R.color.yaazh_emerald_surface, null)
+            day.isToday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
+                Color.parseColor(DARK_TODAY_FILL_HEX)
+            day.isToday ->
+                Color.parseColor(LIGHT_TODAY_FILL_HEX)
+            isGovtHoliday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
+                Color.parseColor(GOVT_FILL_DARK_HEX)
+            isGovtHoliday ->
+                Color.parseColor(GOVT_FILL_LIGHT_HEX)
+            else ->
+                palette.cardColor.adjustAlpha(TILE_FILL_ALPHA)
+        }
+    }
+
+    private fun drawTileBorder(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        day: DayMonthly,
+        cfg: org.fossify.calendar.helpers.Config,
+        palette: YaazhThemeHelper.HeritagePalette,
+        isGovtHoliday: Boolean,
+        govtRed: Int,
+        radius: Float,
+    ) {
+        tileBorderPaint.strokeWidth = density * if (isGovtHoliday && !day.isToday) {
+            GOVT_STROKE_DP
+        } else {
+            NORMAL_STROKE_DP
+        }
+        tileBorderPaint.color = when {
+            day.isToday -> cfg.yaazhTileAccentColor
+            isGovtHoliday -> govtRed
+            else -> palette.borderColor
+        }
+        canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
+    }
+
+    private fun drawGovtBar(canvas: Canvas, geom: MonthGridGeometry, govtRed: Int) {
+        tileFillPaint.color = govtRed
+        val barInset = density * GOVT_BAR_HEIGHT_DP * 2f
+        val barHeight = density * GOVT_BAR_HEIGHT_DP
+        val barRadius = density * GOVT_BAR_RADIUS_DP
+        val bottom = geom.bgRectF.bottom - barInset
+        val barRect = RectF(
+            geom.bgRectF.left + barInset,
+            bottom - barHeight,
+            geom.bgRectF.right - barInset,
+            bottom
+        )
+        canvas.drawRoundRect(barRect, barRadius, barRadius, tileFillPaint)
     }
 
     fun drawCellOverlay(
