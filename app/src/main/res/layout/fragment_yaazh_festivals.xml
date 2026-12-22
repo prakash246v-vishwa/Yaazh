@@ -190,10 +190,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:layout_weight="0.8"
+                android:layout_weight="1"
                 android:background="@drawable/bg_yaazh_gold_pill"
-                android:ellipsize="end"
-                android:maxLines="1"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null" />
@@ -204,11 +202,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:layout_weight="1.2"
+                android:layout_weight="1"
                 android:background="@drawable/bg_yaazh_gold_pill"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null" />
         </LinearLayout>
