@@ -300,24 +300,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                         }
                     }
 
-                    val dayInfoForIcon = tamilInfoMap[day.code]
-                    val density = resources.displayMetrics.density
-                    var drawX = xPosCenter
-                    var drawY = textY
-                    val origDayTextSize = textPaint.textSize
-                    if (dayInfoForIcon != null) {
-                        when {
-                            tamilRenderer.isFestivalIconDay(dayInfoForIcon) -> {
-                                textPaint.textSize = origDayTextSize * FESTIVAL_NUMBER_SCALE
-                                drawY = textY - density * FESTIVAL_NUMBER_RAISE_DP
-                            }
-                            tamilRenderer.hasCornerIcon(dayInfoForIcon) -> {
-                                drawX = xPosCenter - density * ICON_NUMBER_SHIFT_DP
-                            }
-                        }
-                    }
-                    canvas.drawText(dayNumber, drawX, drawY, textPaint)
-                    textPaint.textSize = origDayTextSize
+                    drawDayNumber(canvas, dayNumber, xPosCenter, textY, textPaint, tamilInfoMap[day.code])
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
                     )
@@ -444,6 +427,33 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private fun drawEventTitle(event: MonthViewEvent, canvas: Canvas, x: Float, y: Float, availableWidth: Float, paint: Paint) {
         val ellipsized = TextUtils.ellipsize(event.title, eventTitlePaint, availableWidth - smallPadding, TextUtils.TruncateAt.END)
         canvas.drawText(event.title, 0, ellipsized.length, x + smallPadding * 2, y, paint)
+    }
+
+    private fun drawDayNumber(
+        canvas: Canvas,
+        dayNumber: String,
+        xPosCenter: Float,
+        textY: Float,
+        textPaint: Paint,
+        info: TamilDayInfo?,
+    ) {
+        val density = resources.displayMetrics.density
+        var drawX = xPosCenter
+        var drawY = textY
+        val origDayTextSize = textPaint.textSize
+        if (info != null) {
+            when {
+                tamilRenderer.isFestivalIconDay(info) -> {
+                    textPaint.textSize = origDayTextSize * FESTIVAL_NUMBER_SCALE
+                    drawY = textY - density * FESTIVAL_NUMBER_RAISE_DP
+                }
+                tamilRenderer.hasCornerIcon(info) -> {
+                    drawX = xPosCenter - density * ICON_NUMBER_SHIFT_DP
+                }
+            }
+        }
+        canvas.drawText(dayNumber, drawX, drawY, textPaint)
+        textPaint.textSize = origDayTextSize
     }
 
     private fun getTextPaint(startDay: DayMonthly): Paint {

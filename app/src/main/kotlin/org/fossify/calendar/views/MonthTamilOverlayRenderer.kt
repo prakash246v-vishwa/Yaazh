@@ -328,7 +328,13 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         }
     }
 
-    private fun drawFestivalIcon(canvas: Canvas, geom: MonthGridGeometry, bitmap: Bitmap, xPos: Float, tileBottom: Float) {
+    private fun drawFestivalIcon(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        bitmap: Bitmap,
+        xPos: Float,
+        tileBottom: Float,
+    ) {
         val iconSize = minOf(
             density * FESTIVAL_ICON_DP,
             geom.dayWidth * FESTIVAL_ICON_MAX_WIDTH_RATIO,
@@ -452,7 +458,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val GOVT_FILL_DARK_HEX = "#3A1717"
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
-        private const val BADGE_RIGHT_PAD_MULT = 2.6f
         private const val PILL_INSET_DP = 2f
         private const val PILL_RADIUS_DP = 6f
         private const val ROUNDED_TILE_RADIUS_DP = 10f
