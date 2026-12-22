@@ -6,6 +6,8 @@ import android.content.Context
 import android.os.Bundle
 import android.provider.CalendarContract
 import org.fossify.calendar.extensions.calDAVHelper
+import org.fossify.calendar.extensions.eventsHelper
+import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.data.GoogleAccountEntity
 import org.fossify.calendar.tamil.data.GoogleCalendarEntity
@@ -130,6 +132,25 @@ object GoogleProviderSync {
         }
     }
 
+    private fun ensureLocalCalendars(context: Context, calendars: List<ProviderCalendarInfo>) {
+        val eventsHelper = context.eventsHelper
+        calendars.forEach { cal ->
+            val existing = eventsHelper.getCalendarWithCalDAVCalendarId(cal.providerId)
+            if (existing == null) {
+                eventsHelper.insertOrUpdateCalendarSync(
+                    CalendarEntity(
+                        id = null,
+                        title = cal.displayName,
+                        color = cal.color,
+                        caldavCalendarId = cal.providerId,
+                        caldavDisplayName = cal.displayName,
+                        caldavEmail = cal.accountName
+                    )
+                )
+            }
+        }
+    }
+
     fun connectProviderAccount(context: Context, email: String): GoogleSyncManager.SyncSummary {
         var calendars = queryProviderCalendars(context, email)
         if (calendars.isEmpty()) {
@@ -192,6 +213,7 @@ object GoogleProviderSync {
         context.config.caldavSync = true
         context.config.googleSyncEnabled = true
         context.config.lastGoogleSyncTs = nowSec
+        ensureLocalCalendars(context, calendars)
         requestProviderSync(email)
         context.calDAVHelper.refreshCalendars(false, true) {}
         return GoogleSyncManager.SyncSummary(
@@ -205,6 +227,7 @@ object GoogleProviderSync {
         val db = YaazhDatabase.getInstance(context)
         val account = db.googleAccountDao().getByEmail(email)
             ?: return GoogleSyncManager.SyncSummary(success = false, errorMessage = "Account not connected")
+        ensureLocalCalendars(context, queryProviderCalendars(context, email))
         requestProviderSync(email)
         context.calDAVHelper.refreshCalendars(false, true) {}
         val nowSec = System.currentTimeMillis() / MILLIS_PER_SEC

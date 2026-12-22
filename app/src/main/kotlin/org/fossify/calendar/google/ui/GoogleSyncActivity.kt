@@ -118,6 +118,48 @@ class GoogleSyncActivity : SimpleActivity() {
     }
 
     private fun startAddAccountFlow(accountHintEmail: String? = null) {
+        if (accountHintEmail.isNullOrBlank() && hasCalendarPermission()) {
+            setSyncing(true)
+            lifecycleScope.launch {
+                val accounts = withContext(Dispatchers.IO) {
+                    GoogleProviderSync.listProviderAccounts(this@GoogleSyncActivity)
+                }
+                setSyncing(false)
+                if (accounts.isNotEmpty()) {
+                    showProviderAccountPicker(accounts.map { it.email })
+                    return@launch
+                }
+                startOAuthFlow(accountHintEmail)
+            }
+            return
+        }
+        startOAuthFlow(accountHintEmail)
+    }
+
+    private fun hasCalendarPermission(): Boolean {
+        val hasRead = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.READ_CALENDAR
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasWrite = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.WRITE_CALENDAR
+        ) == PackageManager.PERMISSION_GRANTED
+        return hasRead && hasWrite
+    }
+
+    private fun showProviderAccountPicker(emails: List<String>) {
+        if (emails.size == 1) {
+            connectProvider(emails[0])
+            return
+        }
+        val arr = emails.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.yaazh_google_choose_account)
+            .setItems(arr) { _, which -> connectProvider(arr[which]) }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .show()
+    }
+
+    private fun startOAuthFlow(accountHintEmail: String? = null) {
         setSyncing(true)
         lifecycleScope.launch {
             when (val outcome = GoogleAuthManager.startConnectFlow(this@GoogleSyncActivity, accountHintEmail)) {

@@ -30,6 +30,7 @@ import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.BilingualText
 import org.fossify.calendar.tamil.models.CityLocation
+import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.PanchangamInfo
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -163,6 +164,7 @@ class PanchangamFragment : Fragment() {
             getString(R.string.yaazh_date_converter)
         )
 
+        renderHeroSpecialLine(info)
         renderLimbsSection(p, palette, tzId, use24h)
         renderTimingsSection(p, palette, use24h)
         renderSpecialSection(info, palette)
@@ -183,6 +185,32 @@ class PanchangamFragment : Fragment() {
             setColor(fillColor)
             setStroke(density.toInt().coerceAtLeast(1), palette.accentColor)
         }
+    }
+
+    private fun renderHeroSpecialLine(info: TamilDayInfo) {
+        val ctx = requireContext()
+        val primary = info.observances.firstOrNull { it.isGovtHoliday }
+            ?: info.observances.firstOrNull { it.category == ObservanceCategory.FESTIVAL }
+            ?: info.observances.firstOrNull { it.virathamType != null }
+            ?: info.observances.firstOrNull()
+        val line = when {
+            primary != null -> {
+                val symbol = primary.virathamType?.badgeSymbol ?: "★"
+                val govtTag = if (primary.isGovtHoliday) {
+                    " • " + YaazhLabels.pickCompact(ctx, "அரசு விடுமுறை", "Govt Holiday")
+                } else {
+                    ""
+                }
+                val extraCount = (info.observances.size - 1).coerceAtLeast(0)
+                val extra = if (extraCount > 0) " (+$extraCount)" else ""
+                "$symbol ${YaazhThemeHelper.formatBilingual(ctx, primary.title)}$govtTag$extra"
+            }
+            info.isSubhaMuhurtham -> "✦ " + YaazhLabels.pickCompact(ctx, "சுப முகூர்த்தம்", "Subha Muhurtham")
+            else -> ""
+        }
+        binding.panchangamHeroSpecialLine.text = line
+        binding.panchangamHeroSpecialLine.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE
+        binding.panchangamHeroEventsLine.visibility = View.GONE
     }
 
     private fun renderLimbsSection(
@@ -357,6 +385,24 @@ class PanchangamFragment : Fragment() {
         }
     }
 
+    private fun renderHeroEventsLine(events: List<Event>) {
+        val ctx = requireContext()
+        val sorted = events.sortedBy { it.startTS }
+        val first = sorted.firstOrNull()
+        if (first == null) {
+            binding.panchangamHeroEventsLine.visibility = View.GONE
+            return
+        }
+        val timeStr = if (first.getIsAllDay()) {
+            YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
+        } else {
+            Formatter.getTimeFromTS(ctx, first.startTS)
+        }
+        val extra = if (sorted.size > 1) " (+${sorted.size - 1})" else ""
+        binding.panchangamHeroEventsLine.text = "📅 ${first.title} • $timeStr$extra"
+        binding.panchangamHeroEventsLine.visibility = View.VISIBLE
+    }
+
     private fun renderDaySection(
         info: TamilDayInfo,
         palette: YaazhThemeHelper.HeritagePalette,
@@ -376,6 +422,7 @@ class PanchangamFragment : Fragment() {
         )
         val container = binding.panchangamDayEventsContainer
         container.removeAllViews()
+        renderHeroEventsLine(events)
         val date = TamilFormatter.parseDayCode(info.dayCode) ?: currentDate
         val renderedReminders = renderVirathamReminderLines(info, palette, configs, overrides, date, container)
         val renderedEvents = renderDayEventRows(events, palette, container)

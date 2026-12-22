@@ -35,7 +35,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val EVENT_DOT_COLUMN_COUNT = 3
         private const val EVENT_DOT_ROW_COUNT = 1
         private const val DAY_NUMBER_SCALE = 1.18f
-        private const val ICON_NUMBER_SHIFT_DP = 11f
+        private const val ICON_NUMBER_SHIFT_DP = 8f
+        private const val FESTIVAL_NUMBER_SCALE = 0.84f
+        private const val FESTIVAL_NUMBER_RAISE_DP = 3f
     }
 
     private var textPaint: Paint
@@ -299,12 +301,23 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     }
 
                     val dayInfoForIcon = tamilInfoMap[day.code]
-                    val numberShift = if (dayInfoForIcon != null && tamilRenderer.hasOccasionIcon(dayInfoForIcon)) {
-                        resources.displayMetrics.density * ICON_NUMBER_SHIFT_DP
-                    } else {
-                        0f
+                    val density = resources.displayMetrics.density
+                    var drawX = xPosCenter
+                    var drawY = textY
+                    val origDayTextSize = textPaint.textSize
+                    if (dayInfoForIcon != null) {
+                        when {
+                            tamilRenderer.isFestivalIconDay(dayInfoForIcon) -> {
+                                textPaint.textSize = origDayTextSize * FESTIVAL_NUMBER_SCALE
+                                drawY = textY - density * FESTIVAL_NUMBER_RAISE_DP
+                            }
+                            tamilRenderer.hasCornerIcon(dayInfoForIcon) -> {
+                                drawX = xPosCenter - density * ICON_NUMBER_SHIFT_DP
+                            }
+                        }
                     }
-                    canvas.drawText(dayNumber, xPosCenter - numberShift, textY, textPaint)
+                    canvas.drawText(dayNumber, drawX, drawY, textPaint)
+                    textPaint.textSize = origDayTextSize
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
                     )
