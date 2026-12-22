@@ -115,16 +115,36 @@ class YaazhMoreFragment : Fragment() {
         )
         chevrons.forEach { it.setColorFilter(palette.accentColor) }
 
-        binding.moreGoogleSyncBtn.text = YaazhLabels.pickCompact(ctx, "Google Calendar ஒத்திசைவு", "Google Calendar Sync")
+        binding.moreGoogleSyncBtn.text = YaazhLabels.pickCompact(
+            ctx,
+            "Google Calendar ஒத்திசைவு",
+            "Google Calendar Sync"
+        )
         binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickCompact(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
         binding.moreSettingsBtn.text = YaazhLabels.pickCompact(ctx, "அமைப்புகள்", "Settings")
-        binding.moreSettingsSubtitle.text = YaazhLabels.pickCompact(ctx, "காலண்டர், அறிவிப்புகள் & காப்பு", "Calendar, Notifications & Backup")
+        binding.moreSettingsSubtitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "காலண்டர், அறிவிப்புகள் & காப்பு",
+            "Calendar, Notifications & Backup"
+        )
         binding.moreCustomizationBtn.text = YaazhLabels.pickCompact(ctx, "தோற்ற அமைப்புகள்", "Appearance Customization")
-        binding.moreCustomizationSubtitle.text = YaazhLabels.pickCompact(ctx, "தீம், தேதி பெட்டி & எழுத்துரு", "Theme, Date Box & Fonts")
+        binding.moreCustomizationSubtitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "தீம், தேதி பெட்டி & எழுத்துரு",
+            "Theme, Date Box & Fonts"
+        )
         binding.moreDateConverterBtn.text = YaazhLabels.pickCompact(ctx, "தமிழ் தேதி மாற்றி", "Tamil Date Converter")
-        binding.moreDateConverterSubtitle.text = YaazhLabels.pickCompact(ctx, "கிரிகோரியன் ↔ தமிழ் நாள்", "Gregorian ↔ Tamil Date")
+        binding.moreDateConverterSubtitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "கிரிகோரியன் ↔ தமிழ் நாள்",
+            "Gregorian ↔ Tamil Date"
+        )
         binding.moreManageCalendarsBtn.text = YaazhLabels.pickCompact(ctx, "காலண்டர் மேலாண்மை", "Manage Calendars")
-        binding.moreManageCalendarsSubtitle.text = YaazhLabels.pickCompact(ctx, "நிகழ்வு வகைகள் & ஒத்திசைவு", "Event types & sync")
+        binding.moreManageCalendarsSubtitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "நிகழ்வு வகைகள் & ஒத்திசைவு",
+            "Event types & sync"
+        )
         binding.moreAttributionText.setTextColor(palette.mutedTextColor)
 
         val city = CityRepository.getSelectedCity(ctx)

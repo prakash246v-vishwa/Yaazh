@@ -15,10 +15,10 @@ object Formatter {
     const val TIME_PATTERN = "HHmmss"
     private const val MONTH_PATTERN = "MMM"
     private const val DAY_PATTERN = "d"
-    private const val DAY_OF_WEEK_PATTERN = "EEE"
     private const val DATE_DAY_PATTERN = "d EEEE"
     private const val PATTERN_TIME_12 = "hh:mm a"
     private const val PATTERN_TIME_24 = "HH:mm"
+    private const val DAYS_IN_WEEK = 7
 
     private const val PATTERN_HOURS_12 = "h a"
     private const val PATTERN_HOURS_24 = "HH"
@@ -44,7 +44,7 @@ object Formatter {
     fun getDayTitle(context: Context, dayCode: String, addDayOfWeek: Boolean = true): String {
         val date = getDateFromCode(context, dayCode)
         val dateTime = getDateTimeFromCode(dayCode)
-        val day = YaazhLabels.weekdayShort(context, dateTime.dayOfWeek % 7)
+        val day = YaazhLabels.weekdayShort(context, dateTime.dayOfWeek % DAYS_IN_WEEK)
         return if (addDayOfWeek)
             "$date ($day)"
         else

@@ -78,7 +78,11 @@ internal object YaazhSettingsOverviewBuilder {
                 .size
             if (count > 0) {
                 activity.runOnUiThread {
-                    googleSubView?.text = YaazhLabels.pickCompact(activity, "$count Google கணக்கு இணைக்கப்பட்டுள்ளது", "$count Google account(s) connected")
+                    googleSubView?.text = YaazhLabels.pickCompact(
+                activity,
+                "$count Google கணக்கு இணைக்கப்பட்டுள்ளது",
+                "$count Google account(s) connected"
+            )
                 }
             }
         }
