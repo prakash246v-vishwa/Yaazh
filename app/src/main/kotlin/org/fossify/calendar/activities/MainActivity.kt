@@ -1610,30 +1610,32 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         virathamTypeKey: String?,
     ): androidx.fragment.app.Fragment {
         return when (tabIndex) {
-            TAB_PANCHANGAM -> PanchangamFragment().apply {
-                if (panchangamDate != null) {
-                    arguments = Bundle().apply {
-                        putString(
-                            PanchangamFragment.ARG_DAY_CODE,
-                            "%04d%02d%02d".format(
-                                panchangamDate.year,
-                                panchangamDate.monthOfYear,
-                                panchangamDate.dayOfMonth
-                            )
-                        )
-                    }
-                }
-            }
-            TAB_FESTIVALS -> FestivalsVirathamFragment().apply {
-                if (virathamTypeKey != null) {
-                    arguments = Bundle().apply {
-                        putString(FestivalsVirathamFragment.ARG_VIRATHAM_TYPE, virathamTypeKey)
-                    }
-                }
-            }
+            TAB_PANCHANGAM -> newPanchangamTab(panchangamDate)
+            TAB_FESTIVALS -> newFestivalsTab(virathamTypeKey)
             TAB_REMINDERS -> ReminderManagerFragment()
             else -> YaazhMoreFragment()
         }
+    }
+
+    private fun newPanchangamTab(date: org.joda.time.LocalDate?): PanchangamFragment {
+        val fragment = PanchangamFragment()
+        if (date != null) {
+            val bundle = Bundle()
+            val code = "%04d%02d%02d".format(date.year, date.monthOfYear, date.dayOfMonth)
+            bundle.putString(PanchangamFragment.ARG_DAY_CODE, code)
+            fragment.arguments = bundle
+        }
+        return fragment
+    }
+
+    private fun newFestivalsTab(typeKey: String?): FestivalsVirathamFragment {
+        val fragment = FestivalsVirathamFragment()
+        if (typeKey != null) {
+            val bundle = Bundle()
+            bundle.putString(FestivalsVirathamFragment.ARG_VIRATHAM_TYPE, typeKey)
+            fragment.arguments = bundle
+        }
+        return fragment
     }
 
     private fun switchBottomTab(

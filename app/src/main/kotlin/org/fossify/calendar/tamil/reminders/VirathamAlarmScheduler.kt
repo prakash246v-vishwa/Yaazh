@@ -84,19 +84,31 @@ object VirathamAlarmScheduler {
         VirathamRulesEngine.detectObservances(td, pan)
             .filter { it.virathamType != null }
             .forEach { match ->
-                val typeKey = match.virathamType!!.key
-                if (typeKey !in scheduledTypes) {
-                    val config = configsByKey[typeKey]
-                    if (config != null &&
-                        VirathamOccurrencePlanner.isEnabledForDate(config, overridesByKey, candidate)
-                    ) {
-                        val scheduled = scheduleForOccurrence(
-                            context, config, candidate, match.title.ta, match.title.en, td, tz, nowMillis
-                        )
-                        if (scheduled) scheduledTypes.add(typeKey)
-                    }
-                }
+                scheduleMatch(
+                    context, candidate, match, td, tz, nowMillis, configsByKey, overridesByKey, scheduledTypes
+                )
             }
+    }
+
+    private fun scheduleMatch(
+        context: Context,
+        candidate: LocalDate,
+        match: org.fossify.calendar.tamil.models.DayObservance,
+        td: org.fossify.calendar.tamil.models.TamilDate,
+        tz: DateTimeZone,
+        nowMillis: Long,
+        configsByKey: Map<String, VirathamReminderEntity>,
+        overridesByKey: Map<String, org.fossify.calendar.tamil.data.VirathamOccurrenceEntity>,
+        scheduledTypes: MutableSet<String>,
+    ) {
+        val typeKey = match.virathamType?.key ?: return
+        if (typeKey in scheduledTypes) return
+        val config = configsByKey[typeKey] ?: return
+        if (!VirathamOccurrencePlanner.isEnabledForDate(config, overridesByKey, candidate)) return
+        val scheduled = scheduleForOccurrence(
+            context, config, candidate, match.title.ta, match.title.en, td, tz, nowMillis
+        )
+        if (scheduled) scheduledTypes.add(typeKey)
     }
 
     private fun scheduleForOccurrence(
