@@ -408,6 +408,11 @@
     <string name="yaazh_google_sync_summary">Sync complete: %1$d pulled, %2$d pushed</string>
     <string name="yaazh_google_consent_required">Consent required — tap here to reconnect</string>
     <string name="yaazh_google_disconnected_msg">Disconnected %1$s</string>
+    <string name="yaazh_google_system_accounts_title">System Google accounts on this device</string>
+    <string name="yaazh_google_grant_permission">Grant calendar permission to detect accounts</string>
+    <string name="yaazh_google_connect_btn">Connect</string>
+    <string name="yaazh_google_connected_label">Connected</string>
+    <string name="yaazh_google_system_calendars_count">%1$d calendar(s)</string>
     <string name="yaazh_vidhi_reminder">Viratham Reminder</string>
     <string name="yaazh_muhurtham_finder">Muhurtham Finder</string>
     <string name="yaazh_muhurtham_filter_all">All Months</string>

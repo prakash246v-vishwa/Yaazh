@@ -492,6 +492,11 @@
     <string name="yaazh_google_sync_summary">ஒத்திசைவு முடிந்தது: %1$d இழுக்கப்பட்டது, %2$d அனுப்பப்பட்டது</string>
     <string name="yaazh_google_consent_required">ஒப்புதல் தேவை — மீண்டும் இணைக்க இங்கே தட்டவும்</string>
     <string name="yaazh_google_disconnected_msg">%1$s துண்டிக்கப்பட்டது</string>
+    <string name="yaazh_google_system_accounts_title">இந்த சாதனத்தில் உள்ள சிஸ்டம் Google கணக்குகள்</string>
+    <string name="yaazh_google_grant_permission">கணக்குகளை கண்டறிய காலண்டர் அனுமதி வழங்கவும்</string>
+    <string name="yaazh_google_connect_btn">இணை</string>
+    <string name="yaazh_google_connected_label">இணைக்கப்பட்டது</string>
+    <string name="yaazh_google_system_calendars_count">%1$d காலண்டர்(கள்)</string>
     <string name="yes">ஆம்</string>
     <string name="app_name">யாழ்</string>
 </resources>

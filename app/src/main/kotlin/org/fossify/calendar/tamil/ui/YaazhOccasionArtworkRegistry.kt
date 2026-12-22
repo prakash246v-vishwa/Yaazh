@@ -119,443 +119,358 @@ private object OccasionArtworkData {
         id: String,
         scope: OccasionScope,
         @DrawableRes illRes: Int,
-        @DrawableRes tileRes: Int,
         ta: String,
         en: String,
-    ) = OccasionArtwork(id, scope, illRes, tileRes, ta, en)
+    ) = OccasionArtwork(id, scope, illRes, illRes, ta, en)
 
     val ENTRIES: List<OccasionArtwork> = listOf(
         // New Year & Pongal Cycle
         item(
             "english_new_year", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_english_new_year, R.drawable.ic_tile_english_new_year,
-            "ஆங்கிலப் புத்தாண்டு", "New Year's Day"
+            R.drawable.ic_occ_english_new_year, "ஆங்கிலப் புத்தாண்டு", "New Year's Day"
         ),
         item(
             "tamil_puthandu", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_tamil_puthandu, R.drawable.ic_tile_tamil_puthandu,
-            "தமிழ் புத்தாண்டு", "Tamil Puthandu"
+            R.drawable.ic_occ_tamil_puthandu, "தமிழ் புத்தாண்டு", "Tamil Puthandu"
         ),
         item(
             "bhogi", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_bhogi, R.drawable.ic_tile_bhogi,
-            "போகிப் பண்டிகை", "Bhogi"
+            R.drawable.ic_occ_bhogi, "போகிப் பண்டிகை", "Bhogi"
         ),
         item(
             "thai_pongal", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_thai_pongal, R.drawable.ic_tile_thai_pongal,
-            "தைப் பொங்கல்", "Thai Pongal"
+            R.drawable.ic_occ_thai_pongal, "தைப் பொங்கல்", "Thai Pongal"
         ),
         item(
             "mattu_pongal", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_mattu_pongal, R.drawable.ic_tile_mattu_pongal,
-            "மாட்டுப் பொங்கல்", "Mattu Pongal"
+            R.drawable.ic_occ_mattu_pongal, "மாட்டுப் பொங்கல்", "Mattu Pongal"
         ),
         item(
             "thiruvalluvar_day", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_thiruvalluvar_day, R.drawable.ic_tile_thiruvalluvar_day,
-            "திருவள்ளுவர் தினம்", "Thiruvalluvar Day"
+            R.drawable.ic_occ_thiruvalluvar_day, "திருவள்ளுவர் தினம்", "Thiruvalluvar Day"
         ),
         item(
             "kaanum_pongal", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_kaanum_pongal, R.drawable.ic_tile_kaanum_pongal,
-            "காணும் பொங்கல் / உழவர் திருநாள்", "Kaanum Pongal / Uzhavar Thirunal"
+            R.drawable.ic_occ_kaanum_pongal, "காணும் பொங்கல் / உழவர் திருநாள்", "Kaanum Pongal / Uzhavar Thirunal"
         ),
         item(
             "regional_harvest_new_year", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_regional_harvest_new_year, R.drawable.ic_tile_regional_harvest_new_year,
-            "மகர சங்கராந்தி / அறுவடைத் திருநாள்", "Makar Sankranti / Regional Harvest"
+            R.drawable.ic_occ_regional_harvest_new_year, "மகர சங்கராந்தி / அறுவடைத் திருநாள்", "Makar Sankranti / Regional Harvest"
         ),
 
         // Tamil & Hindu Festivals
         item(
             "thaipusam", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_thaipusam, R.drawable.ic_tile_thaipusam,
-            "தைப்பூசம்", "Thaipusam"
+            R.drawable.ic_occ_thaipusam, "தைப்பூசம்", "Thaipusam"
         ),
         item(
             "maha_shivaratri", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_maha_shivaratri, R.drawable.ic_tile_maha_shivaratri,
-            "மகா சிவராத்திரி", "Maha Shivaratri"
+            R.drawable.ic_occ_maha_shivaratri, "மகா சிவராத்திரி", "Maha Shivaratri"
         ),
         item(
             "panguni_uthiram", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_panguni_uthiram, R.drawable.ic_tile_panguni_uthiram,
-            "பங்குனி உத்திரம்", "Panguni Uthiram"
+            R.drawable.ic_occ_panguni_uthiram, "பங்குனி உத்திரம்", "Panguni Uthiram"
         ),
         item(
             "chitra_pournami", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_chitra_pournami, R.drawable.ic_tile_chitra_pournami,
-            "சித்ரா பௌர்ணமி", "Chitra Pournami"
+            R.drawable.ic_occ_chitra_pournami, "சித்ரா பௌர்ணமி", "Chitra Pournami"
         ),
         item(
             "vaikasi_visakam", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_vaikasi_visakam, R.drawable.ic_tile_vaikasi_visakam,
-            "வைகாசி விசாகம்", "Vaikasi Visakam"
+            R.drawable.ic_occ_vaikasi_visakam, "வைகாசி விசாகம்", "Vaikasi Visakam"
         ),
         item(
             "aadi_perukku", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_aadi_perukku, R.drawable.ic_tile_aadi_perukku,
-            "ஆடிப்பெருக்கு", "Aadi Perukku"
+            R.drawable.ic_occ_aadi_perukku, "ஆடிப்பெருக்கு", "Aadi Perukku"
         ),
         item(
             "avani_avittam", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_avani_avittam, R.drawable.ic_tile_avani_avittam,
-            "ஆவணி அவிட்டம்", "Avani Avittam"
+            R.drawable.ic_occ_avani_avittam, "ஆவணி அவிட்டம்", "Avani Avittam"
         ),
         item(
             "krishna_jayanthi", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_krishna_jayanthi, R.drawable.ic_tile_krishna_jayanthi,
-            "கிருஷ்ண ஜெயந்தி", "Krishna Jayanthi"
+            R.drawable.ic_occ_krishna_jayanthi, "கிருஷ்ண ஜெயந்தி", "Krishna Jayanthi"
         ),
         item(
             "vinayagar_chaturthi", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_vinayagar_chaturthi, R.drawable.ic_tile_vinayagar_chaturthi,
-            "விநாயகர் சதுர்த்தி", "Vinayagar Chaturthi"
+            R.drawable.ic_occ_vinayagar_chaturthi, "விநாயகர் சதுர்த்தி", "Vinayagar Chaturthi"
         ),
         item(
             "navaratri", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_navaratri, R.drawable.ic_tile_navaratri,
-            "நவராத்திரி கொலு", "Navaratri Golu"
+            R.drawable.ic_occ_navaratri, "நவராத்திரி கொலு", "Navaratri Golu"
         ),
         item(
             "saraswati_pooja", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_saraswati_pooja, R.drawable.ic_tile_saraswati_pooja,
-            "சரஸ்வதி பூஜை", "Saraswati Pooja"
+            R.drawable.ic_occ_saraswati_pooja, "சரஸ்வதி பூஜை", "Saraswati Pooja"
         ),
         item(
             "ayudha_pooja", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_ayudha_pooja, R.drawable.ic_tile_ayudha_pooja,
-            "ஆயுத பூஜை", "Ayudha Pooja"
+            R.drawable.ic_occ_ayudha_pooja, "ஆயுத பூஜை", "Ayudha Pooja"
         ),
         item(
             "vijayadashami", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_vijayadashami, R.drawable.ic_tile_vijayadashami,
-            "விஜயதசமி", "Vijayadashami"
+            R.drawable.ic_occ_vijayadashami, "விஜயதசமி", "Vijayadashami"
         ),
         item(
             "deepavali", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_deepavali, R.drawable.ic_tile_deepavali,
-            "தீபாவளி", "Deepavali"
+            R.drawable.ic_occ_deepavali, "தீபாவளி", "Deepavali"
         ),
         item(
             "skanda_sashti", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_skanda_sashti, R.drawable.ic_tile_skanda_sashti,
-            "கந்த சஷ்டி", "Skanda Sashti"
+            R.drawable.ic_occ_skanda_sashti, "கந்த சஷ்டி", "Skanda Sashti"
         ),
         item(
             "karthigai_deepam", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_karthigai_deepam, R.drawable.ic_tile_karthigai_deepam,
-            "திருக்கார்த்திகை தீபம்", "Karthigai Deepam"
+            R.drawable.ic_occ_karthigai_deepam, "திருக்கார்த்திகை தீபம்", "Karthigai Deepam"
         ),
         item(
             "vaikunta_ekadashi", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_vaikunta_ekadashi, R.drawable.ic_tile_vaikunta_ekadashi,
-            "வைகுண்ட ஏகாதசி", "Vaikunta Ekadashi"
+            R.drawable.ic_occ_vaikunta_ekadashi, "வைகுண்ட ஏகாதசி", "Vaikunta Ekadashi"
         ),
         item(
             "hanuman_jayanti", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_hanuman_jayanti, R.drawable.ic_tile_hanuman_jayanti,
-            "அனுமன் ஜெயந்தி", "Hanuman Jayanti"
+            R.drawable.ic_occ_hanuman_jayanti, "அனுமன் ஜெயந்தி", "Hanuman Jayanti"
         ),
         item(
             "ugadi", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_ugadi, R.drawable.ic_tile_ugadi,
-            "யுகாதி", "Ugadi"
+            R.drawable.ic_occ_ugadi, "யுகாதி", "Ugadi"
         ),
         item(
             "holi", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_holi, R.drawable.ic_tile_holi,
-            "ஹோலி", "Holi"
+            R.drawable.ic_occ_holi, "ஹோலி", "Holi"
         ),
         item(
             "onam", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_onam, R.drawable.ic_tile_onam,
-            "ஓணம்", "Onam"
+            R.drawable.ic_occ_onam, "ஓணம்", "Onam"
         ),
         item(
             "ram_navami", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_ram_navami, R.drawable.ic_tile_ram_navami,
-            "ஸ்ரீ ராம நவமி", "Ram Navami"
+            R.drawable.ic_occ_ram_navami, "ஸ்ரீ ராம நவமி", "Ram Navami"
         ),
         item(
             "vasant_panchami", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_vasant_panchami, R.drawable.ic_tile_vasant_panchami,
-            "வசந்த பஞ்சமி", "Vasant Panchami"
+            R.drawable.ic_occ_vasant_panchami, "வசந்த பஞ்சமி", "Vasant Panchami"
         ),
         item(
             "rath_yatra", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_rath_yatra, R.drawable.ic_tile_rath_yatra,
-            "ரத யாத்திரை", "Rath Yatra"
+            R.drawable.ic_occ_rath_yatra, "ரத யாத்திரை", "Rath Yatra"
         ),
         item(
             "raksha_bandhan", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_raksha_bandhan, R.drawable.ic_tile_raksha_bandhan,
-            "ரக்ஷா பந்தன்", "Raksha Bandhan"
+            R.drawable.ic_occ_raksha_bandhan, "ரக்ஷா பந்தன்", "Raksha Bandhan"
         ),
         item(
             "karwa_chouth", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_karwa_chouth, R.drawable.ic_tile_karwa_chouth,
-            "கர்வா சௌத்", "Karwa Chouth"
+            R.drawable.ic_occ_karwa_chouth, "கர்வா சௌத்", "Karwa Chouth"
         ),
         item(
             "govardhan_puja", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_govardhan_puja, R.drawable.ic_tile_govardhan_puja,
-            "கோவர்த்தன பூஜை", "Govardhan Puja"
+            R.drawable.ic_occ_govardhan_puja, "கோவர்த்தன பூஜை", "Govardhan Puja"
         ),
         item(
             "bhai_duj", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_bhai_duj, R.drawable.ic_tile_bhai_duj,
-            "பாய் தூஜ்", "Bhai Duj"
+            R.drawable.ic_occ_bhai_duj, "பாய் தூஜ்", "Bhai Duj"
         ),
         item(
             "chhath_puja", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_chhath_puja, R.drawable.ic_tile_chhath_puja,
-            "சத் பூஜை", "Chhath Puja"
+            R.drawable.ic_occ_chhath_puja, "சத் பூஜை", "Chhath Puja"
         ),
         item(
             "guru_purnima", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_guru_purnima, R.drawable.ic_tile_guru_purnima,
-            "குரு பூர்ணிமா", "Guru Purnima"
+            R.drawable.ic_occ_guru_purnima, "குரு பூர்ணிமா", "Guru Purnima"
         ),
         item(
             "buddha_purnima", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_buddha_purnima, R.drawable.ic_tile_buddha_purnima,
-            "புத்த பூர்ணிமா", "Buddha Purnima"
+            R.drawable.ic_occ_buddha_purnima, "புத்த பூர்ணிமா", "Buddha Purnima"
         ),
         item(
             "mahavir_jayanti", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_mahavir_jayanti, R.drawable.ic_tile_mahavir_jayanti,
-            "மகாவீர் ஜெயந்தி", "Mahavir Jayanti"
+            R.drawable.ic_occ_mahavir_jayanti, "மகாவீர் ஜெயந்தி", "Mahavir Jayanti"
         ),
         item(
             "guru_nanak_jayanti", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_guru_nanak_jayanti, R.drawable.ic_tile_guru_nanak_jayanti,
-            "குரு நானக் ஜெயந்தி", "Guru Nanak Jayanti"
+            R.drawable.ic_occ_guru_nanak_jayanti, "குரு நானக் ஜெயந்தி", "Guru Nanak Jayanti"
         ),
         item(
             "sikh_gurpurab", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_sikh_gurpurab, R.drawable.ic_tile_sikh_gurpurab,
-            "சீக்கிய குருபூரப்", "Sikh Gurpurab"
+            R.drawable.ic_occ_sikh_gurpurab, "சீக்கிய குருபூரப்", "Sikh Gurpurab"
         ),
 
         // Christian, Islamic & Parsi Festivals
         item(
             "christmas", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_christmas, R.drawable.ic_tile_christmas,
-            "கிறிஸ்துமஸ்", "Christmas"
+            R.drawable.ic_occ_christmas, "கிறிஸ்துமஸ்", "Christmas"
         ),
         item(
             "good_friday", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_good_friday, R.drawable.ic_tile_good_friday,
-            "புனித வெள்ளி", "Good Friday"
+            R.drawable.ic_occ_good_friday, "புனித வெள்ளி", "Good Friday"
         ),
         item(
             "easter", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_easter, R.drawable.ic_tile_easter,
-            "ஈஸ்டர் திருநாள்", "Easter Sunday"
+            R.drawable.ic_occ_easter, "ஈஸ்டர் திருநாள்", "Easter Sunday"
         ),
         item(
             "ramzan", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_ramzan, R.drawable.ic_tile_ramzan,
-            "ரம்ஜான் (ஈத் உல் பித்ர்)", "Ramzan (Id-ul-Fitr)"
+            R.drawable.ic_occ_ramzan, "ரம்ஜான் (ஈத் உல் பித்ர்)", "Ramzan (Id-ul-Fitr)"
         ),
         item(
             "bakrid", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_bakrid, R.drawable.ic_tile_bakrid,
-            "பக்ரீத் (ஈத் உல் அஸா)", "Bakrid (Id-ul-Zuha)"
+            R.drawable.ic_occ_bakrid, "பக்ரீத் (ஈத் உல் அஸா)", "Bakrid (Id-ul-Zuha)"
         ),
         item(
             "muharram", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_muharram, R.drawable.ic_tile_muharram,
-            "மொஹரம்", "Muharram"
+            R.drawable.ic_occ_muharram, "மொஹரம்", "Muharram"
         ),
         item(
             "milad_un_nabi", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_milad_un_nabi, R.drawable.ic_tile_milad_un_nabi,
-            "மிலாது நபி", "Milad-un-Nabi"
+            R.drawable.ic_occ_milad_un_nabi, "மிலாது நபி", "Milad-un-Nabi"
         ),
         item(
             "jumat_ul_vida", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_jumat_ul_vida, R.drawable.ic_tile_jumat_ul_vida,
-            "ஜுமாத் உல் விதா", "Jamat-Ul-Vida"
+            R.drawable.ic_occ_jumat_ul_vida, "ஜுமாத் உல் விதா", "Jamat-Ul-Vida"
         ),
         item(
             "hazarat_ali", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_hazarat_ali, R.drawable.ic_tile_hazarat_ali,
-            "ஹசரத் அலி பிறந்தநாள்", "Hazarat Ali's Birthday"
+            R.drawable.ic_occ_hazarat_ali, "ஹசரத் அலி பிறந்தநாள்", "Hazarat Ali's Birthday"
         ),
         item(
             "parsi_navroz", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_parsi_navroz, R.drawable.ic_tile_parsi_navroz,
-            "பார்சி புத்தாண்டு (நவ்ரோஸ்)", "Parsi New Year / Navroz"
+            R.drawable.ic_occ_parsi_navroz, "பார்சி புத்தாண்டு (நவ்ரோஸ்)", "Parsi New Year / Navroz"
         ),
 
         // 12 Monthly Virathams & Sacred Lunar Observances
         item(
             "viratham_pournami", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_pournami, R.drawable.ic_tile_viratham_pournami,
-            VirathamType.POURNAMI.title.ta, VirathamType.POURNAMI.title.en
+            R.drawable.ic_occ_viratham_pournami, VirathamType.POURNAMI.title.ta, VirathamType.POURNAMI.title.en
         ),
         item(
             "viratham_amavasai", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_amavasai, R.drawable.ic_tile_viratham_amavasai,
-            VirathamType.AMAVASAI.title.ta, VirathamType.AMAVASAI.title.en
+            R.drawable.ic_occ_viratham_amavasai, VirathamType.AMAVASAI.title.ta, VirathamType.AMAVASAI.title.en
         ),
         item(
             "viratham_ekadashi", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_ekadashi, R.drawable.ic_tile_viratham_ekadashi,
-            VirathamType.EKADASHI.title.ta, VirathamType.EKADASHI.title.en
+            R.drawable.ic_occ_viratham_ekadashi, VirathamType.EKADASHI.title.ta, VirathamType.EKADASHI.title.en
         ),
         item(
             "viratham_pradosham", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_pradosham, R.drawable.ic_tile_viratham_pradosham,
-            VirathamType.PRADOSHAM.title.ta, VirathamType.PRADOSHAM.title.en
+            R.drawable.ic_occ_viratham_pradosham, VirathamType.PRADOSHAM.title.ta, VirathamType.PRADOSHAM.title.en
         ),
         item(
             "viratham_sankatahara_chaturthi", OccasionScope.VIRATHAM,
             R.drawable.ic_occ_viratham_sankatahara_chaturthi,
-            R.drawable.ic_tile_viratham_sankatahara_chaturthi,
             VirathamType.SANKATAHARA_CHATURTHI.title.ta, VirathamType.SANKATAHARA_CHATURTHI.title.en
         ),
         item(
             "viratham_chaturthi", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_chaturthi, R.drawable.ic_tile_viratham_chaturthi,
-            VirathamType.CHATURTHI.title.ta, VirathamType.CHATURTHI.title.en
+            R.drawable.ic_occ_viratham_chaturthi, VirathamType.CHATURTHI.title.ta, VirathamType.CHATURTHI.title.en
         ),
         item(
             "viratham_sashti", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_sashti, R.drawable.ic_tile_viratham_sashti,
-            VirathamType.SASHTI.title.ta, VirathamType.SASHTI.title.en
+            R.drawable.ic_occ_viratham_sashti, VirathamType.SASHTI.title.ta, VirathamType.SASHTI.title.en
         ),
         item(
             "viratham_krithigai", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_krithigai, R.drawable.ic_tile_viratham_krithigai,
-            VirathamType.KRITHIGAI.title.ta, VirathamType.KRITHIGAI.title.en
+            R.drawable.ic_occ_viratham_krithigai, VirathamType.KRITHIGAI.title.ta, VirathamType.KRITHIGAI.title.en
         ),
         item(
             "viratham_thiruvonam", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_thiruvonam, R.drawable.ic_tile_viratham_thiruvonam,
-            VirathamType.THIRUVONAM.title.ta, VirathamType.THIRUVONAM.title.en
+            R.drawable.ic_occ_viratham_thiruvonam, VirathamType.THIRUVONAM.title.ta, VirathamType.THIRUVONAM.title.en
         ),
         item(
             "viratham_masa_shivaratri", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_masa_shivaratri, R.drawable.ic_tile_viratham_masa_shivaratri,
-            VirathamType.SHIVARATRI.title.ta, VirathamType.SHIVARATRI.title.en
+            R.drawable.ic_occ_viratham_masa_shivaratri, VirathamType.SHIVARATRI.title.ta, VirathamType.SHIVARATRI.title.en
         ),
         item(
             "viratham_ashtami", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_ashtami, R.drawable.ic_tile_viratham_ashtami,
-            VirathamType.ASHTAMI.title.ta, VirathamType.ASHTAMI.title.en
+            R.drawable.ic_occ_viratham_ashtami, VirathamType.ASHTAMI.title.ta, VirathamType.ASHTAMI.title.en
         ),
         item(
             "viratham_navami", OccasionScope.VIRATHAM,
-            R.drawable.ic_occ_viratham_navami, R.drawable.ic_tile_viratham_navami,
-            VirathamType.NAVAMI.title.ta, VirathamType.NAVAMI.title.en
+            R.drawable.ic_occ_viratham_navami, VirathamType.NAVAMI.title.ta, VirathamType.NAVAMI.title.en
         ),
 
         // National, Cultural & International Observances
         item(
             "republic_day", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_republic_day, R.drawable.ic_tile_republic_day,
-            "குடியரசு தினம்", "Republic Day"
+            R.drawable.ic_occ_republic_day, "குடியரசு தினம்", "Republic Day"
         ),
         item(
             "independence_day", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_independence_day, R.drawable.ic_tile_independence_day,
-            "சுதந்திர தினம்", "Independence Day"
+            R.drawable.ic_occ_independence_day, "சுதந்திர தினம்", "Independence Day"
         ),
         item(
             "gandhi_jayanti", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_gandhi_jayanti, R.drawable.ic_tile_gandhi_jayanti,
-            "காந்தி ஜெயந்தி", "Gandhi Jayanti"
+            R.drawable.ic_occ_gandhi_jayanti, "காந்தி ஜெயந்தி", "Gandhi Jayanti"
         ),
         item(
             "may_day", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_may_day, R.drawable.ic_tile_may_day,
-            "தொழிலாளர் தினம்", "May Day"
+            R.drawable.ic_occ_may_day, "தொழிலாளர் தினம்", "May Day"
         ),
         item(
             "jayanti_social_leader", OccasionScope.GOVT_HOLIDAY,
-            R.drawable.ic_occ_jayanti_social_leader, R.drawable.ic_tile_jayanti_social_leader,
-            "தேசியத் தலைவர் பிறந்தநாள்", "National Leader Jayanti"
+            R.drawable.ic_occ_jayanti_social_leader, "தேசியத் தலைவர் பிறந்தநாள்", "National Leader Jayanti"
         ),
         item(
             "saint_poet_jayanti", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_saint_poet_jayanti, R.drawable.ic_tile_saint_poet_jayanti,
-            "புலவர் / ஞானி ஜெயந்தி", "Saint & Poet Jayanti"
+            R.drawable.ic_occ_saint_poet_jayanti, "புலவர் / ஞானி ஜெயந்தி", "Saint & Poet Jayanti"
         ),
         item(
             "yoga_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_yoga_day, R.drawable.ic_tile_yoga_day,
-            "சர்வதேச யோகா தினம்", "International Yoga Day"
+            R.drawable.ic_occ_yoga_day, "சர்வதேச யோகா தினம்", "International Yoga Day"
         ),
         item(
             "womens_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_womens_day, R.drawable.ic_tile_womens_day,
-            "சர்வதேச மகளிர் தினம்", "International Women's Day"
+            R.drawable.ic_occ_womens_day, "சர்வதேச மகளிர் தினம்", "International Women's Day"
         ),
         item(
             "teachers_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_teachers_day, R.drawable.ic_tile_teachers_day,
-            "ஆசிரியர் தினம்", "Teachers' Day"
+            R.drawable.ic_occ_teachers_day, "ஆசிரியர் தினம்", "Teachers' Day"
         ),
         item(
             "childrens_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_childrens_day, R.drawable.ic_tile_childrens_day,
-            "குழந்தைகள் தினம்", "Children's Day"
+            R.drawable.ic_occ_childrens_day, "குழந்தைகள் தினம்", "Children's Day"
         ),
         item(
             "mothers_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_mothers_day, R.drawable.ic_tile_mothers_day,
-            "அன்னையர் தினம்", "Mother's Day"
+            R.drawable.ic_occ_mothers_day, "அன்னையர் தினம்", "Mother's Day"
         ),
         item(
             "fathers_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_fathers_day, R.drawable.ic_tile_fathers_day,
-            "தந்தையர் தினம்", "Father's Day"
+            R.drawable.ic_occ_fathers_day, "தந்தையர் தினம்", "Father's Day"
         ),
         item(
             "valentines_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_valentines_day, R.drawable.ic_tile_valentines_day,
-            "காதலர் தினம்", "Valentine's Day"
+            R.drawable.ic_occ_valentines_day, "காதலர் தினம்", "Valentine's Day"
         ),
         item(
             "friendship_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_friendship_day, R.drawable.ic_tile_friendship_day,
-            "நண்பர்கள் தினம்", "Friendship Day"
+            R.drawable.ic_occ_friendship_day, "நண்பர்கள் தினம்", "Friendship Day"
         ),
         item(
             "mens_day", OccasionScope.FESTIVAL,
-            R.drawable.ic_occ_mens_day, R.drawable.ic_tile_mens_day,
-            "சர்வதேச ஆடவர் தினம்", "International Men's Day"
+            R.drawable.ic_occ_mens_day, "சர்வதேச ஆடவர் தினம்", "International Men's Day"
         ),
 
         // Muhurtham & Category-Specific Neutral Fallbacks
         item(
             "muhurtham_valarpirai", OccasionScope.MUHURTHAM,
-            R.drawable.ic_occ_muhurtham_valarpirai, R.drawable.ic_tile_muhurtham_valarpirai,
-            "வளர்பிறை சுப முகூர்த்தம்", "Valarpirai Subha Muhurtham"
+            R.drawable.ic_occ_muhurtham_valarpirai, "வளர்பிறை சுப முகூர்த்தம்", "Valarpirai Subha Muhurtham"
         ),
         item(
             "muhurtham_theipirai", OccasionScope.MUHURTHAM,
-            R.drawable.ic_occ_muhurtham_theipirai, R.drawable.ic_tile_muhurtham_theipirai,
-            "தேய்பிறை முகூர்த்தம்", "Theipirai Muhurtham"
+            R.drawable.ic_occ_muhurtham_theipirai, "தேய்பிறை முகூர்த்தம்", "Theipirai Muhurtham"
         ),
         item(
             YaazhOccasionArtworkRegistry.FALLBACK_FESTIVAL_ID, OccasionScope.FALLBACK,
-            R.drawable.ic_occ_fallback_festival, R.drawable.ic_tile_fallback_festival,
-            "பண்டிகை / சிறப்பு நாள்", "Festival / Special Day"
+            R.drawable.ic_occ_fallback_festival, "பண்டிகை / சிறப்பு நாள்", "Festival / Special Day"
         ),
         item(
             YaazhOccasionArtworkRegistry.FALLBACK_VIRATHAM_ID, OccasionScope.FALLBACK,
-            R.drawable.ic_occ_fallback_viratham, R.drawable.ic_tile_fallback_viratham,
-            "விரத நாள்", "Viratham Observance"
+            R.drawable.ic_occ_fallback_viratham, "விரத நாள்", "Viratham Observance"
         ),
         item(
             YaazhOccasionArtworkRegistry.FALLBACK_HOLIDAY_ID, OccasionScope.FALLBACK,
-            R.drawable.ic_occ_fallback_holiday, R.drawable.ic_tile_fallback_holiday,
-            "பொது விடுமுறை", "Public Holiday"
+            R.drawable.ic_occ_fallback_holiday, "பொது விடுமுறை", "Public Holiday"
         ),
     )
 

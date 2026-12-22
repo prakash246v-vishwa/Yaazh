@@ -39,7 +39,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
             if (!token.isNullOrBlank()) {
                 completeGoogleSync(token, profile)
             } else {
-                showStatus(getString(R.string.yaazh_google_no_token))
+                tryProviderFallback()
             }
         } else {
             setBusy(false)
@@ -95,6 +95,10 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 showStatus(getString(R.string.yaazh_google_no_provider_account))
                 return@launch
             }
+            if (accounts.size == 1) {
+                connectProvider(accounts[0].email)
+                return@launch
+            }
             val emails = accounts.map { it.email }.toTypedArray()
             AlertDialog.Builder(this@YaazhWelcomeActivity)
                 .setTitle(R.string.yaazh_google_choose_account)
@@ -116,7 +120,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 config.onboardingCompleted = true
                 launchMainAndFinish()
             } else {
-                showStatus(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
+                tryProviderFallback()
             }
         }
     }
@@ -135,7 +139,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 config.onboardingCompleted = true
                 launchMainAndFinish()
             } else {
-                showStatus(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
+                tryProviderFallback()
             }
         }
     }

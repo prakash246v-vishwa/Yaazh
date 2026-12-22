@@ -152,6 +152,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         day: DayMonthly,
         x: Int,
         y: Int,
+        tInfo: TamilDayInfo? = null,
     ) {
         if (geom.isMonthDayView || geom.isPrintVersion) return
         val inset = geom.smallPadding * TILE_INSET_FACTOR
@@ -168,6 +169,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             density * PILL_RADIUS_DP
         }
         val palette = YaazhThemeHelper.getPalette(context)
+        val isGovtHoliday = tInfo?.observances?.any { it.isGovtHoliday } == true
+        val govtRed = Color.parseColor(GOVT_RED_HEX)
         if (cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
             tileFillPaint.color = when {
                 day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
@@ -176,18 +179,41 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                     Color.parseColor(DARK_TODAY_FILL_HEX)
                 day.isToday ->
                     Color.parseColor(LIGHT_TODAY_FILL_HEX)
+                isGovtHoliday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
+                    Color.parseColor(GOVT_FILL_DARK_HEX)
+                isGovtHoliday ->
+                    Color.parseColor(GOVT_FILL_LIGHT_HEX)
                 else ->
                     palette.cardColor.adjustAlpha(TILE_FILL_ALPHA)
             }
             canvas.drawRoundRect(geom.bgRectF, radius, radius, tileFillPaint)
         }
         if (cfg.borderStyle != BORDER_STYLE_NONE) {
-            tileBorderPaint.color = if (day.isToday) {
-                cfg.yaazhTileAccentColor
+            tileBorderPaint.strokeWidth = density * if (isGovtHoliday && !day.isToday) {
+                GOVT_STROKE_DP
             } else {
-                palette.borderColor
+                NORMAL_STROKE_DP
+            }
+            tileBorderPaint.color = when {
+                day.isToday -> cfg.yaazhTileAccentColor
+                isGovtHoliday -> govtRed
+                else -> palette.borderColor
             }
             canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
+        }
+        if (isGovtHoliday && cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
+            tileFillPaint.color = govtRed
+            val barInset = density * GOVT_BAR_HEIGHT_DP * 2f
+            val barHeight = density * GOVT_BAR_HEIGHT_DP
+            val barRadius = density * GOVT_BAR_RADIUS_DP
+            val bottom = geom.bgRectF.bottom - barInset
+            val barRect = RectF(
+                geom.bgRectF.left + barInset,
+                bottom - barHeight,
+                geom.bgRectF.right - barInset,
+                bottom
+            )
+            canvas.drawRoundRect(barRect, barRadius, barRadius, tileFillPaint)
         }
     }
 
@@ -297,7 +323,15 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         canvas.drawRoundRect(geom.bgRectF, radius, radius, goldBoxPaint)
     }
 
+    fun hasOccasionIcon(info: TamilDayInfo): Boolean {
+        return pickIllustrationRes(info) != null
+    }
+
     private fun pickIllustrationRes(info: TamilDayInfo): Int? {
+        val govtMatch = info.observances.firstOrNull { it.isGovtHoliday }
+        if (govtMatch != null) {
+            return YaazhOccasionArtworkRegistry.resolve(govtMatch).illustrationRes
+        }
         val festivalMatch = info.observances.firstOrNull {
             it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday
         }
@@ -336,12 +370,19 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     companion object {
         private const val TAMIL_TEXT_SCALE = 0.85f
         private const val MONTH_DAY1_TEXT_SCALE = 0.78f
-        private const val TILE_ICON_DP = 26f
-        private const val TILE_ICON_MAX_RATIO = 0.46f
+        private const val TILE_ICON_DP = 20f
+        private const val TILE_ICON_MAX_RATIO = 0.38f
         private const val TILE_ICON_TOP_DP = 2.0f
         private const val FULL_ICON_ALPHA = 255
         private const val MUTED_ICON_ALPHA = 115
         private const val GOLD_STROKE_DP = 2.2f
+        private const val GOVT_STROKE_DP = 2.4f
+        private const val GOVT_BAR_HEIGHT_DP = 3f
+        private const val GOVT_BAR_RADIUS_DP = 1.5f
+        private const val NORMAL_STROKE_DP = 1f
+        private const val GOVT_RED_HEX = "#C0392B"
+        private const val GOVT_FILL_LIGHT_HEX = "#FDECEC"
+        private const val GOVT_FILL_DARK_HEX = "#3A1717"
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val BADGE_RIGHT_PAD_MULT = 2.6f

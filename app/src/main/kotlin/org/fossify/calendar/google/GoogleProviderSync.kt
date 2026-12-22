@@ -39,6 +39,7 @@ object GoogleProviderSync {
     private const val COMPOSITE_PREFIX = "provider|"
     private const val MILLIS_PER_SEC = 1000L
     private const val COLOR_MASK = 0xFFFFFF
+    private const val WRITE_ACCESS_LEVEL = 500
 
     fun groupAccounts(infos: List<ProviderCalendarInfo>): List<ProviderAccount> {
         return infos
@@ -59,6 +60,8 @@ object GoogleProviderSync {
     }
 
     fun listProviderAccounts(context: Context): List<ProviderAccount> {
+        val direct = queryProviderCalendars(context)
+        if (direct.isNotEmpty()) return groupAccounts(direct)
         val calendars = context.calDAVHelper.getCalDAVCalendars("", false, includeOAuthGoogle = true)
         val infos = calendars.map { cal ->
             ProviderCalendarInfo(
@@ -73,12 +76,72 @@ object GoogleProviderSync {
         return groupAccounts(infos)
     }
 
-    fun connectProviderAccount(context: Context, email: String): GoogleSyncManager.SyncSummary {
-        val calendars = context.calDAVHelper.getCalDAVCalendars("", false, includeOAuthGoogle = true)
-            .filter {
-                it.accountType == GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE &&
-                    it.accountName.equals(email, ignoreCase = true)
+    fun queryProviderCalendars(context: Context, emailFilter: String? = null): List<ProviderCalendarInfo> {
+        val projection = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,
+            CalendarContract.Calendars.CALENDAR_COLOR,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL
+        )
+        val selection = if (emailFilter.isNullOrBlank()) {
+            "${CalendarContract.Calendars.ACCOUNT_TYPE} = ?"
+        } else {
+            "${CalendarContract.Calendars.ACCOUNT_TYPE} = ? AND ${CalendarContract.Calendars.ACCOUNT_NAME} = ?"
+        }
+        val args = if (emailFilter.isNullOrBlank()) {
+            arrayOf(GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE)
+        } else {
+            arrayOf(GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE, emailFilter)
+        }
+        val result = ArrayList<ProviderCalendarInfo>()
+        try {
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI, projection, selection, args, null
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val accountName = cursor.getString(2) ?: continue
+                    if (!accountName.contains("@")) continue
+                    result.add(
+                        ProviderCalendarInfo(
+                            providerId = cursor.getInt(0),
+                            displayName = cursor.getString(1) ?: accountName,
+                            accountName = accountName,
+                            accountType = cursor.getString(3) ?: GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE,
+                            color = cursor.getInt(4),
+                            canWrite = cursor.getInt(5) >= WRITE_ACCESS_LEVEL
+                        )
+                    )
+                }
             }
+        } catch (_: SecurityException) {
+            return emptyList()
+        } catch (_: IllegalArgumentException) {
+            return emptyList()
+        }
+        return result
+    }
+
+    fun connectProviderAccount(context: Context, email: String): GoogleSyncManager.SyncSummary {
+        var calendars = queryProviderCalendars(context, email)
+        if (calendars.isEmpty()) {
+            calendars = context.calDAVHelper.getCalDAVCalendars("", false, includeOAuthGoogle = true)
+                .filter {
+                    it.accountType == GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE &&
+                        it.accountName.equals(email, ignoreCase = true)
+                }
+                .map { cal ->
+                    ProviderCalendarInfo(
+                        providerId = cal.id,
+                        displayName = cal.displayName,
+                        accountName = cal.accountName,
+                        accountType = cal.accountType,
+                        color = cal.color,
+                        canWrite = cal.canWrite()
+                    )
+                }
+        }
         if (calendars.isEmpty()) {
             return GoogleSyncManager.SyncSummary(success = false, errorMessage = "No provider calendar for $email")
         }
@@ -102,12 +165,12 @@ object GoogleProviderSync {
         calendars.forEach { cal ->
             db.googleCalendarDao().upsert(
                 GoogleCalendarEntity(
-                    compositeId = compositeId(email, cal.id),
+                    compositeId = compositeId(email, cal.providerId),
                     accountEmail = email,
-                    googleCalendarId = "provider:${cal.id}",
+                    googleCalendarId = "provider:${cal.providerId}",
                     summary = cal.displayName,
                     colorHex = "#%06X".format(cal.color and COLOR_MASK),
-                    accessRole = if (cal.canWrite()) "writer" else "reader",
+                    accessRole = if (cal.canWrite) "writer" else "reader",
                     isPrimary = false,
                     isEnabled = true,
                     syncToken = "",
@@ -117,7 +180,7 @@ object GoogleProviderSync {
             )
         }
         val syncedIds = context.config.getSyncedCalendarIdsAsList().toMutableSet()
-        syncedIds.addAll(calendars.map { it.id })
+        syncedIds.addAll(calendars.map { it.providerId })
         context.config.caldavSyncedCalendarIds = syncedIds.joinToString(",")
         context.config.caldavSync = true
         context.config.googleSyncEnabled = true

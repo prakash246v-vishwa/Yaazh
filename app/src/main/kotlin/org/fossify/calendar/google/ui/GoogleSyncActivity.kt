@@ -1,7 +1,14 @@
 package org.fossify.calendar.google.ui
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.view.Gravity
+import android.widget.Button
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -47,6 +54,12 @@ class GoogleSyncActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityGoogleSyncBinding::inflate)
     private var pendingProfile: GoogleIdentityProfile? = null
 
+    private val calendarPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        loadProviderAccounts()
+    }
+
     private val authResolutionLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -58,7 +71,7 @@ class GoogleSyncActivity : SimpleActivity() {
                 connectWithToken(token, profile)
             } else {
                 setSyncing(false)
-                toast(R.string.yaazh_google_no_token)
+                tryProviderFallback()
             }
         } else {
             setSyncing(false)
@@ -101,6 +114,7 @@ class GoogleSyncActivity : SimpleActivity() {
     override fun onResume() {
         super.onResume()
         loadConnectedAccounts()
+        loadProviderAccounts()
     }
 
     private fun startAddAccountFlow(accountHintEmail: String? = null) {
@@ -130,6 +144,10 @@ class GoogleSyncActivity : SimpleActivity() {
                 toast(R.string.yaazh_google_no_provider_account)
                 return@launch
             }
+            if (accounts.size == 1) {
+                connectProvider(accounts[0].email)
+                return@launch
+            }
             val emails = accounts.map { it.email }.toTypedArray()
             AlertDialog.Builder(this@GoogleSyncActivity)
                 .setTitle(R.string.yaazh_google_choose_account)
@@ -151,7 +169,7 @@ class GoogleSyncActivity : SimpleActivity() {
             if (summary.success) {
                 toast(R.string.yaazh_google_provider_connected)
             } else {
-                toast(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
+                tryProviderFallback()
             }
             loadConnectedAccounts()
         }
@@ -170,7 +188,7 @@ class GoogleSyncActivity : SimpleActivity() {
                 GoogleSyncWorker.ensurePeriodicScheduled(applicationContext)
                 toast(getString(R.string.yaazh_google_sync_summary, summary.pulledCount, summary.pushedCount))
             } else {
-                toast(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
+                tryProviderFallback()
             }
             loadConnectedAccounts()
         }
@@ -201,6 +219,108 @@ class GoogleSyncActivity : SimpleActivity() {
             setSyncing(false)
             toast(resultMessage)
             loadConnectedAccounts()
+        }
+    }
+
+    private fun loadProviderAccounts() {
+        val palette = YaazhThemeHelper.getPalette(this)
+        binding.googleProviderSectionTitle.setTextColor(palette.primaryColor)
+        val hasRead = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.READ_CALENDAR
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasWrite = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.WRITE_CALENDAR
+        ) == PackageManager.PERMISSION_GRANTED
+        val container = binding.googleProviderAccountsContainer
+        container.removeAllViews()
+        if (!hasRead || !hasWrite) {
+            val grantBtn = Button(this).apply {
+                text = getString(R.string.yaazh_google_grant_permission)
+                textAllCaps = false
+                setTextColor(palette.accentColor)
+                setOnClickListener {
+                    calendarPermissionLauncher.launch(
+                        arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                    )
+                }
+            }
+            YaazhThemeHelper.styleCard(grantBtn, palette)
+            container.addView(grantBtn)
+            return
+        }
+        lifecycleScope.launch {
+            val accounts = withContext(Dispatchers.IO) {
+                GoogleProviderSync.listProviderAccounts(this@GoogleSyncActivity)
+            }
+            val connectedEmails = withContext(Dispatchers.IO) {
+                YaazhDatabase.getInstance(this@GoogleSyncActivity).googleAccountDao()
+                    .getConnected().map { it.email.lowercase() }.toSet()
+            }
+            renderProviderAccounts(accounts, connectedEmails, palette)
+        }
+    }
+
+    private fun renderProviderAccounts(
+        accounts: List<org.fossify.calendar.google.ProviderAccount>,
+        connectedEmails: Set<String>,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ) {
+        val container = binding.googleProviderAccountsContainer
+        container.removeAllViews()
+        if (accounts.isEmpty()) {
+            container.addView(TextView(this).apply {
+                text = getString(R.string.yaazh_google_no_provider_account)
+                textSize = PROVIDER_EMPTY_TEXT_SP
+                setTextColor(palette.mutedTextColor)
+                setPadding(0, PROVIDER_EMPTY_PAD_DP, 0, PROVIDER_EMPTY_PAD_DP)
+            })
+            return
+        }
+        val density = resources.displayMetrics.density
+        for (account in accounts) {
+            val isConnected = connectedEmails.contains(account.email.lowercase())
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                val padH = (PROVIDER_ROW_PAD_H_DP * density).toInt()
+                val padV = (PROVIDER_ROW_PAD_V_DP * density).toInt()
+                setPadding(padH, padV, padH, padV)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (PROVIDER_ROW_MARGIN_DP * density).toInt() }
+            }
+            YaazhThemeHelper.styleCard(row, palette)
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textCol.addView(TextView(this).apply {
+                text = account.email
+                textSize = PROVIDER_EMAIL_TEXT_SP
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(palette.textColor)
+            })
+            textCol.addView(TextView(this).apply {
+                text = getString(R.string.yaazh_google_system_calendars_count, account.calendarIds.size)
+                textSize = PROVIDER_META_TEXT_SP
+                setTextColor(palette.mutedTextColor)
+            })
+            row.addView(textCol)
+            val actionBtn = Button(this).apply {
+                text = getString(
+                    if (isConnected) R.string.yaazh_google_connected_label else R.string.yaazh_google_connect_btn
+                )
+                isEnabled = !isConnected
+                textAllCaps = false
+                setTextColor(palette.accentColor)
+                if (!isConnected) {
+                    setOnClickListener { connectProvider(account.email) }
+                }
+            }
+            YaazhThemeHelper.styleCard(actionBtn, palette, PROVIDER_BUTTON_CORNER_DP)
+            row.addView(actionBtn)
+            container.addView(row)
         }
     }
 
@@ -336,5 +456,13 @@ class GoogleSyncActivity : SimpleActivity() {
         private const val ROW_V_PAD_DP = 6
         private const val DOT_SIZE_DP = 12
         private const val SWITCH_MARGIN_DP = 10
+        private const val PROVIDER_ROW_PAD_H_DP = 12
+        private const val PROVIDER_ROW_PAD_V_DP = 10
+        private const val PROVIDER_ROW_MARGIN_DP = 8
+        private const val PROVIDER_BUTTON_CORNER_DP = 20f
+        private const val PROVIDER_EMAIL_TEXT_SP = 14f
+        private const val PROVIDER_META_TEXT_SP = 12f
+        private const val PROVIDER_EMPTY_TEXT_SP = 13f
+        private const val PROVIDER_EMPTY_PAD_DP = 8
     }
 }

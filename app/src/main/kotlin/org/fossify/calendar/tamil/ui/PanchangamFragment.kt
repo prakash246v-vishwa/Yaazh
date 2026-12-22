@@ -2,6 +2,7 @@ package org.fossify.calendar.tamil.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,6 +16,7 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.launchNewEventIntent
 import org.fossify.calendar.helpers.EVENT_ID
+import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.getActivityToOpen
@@ -126,7 +128,22 @@ class PanchangamFragment : Fragment() {
         binding.panchangamHeaderTitle.text = headerText
         YaazhThemeHelper.styleCard(binding.panchangamLimbsCard, palette)
         YaazhThemeHelper.styleCard(binding.panchangamTimingsCard, palette)
-        YaazhThemeHelper.styleCard(binding.panchangamSpecialCard, palette)
+        listOf(
+            binding.panchangamTithiBox,
+            binding.panchangamNakshatraBox,
+            binding.panchangamYogamBox,
+            binding.panchangamKaranamBox,
+            binding.panchangamRahuBox,
+            binding.panchangamYamaBox
+        ).forEach { YaazhThemeHelper.styleCard(it, palette, MINI_BOX_CORNER_DP) }
+        if (ctx.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST) {
+            YaazhThemeHelper.styleCard(binding.panchangamSunBox, palette, MINI_BOX_CORNER_DP)
+        }
+        styleSpecialCard(ctx, palette)
+        binding.panchangamLimbsTitle.text = YaazhLabels.pickCompact(
+            ctx, "இன்றைய பஞ்சாங்கம்", "Today's Panchangam"
+        )
+        binding.panchangamLimbsTitle.setTextColor(palette.primaryColor)
 
         val gmtTitle = YaazhLabels.gregorianMonth(ctx, info.gregorianMonth)
         val weekdayStr = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
@@ -152,6 +169,22 @@ class PanchangamFragment : Fragment() {
         loadDayEvents(info, palette)
     }
 
+    private fun styleSpecialCard(ctx: android.content.Context, palette: YaazhThemeHelper.HeritagePalette) {
+        val density = ctx.resources.displayMetrics.density
+        val isDark = ctx.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST
+        val fillColor = if (isDark) {
+            android.graphics.Color.parseColor(SPECIAL_DARK_FILL_HEX)
+        } else {
+            android.graphics.Color.parseColor(SPECIAL_LIGHT_FILL_HEX)
+        }
+        binding.panchangamSpecialCard.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = SPECIAL_CORNER_DP * density
+            setColor(fillColor)
+            setStroke(density.toInt().coerceAtLeast(1), palette.accentColor)
+        }
+    }
+
     private fun renderLimbsSection(
         p: PanchangamInfo,
         palette: YaazhThemeHelper.HeritagePalette,
@@ -165,6 +198,7 @@ class PanchangamFragment : Fragment() {
         val karEnd = TamilFormatter.formatEpochTime(p.karanam.endEpochSeconds, tzId, use24h)
 
         binding.panchangamTithiLabel.text = YaazhLabels.pickCompact(ctx, "திதி", getString(R.string.yaazh_tithi))
+        binding.panchangamTithiLabel.setTextColor(palette.accentColor)
         binding.panchangamTithiRow.setTextColor(palette.textColor)
         val tithiName = YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)
         val pakshaName = YaazhThemeHelper.formatBilingual(ctx, p.paksha)
@@ -172,15 +206,18 @@ class PanchangamFragment : Fragment() {
 
         val nakTitle = YaazhLabels.pickCompact(ctx, "நட்சத்திரம்", getString(R.string.yaazh_nakshatra))
         binding.panchangamNakshatraLabel.text = nakTitle
+        binding.panchangamNakshatraLabel.setTextColor(palette.accentColor)
         binding.panchangamNakshatraRow.setTextColor(palette.textColor)
         val nakName = YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)
         binding.panchangamNakshatraRow.text = "$nakName (P${p.nakshatraPadam}, $nakEnd)"
 
         binding.panchangamYogamLabel.text = YaazhLabels.pickCompact(ctx, "யோகம்", getString(R.string.yaazh_yogam))
+        binding.panchangamYogamLabel.setTextColor(palette.accentColor)
         binding.panchangamYogamRow.setTextColor(palette.textColor)
         binding.panchangamYogamRow.text = "${YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)} ($yogaEnd)"
 
         binding.panchangamKaranamLabel.text = YaazhLabels.pickCompact(ctx, "கரணம்", getString(R.string.yaazh_karanam))
+        binding.panchangamKaranamLabel.setTextColor(palette.accentColor)
         binding.panchangamKaranamRow.setTextColor(palette.textColor)
         binding.panchangamKaranamRow.text = "${YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)} ($karEnd)"
 
@@ -204,9 +241,13 @@ class PanchangamFragment : Fragment() {
         val sunsetLbl = YaazhLabels.pickCompact(ctx, "சூரிய அஸ்தமனம்", getString(R.string.yaazh_sunset))
         YaazhArtworkHelper.applyCutoutIcon(binding.panchangamSunriseIcon, R.drawable.art_yaazh_sun)
         binding.panchangamSunriseLabel.text = sunriseLbl
+        binding.panchangamSunriseLabel.setTextColor(palette.textColor)
         binding.panchangamSunriseValue.text = sunriseStr
+        binding.panchangamSunriseValue.setTextColor(palette.textColor)
         binding.panchangamSunsetLabel.text = sunsetLbl
+        binding.panchangamSunsetLabel.setTextColor(palette.textColor)
         binding.panchangamSunsetValue.text = sunsetStr
+        binding.panchangamSunsetValue.setTextColor(palette.textColor)
 
         val nallaLabel = YaazhLabels.pickCompact(ctx, "நல்ல நேரம்", getString(R.string.yaazh_nalla_neram))
         val nallaM = TamilFormatter.formatWindow(p.nallaNeramMorning, use24h)
@@ -222,15 +263,18 @@ class PanchangamFragment : Fragment() {
 
         val rahuLbl = YaazhLabels.pickCompact(ctx, "ராகு காலம்", getString(R.string.yaazh_rahu_kalam))
         binding.panchangamRahuLabel.text = rahuLbl
+        binding.panchangamRahuLabel.setTextColor(palette.accentColor)
         binding.panchangamRahuRow.setTextColor(palette.textColor)
         binding.panchangamRahuRow.text = TamilFormatter.formatWindow(p.rahuKalam, use24h)
 
         val yamaLbl = YaazhLabels.pickCompact(ctx, "எமகண்டம்", getString(R.string.yaazh_yamagandam))
         binding.panchangamYamaLabel.text = yamaLbl
+        binding.panchangamYamaLabel.setTextColor(palette.accentColor)
         binding.panchangamYamaRow.setTextColor(palette.textColor)
         binding.panchangamYamaRow.text = TamilFormatter.formatWindow(p.yamagandam, use24h)
 
         binding.panchangamKuligaiLabel.text = YaazhLabels.pickCompact(ctx, "குளிகை", getString(R.string.yaazh_kuligai))
+        binding.panchangamKuligaiLabel.setTextColor(palette.mutedTextColor)
         binding.panchangamKuligaiRow.setTextColor(palette.textColor)
         binding.panchangamKuligaiRow.text = TamilFormatter.formatWindow(p.kuligai, use24h)
 
@@ -246,7 +290,12 @@ class PanchangamFragment : Fragment() {
 
     private fun renderSpecialSection(info: TamilDayInfo, palette: YaazhThemeHelper.HeritagePalette) {
         val ctx = requireContext()
-        binding.panchangamSpecialHeader.setTextColor(palette.primaryColor)
+        val isDarkSpecial = palette.backgroundColor == YaazhThemeHelper.getPalette(
+            ctx, HERITAGE_BG_DARK_FOREST
+        ).backgroundColor
+        binding.panchangamSpecialHeader.setTextColor(
+            if (isDarkSpecial) palette.primaryColor else ctx.getColor(R.color.yaazh_emerald_dark)
+        )
         binding.panchangamSpecialHeader.text = YaazhLabels.pickCompact(
             ctx,
             "இன்றைய சிறப்பு",
@@ -270,9 +319,17 @@ class PanchangamFragment : Fragment() {
         }
         info.observances.forEach { obs ->
             val symbol = obs.virathamType?.badgeSymbol ?: "•"
-            lines.add("$symbol ${YaazhThemeHelper.formatBilingual(ctx, obs.title)} — ${obs.description.ta}")
+            val govtTag = if (obs.isGovtHoliday) {
+                " • ★ " + YaazhLabels.pickCompact(ctx, "அரசு விடுமுறை", "Govt Holiday")
+            } else {
+                ""
+            }
+            val title = YaazhThemeHelper.formatBilingual(ctx, obs.title)
+            lines.add("$symbol $title$govtTag — ${obs.description.ta}")
         }
-        binding.panchangamSpecialBody.setTextColor(palette.textColor)
+        binding.panchangamSpecialBody.setTextColor(
+            if (isDarkSpecial) palette.textColor else ctx.getColor(R.color.yaazh_text_primary)
+        )
         binding.panchangamSpecialBody.text = if (lines.isEmpty()) {
             "வழக்கமான சுப நாள் / Regular day"
         } else {
@@ -438,5 +495,9 @@ class PanchangamFragment : Fragment() {
         private const val EVENT_TIME_WEIGHT = 0.32f
         private const val EVENT_TITLE_WEIGHT = 0.68f
         private const val ZERO_DIMENSION = 0
+        private const val MINI_BOX_CORNER_DP = 10f
+        private const val SPECIAL_CORNER_DP = 14f
+        private const val SPECIAL_LIGHT_FILL_HEX = "#FBF0C8"
+        private const val SPECIAL_DARK_FILL_HEX = "#2B2514"
     }
 }

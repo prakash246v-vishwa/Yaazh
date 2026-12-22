@@ -7,7 +7,6 @@
     android:background="@color/yaazh_warm_cream"
     android:orientation="vertical">
 
-    <!-- Screen 8 Cream Heritage Header -->
     <LinearLayout
         android:id="@+id/panchangam_header_bar"
         android:layout_width="match_parent"
@@ -62,7 +61,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- City & Today Chips -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -94,7 +92,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Unified Screen 8 Cream & Gold Panchangam Card -->
             <LinearLayout
                 android:id="@+id/panchangam_limbs_card"
                 android:layout_width="match_parent"
@@ -104,16 +101,16 @@
                 android:orientation="vertical"
                 android:padding="14dp">
 
-                <!-- Golden Highlighted Date Pill Banner -->
+                <!-- Hero date banner (mockup Screen 2) -->
                 <LinearLayout
                     android:id="@+id/panchangam_hero_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_yaazh_gold_pill"
+                    android:background="@drawable/art_yaazh_day_banner"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="6dp"
-                    android:paddingVertical="8dp">
+                    android:paddingVertical="14dp">
 
                     <ImageButton
                         android:id="@+id/panchangam_prev_day"
@@ -135,8 +132,8 @@
                             android:id="@+id/panchangam_gregorian_title"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/yaazh_text_primary"
-                            android:textSize="15sp"
+                            android:textColor="@color/yaazh_emerald_dark"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -144,8 +141,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:textColor="@color/yaazh_emerald_dark"
-                            android:textSize="12sp"
+                            android:textColor="@color/yaazh_text_gold"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -159,256 +156,311 @@
                         app:tint="@color/yaazh_text_primary" />
                 </LinearLayout>
 
-                <!-- 5 Limbs Table Rows -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/art_yaazh_sun" />
 
                     <TextView
-                        android:id="@+id/panchangam_tithi_label"
+                        android:id="@+id/panchangam_limbs_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/yaazh_tithi"
-                        android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/panchangam_tithi_row"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/yaazh_text_primary"
+                        android:layout_marginStart="6dp"
+                        android:textColor="@color/yaazh_emerald_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 2-column limbs grid -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/panchangam_tithi_box"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_yaazh_mini_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:id="@+id/panchangam_tithi_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/yaazh_tithi"
+                            android:textColor="@color/yaazh_text_gold"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/panchangam_tithi_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/panchangam_nakshatra_box"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_yaazh_mini_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:id="@+id/panchangam_nakshatra_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/yaazh_nakshatra"
+                            android:textColor="@color/yaazh_text_gold"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/panchangam_nakshatra_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/panchangam_nakshatra_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/yaazh_nakshatra"
-                        android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/panchangam_nakshatra_row"
+                    <LinearLayout
+                        android:id="@+id/panchangam_yogam_box"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        android:background="@drawable/bg_yaazh_mini_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
+                        <TextView
+                            android:id="@+id/panchangam_yogam_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/yaazh_yogam"
+                            android:textColor="@color/yaazh_text_gold"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/panchangam_yogam_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/yaazh_yogam"
-                        android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/panchangam_yogam_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/panchangam_yogam_row"
+                    <LinearLayout
+                        android:id="@+id/panchangam_karanam_box"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        android:background="@drawable/bg_yaazh_mini_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
+                        <TextView
+                            android:id="@+id/panchangam_karanam_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/yaazh_karanam"
+                            android:textColor="@color/yaazh_text_gold"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/panchangam_karanam_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/yaazh_karanam"
-                        android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/panchangam_karanam_row"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/panchangam_karanam_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/panchangam_rasi_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingVertical="4dp"
+                    android:paddingVertical="6dp"
                     android:textSize="12sp" />
 
-                <View
+                <!-- Sunrise / Sunset gold strip -->
+                <LinearLayout
+                    android:id="@+id/panchangam_sun_box"
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginVertical="8dp"
-                    android:background="@color/yaazh_warm_cream_border" />
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_yaazh_gold_soft_box"
+                    android:orientation="vertical"
+                    android:padding="10dp">
 
-                <!-- Sunrise Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="3dp">
+
+                        <ImageView
+                            android:id="@+id/panchangam_sunrise_icon"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/art_yaazh_sun" />
+
+                        <TextView
+                            android:id="@+id/panchangam_sunrise_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/yaazh_sunrise"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/panchangam_sunrise_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="3dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_heritage_sunset" />
+
+                        <TextView
+                            android:id="@+id/panchangam_sunset_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/yaazh_sunset"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/panchangam_sunset_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Rahu / Yama boxes + Kuligai -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
 
-                    <ImageView
-                        android:id="@+id/panchangam_sunrise_icon"
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/art_yaazh_sun" />
+                    <LinearLayout
+                        android:id="@+id/panchangam_rahu_box"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_yaazh_mini_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
 
-                    <TextView
-                        android:id="@+id/panchangam_sunrise_label"
+                        <TextView
+                            android:id="@+id/panchangam_rahu_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/yaazh_rahu_kalam"
+                            android:textColor="@color/yaazh_rahu_amber"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/panchangam_rahu_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/panchangam_yama_box"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:text="@string/yaazh_sunrise"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp" />
+                        android:background="@drawable/bg_yaazh_mini_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
 
-                    <TextView
-                        android:id="@+id/panchangam_sunrise_value"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        <TextView
+                            android:id="@+id/panchangam_yama_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/yaazh_yamagandam"
+                            android:textColor="@color/yaazh_rahu_amber"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-                <!-- Sunset Row -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_heritage_sunset" />
-
-                    <TextView
-                        android:id="@+id/panchangam_sunset_label"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/yaazh_sunset"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/panchangam_sunset_value"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginVertical="8dp"
-                    android:background="@color/yaazh_warm_cream_border" />
-
-                <!-- Rahu / Yama / Kuligai Rows -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
-
-                    <TextView
-                        android:id="@+id/panchangam_rahu_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/yaazh_rahu_kalam"
-                        android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/panchangam_rahu_row"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/panchangam_yama_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/yaazh_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:orientation="horizontal"
-                    android:paddingVertical="5dp">
-
-                    <TextView
-                        android:id="@+id/panchangam_yama_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/yaazh_yamagandam"
-                        android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/panchangam_yama_row"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingVertical="5dp">
+                    android:paddingVertical="4dp">
 
                     <TextView
                         android:id="@+id/panchangam_kuligai_label"
@@ -416,7 +468,8 @@
                         android:layout_height="wrap_content"
                         android:text="@string/yaazh_kuligai"
                         android:textColor="@color/yaazh_text_secondary"
-                        android:textSize="14sp" />
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/panchangam_kuligai_row"
@@ -426,12 +479,11 @@
                         android:layout_weight="1"
                         android:gravity="end"
                         android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Secondary Auspicious Timings Card -->
             <LinearLayout
                 android:id="@+id/panchangam_timings_card"
                 android:layout_width="match_parent"
@@ -469,13 +521,12 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
-            <!-- Observances & Converter Card -->
             <LinearLayout
                 android:id="@+id/panchangam_special_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_yaazh_card"
+                android:background="@drawable/bg_yaazh_gold_soft_box"
                 android:orientation="vertical"
                 android:padding="14dp">
 
@@ -522,7 +573,6 @@
                     app:backgroundTint="@null" />
             </LinearLayout>
 
-            <!-- Unified Day View: today's events & reminders for this date -->
             <LinearLayout
                 android:id="@+id/panchangam_day_events_card"
                 android:layout_width="match_parent"
@@ -572,12 +622,13 @@
                 <Button
                     android:id="@+id/panchangam_add_event_btn"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_yaazh_gold_pill"
+                    android:background="@drawable/bg_yaazh_purple_button"
                     android:text="@string/create_new_event"
                     android:textAllCaps="false"
-                    android:textColor="@color/yaazh_emerald_primary"
+                    android:textColor="@android:color/white"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     app:backgroundTint="@null" />
             </LinearLayout>

@@ -35,6 +35,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val EVENT_DOT_COLUMN_COUNT = 3
         private const val EVENT_DOT_ROW_COUNT = 1
         private const val DAY_NUMBER_SCALE = 1.18f
+        private const val ICON_NUMBER_SHIFT_DP = 11f
     }
 
     private var textPaint: Paint
@@ -219,7 +220,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             for (x in 0 until COLUMN_COUNT) {
                 val day = days.getOrNull(curId)
                 if (day != null) {
-                    tamilRenderer.drawDayTileBackground(canvas, gridGeom, day, x, y)
+                    tamilRenderer.drawDayTileBackground(canvas, gridGeom, day, x, y, tamilInfoMap[day.code])
                     val dayNumber = day.value.toString()
                     val textPaint = getTextPaint(day)
                     textPaint.getTextBounds(dayNumber, 0, dayNumber.length, dayTextRect)
@@ -297,7 +298,13 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                         }
                     }
 
-                    canvas.drawText(dayNumber, xPosCenter, textY, textPaint)
+                    val dayInfoForIcon = tamilInfoMap[day.code]
+                    val numberShift = if (dayInfoForIcon != null && tamilRenderer.hasOccasionIcon(dayInfoForIcon)) {
+                        resources.displayMetrics.density * ICON_NUMBER_SHIFT_DP
+                    } else {
+                        0f
+                    }
+                    canvas.drawText(dayNumber, xPosCenter - numberShift, textY, textPaint)
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
                     )
