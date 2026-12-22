@@ -234,6 +234,13 @@ def main(argv: list[str]) -> int:
                     dark_root = capture(out_dir, "14_dark_theme_month.png")
                     if tap_by_resource_id(dark_root, "com.yaazh.calendar:id/nav_festivals"):
                         capture(out_dir, "15_dark_theme_festivals.png")
+                    dark_root = dump_ui()
+                    if tap_by_resource_id(dark_root, "com.yaazh.calendar:id/nav_more"):
+                        time.sleep(1.0)
+                        more_root = dump_ui()
+                        if tap_by_resource_id(more_root, "com.yaazh.calendar:id/more_settings_btn"):
+                            time.sleep(1.5)
+                            capture(out_dir, "16_dark_theme_settings.png")
 
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0
