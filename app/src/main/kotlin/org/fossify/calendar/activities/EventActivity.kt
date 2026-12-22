@@ -1327,7 +1327,7 @@ class EventActivity : SimpleActivity() {
                 text = resources.getString(R.string.add_another_reminder)
                 alpha = 0.4f
             } else {
-                text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this, mReminder2Minutes)
+                text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this@EventActivity, mReminder2Minutes)
                 alpha = 1f
             }
         }
@@ -1342,7 +1342,7 @@ class EventActivity : SimpleActivity() {
                 text = resources.getString(R.string.add_another_reminder)
                 alpha = 0.4f
             } else {
-                text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this, mReminder3Minutes)
+                text = org.fossify.calendar.tamil.ui.YaazhLabels.reminderBefore(this@EventActivity, mReminder3Minutes)
                 alpha = 1f
             }
         }
