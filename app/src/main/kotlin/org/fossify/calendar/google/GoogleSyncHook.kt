@@ -20,7 +20,7 @@ object GoogleSyncHook {
     fun getConnectedGoogleEmails(context: Context): Set<String> {
         return YaazhDatabase.getInstance(context)
             .googleAccountDao()
-            .getConnectedEmails()
+            .getConnectedOAuthEmails()
             .map { it.lowercase() }
             .toSet()
     }

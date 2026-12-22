@@ -1297,42 +1297,15 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     fun openDayFromMonthly(dateTime: DateTime) {
-        if (getCurrentFragment() is DayFragmentsHolder) {
-            return
-        }
-
-        val fragment = DayFragmentsHolder()
-        val bundle = Bundle()
-        bundle.putString(DAY_CODE, Formatter.getDayCodeFromDateTime(dateTime))
-        fragment.arguments = bundle
-        try {
-            supportFragmentManager.beginTransaction().replace(R.id.fragments_holder, fragment)
-                .addToBackStack(null)
-                .commit()
-            supportFragmentManager.executePendingTransactions()
-            showBackNavigationArrow()
-        } catch (e: Exception) {
-        }
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
     fun openDayFromWeekly(dateTime: DateTime) {
-        if (getCurrentFragment() is DayFragmentsHolder) {
-            return
-        }
-
-        val fragment = DayFragmentsHolder()
-        val bundle = Bundle()
-        bundle.putString(DAY_CODE, Formatter.getDayCodeFromDateTime(dateTime))
-        fragment.arguments = bundle
-        supportFragmentManager
-            .beginTransaction()
-            .replace(R.id.fragments_holder, fragment)
-            .addToBackStack(null)
-            .commit()
-        supportFragmentManager.executePendingTransactions()
-        resetActionBarTitle()
-        binding.calendarFab.beVisible()
-        showBackNavigationArrow()
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
     private fun getFragmentsHolder() = when (config.storedView) {
@@ -1617,12 +1590,25 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     fun openRemindersTab() = switchBottomTab(TAB_REMINDERS)
 
     fun openPanchangamForDay(date: org.joda.time.LocalDate) {
-        switchBottomTab(TAB_PANCHANGAM)
-        val frag = supportFragmentManager.findFragmentById(R.id.yaazh_tab_container) as? PanchangamFragment
-        frag?.setDate(date)
+        if (activeBottomTab == TAB_PANCHANGAM) {
+            val frag = supportFragmentManager.findFragmentById(R.id.yaazh_tab_container) as? PanchangamFragment
+            if (frag != null) {
+                frag.setDate(date)
+                return
+            }
+        }
+        switchBottomTab(TAB_PANCHANGAM, date)
     }
 
-    private fun switchBottomTab(tabIndex: Int) {
+    fun openVirathamType(typeKey: String) {
+        switchBottomTab(TAB_FESTIVALS, null, typeKey)
+    }
+
+    private fun switchBottomTab(
+        tabIndex: Int,
+        panchangamDate: org.joda.time.LocalDate? = null,
+        virathamTypeKey: String? = null,
+    ) {
         activeBottomTab = tabIndex
         updateBottomNavStyles()
         val isCalendar = tabIndex == TAB_CALENDAR
@@ -1637,8 +1623,27 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         if (!isCalendar) {
             val fragment = when (tabIndex) {
-                TAB_PANCHANGAM -> PanchangamFragment()
-                TAB_FESTIVALS -> FestivalsVirathamFragment()
+                TAB_PANCHANGAM -> PanchangamFragment().apply {
+                    if (panchangamDate != null) {
+                        arguments = Bundle().apply {
+                            putString(
+                                PanchangamFragment.ARG_DAY_CODE,
+                                "%04d%02d%02d".format(
+                                    panchangamDate.year,
+                                    panchangamDate.monthOfYear,
+                                    panchangamDate.dayOfMonth
+                                )
+                            )
+                        }
+                    }
+                }
+                TAB_FESTIVALS -> FestivalsVirathamFragment().apply {
+                    if (virathamTypeKey != null) {
+                        arguments = Bundle().apply {
+                            putString(FestivalsVirathamFragment.ARG_VIRATHAM_TYPE, virathamTypeKey)
+                        }
+                    }
+                }
                 TAB_REMINDERS -> ReminderManagerFragment()
                 else -> YaazhMoreFragment()
             }
@@ -1663,6 +1668,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     fun returnToMonthlyView() {
+        switchBottomTab(TAB_CALENDAR)
         updateView(MONTHLY_VIEW)
     }
 

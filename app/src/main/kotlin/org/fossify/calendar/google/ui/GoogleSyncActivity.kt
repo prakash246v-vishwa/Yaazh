@@ -1,6 +1,7 @@
 package org.fossify.calendar.google.ui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -26,7 +27,9 @@ import org.fossify.calendar.google.GoogleAuthManager
 import org.fossify.calendar.google.GoogleAuthOutcome
 import org.fossify.calendar.google.GoogleIdentityProfile
 import org.fossify.calendar.google.GoogleSyncManager
+import org.fossify.calendar.google.GoogleProviderSync
 import org.fossify.calendar.google.GoogleSyncWorker
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.data.GoogleAccountEntity
 import org.fossify.calendar.tamil.data.GoogleCalendarEntity
 import org.fossify.calendar.tamil.data.YaazhDatabase
@@ -54,7 +57,7 @@ class GoogleSyncActivity : SimpleActivity() {
                 connectWithToken(token, profile)
             } else {
                 setSyncing(false)
-                toast("Google OAuth failed to return a Calendar access token")
+                toast(R.string.yaazh_google_no_token)
             }
         } else {
             setSyncing(false)
@@ -66,7 +69,17 @@ class GoogleSyncActivity : SimpleActivity() {
         setContentView(binding.root)
         supportActionBar?.hide()
 
-        binding.googleSyncRoot.setBackgroundColor(YaazhThemeHelper.getPalette(this).backgroundColor)
+        val palette = YaazhThemeHelper.getPalette(this)
+        binding.googleSyncRoot.setBackgroundColor(palette.backgroundColor)
+        YaazhThemeHelper.styleCard(binding.googleSyncMainCard, palette)
+        binding.googleSyncStatusSummary.setTextColor(palette.textColor)
+        binding.googleSyncCaldavBtn.text = YaazhLabels.pickCompact(
+            this,
+            "CalDAV / சிஸ்டம் காலண்டர்கள் (DAVx5 / Nextcloud) →",
+            "CalDAV / Non-Google System Calendars (DAVx5 / Nextcloud) →"
+        )
+        binding.googleSyncCaldavBtn.setTextColor(palette.primaryColor)
+        YaazhThemeHelper.styleCard(binding.googleSyncCaldavBtn, palette)
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
             binding.googleSyncConfigBanner.beVisible()
         }
@@ -100,10 +113,46 @@ class GoogleSyncActivity : SimpleActivity() {
                 }
 
                 is GoogleAuthOutcome.Failed -> {
-                    setSyncing(false)
-                    toast(outcome.message)
+                    tryProviderFallback(outcome)
                 }
             }
+        }
+    }
+
+    private fun tryProviderFallback(outcome: GoogleAuthOutcome.Failed) {
+        lifecycleScope.launch {
+            val accounts = withContext(Dispatchers.IO) {
+                GoogleProviderSync.listProviderAccounts(this@GoogleSyncActivity)
+            }
+            setSyncing(false)
+            if (accounts.isEmpty()) {
+                toast(R.string.yaazh_google_no_provider_account)
+                return@launch
+            }
+            val emails = accounts.map { it.email }.toTypedArray()
+            AlertDialog.Builder(this@GoogleSyncActivity)
+                .setTitle(R.string.yaazh_google_choose_account)
+                .setItems(emails) { _, which ->
+                    connectProvider(emails[which])
+                }
+                .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun connectProvider(email: String) {
+        setSyncing(true)
+        lifecycleScope.launch {
+            val summary = withContext(Dispatchers.IO) {
+                GoogleProviderSync.connectProviderAccount(this@GoogleSyncActivity, email)
+            }
+            setSyncing(false)
+            if (summary.success) {
+                toast(R.string.yaazh_google_provider_connected)
+            } else {
+                toast(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
+            }
+            loadConnectedAccounts()
         }
     }
 
@@ -118,12 +167,9 @@ class GoogleSyncActivity : SimpleActivity() {
             setSyncing(false)
             if (summary.success) {
                 GoogleSyncWorker.ensurePeriodicScheduled(applicationContext)
-                toast(
-                    "Synced ${summary.calendarsSynced} calendars (${summary.pulledCount} pulled, " +
-                        "${summary.pushedCount} pushed)"
-                )
+                toast(getString(R.string.yaazh_google_sync_summary, summary.pulledCount, summary.pushedCount))
             } else {
-                toast(summary.errorMessage.ifBlank { "Sync failed" })
+                toast(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
             }
             loadConnectedAccounts()
         }
@@ -148,7 +194,7 @@ class GoogleSyncActivity : SimpleActivity() {
                         totalPulled += summary.pulledCount
                         totalPushed += summary.pushedCount
                     }
-                    "Sync complete: $totalPulled pulled, $totalPushed pushed"
+                    getString(R.string.yaazh_google_sync_summary, totalPulled, totalPushed)
                 }
             }
             setSyncing(false)
@@ -179,7 +225,11 @@ class GoogleSyncActivity : SimpleActivity() {
         }
         binding.googleSyncNowBtn.isEnabled = true
         val latestLabel = formatSyncTs(config.lastGoogleSyncTs)
-        binding.googleSyncStatusSummary.text = "${pairs.size} Google account(s) connected • Last sync: $latestLabel"
+        binding.googleSyncStatusSummary.text = YaazhLabels.pickCompact(
+            this,
+            "${pairs.size} Google கணக்கு இணைக்கப்பட்டது • கடைசி ஒத்திசைவு: $latestLabel",
+            "${pairs.size} Google account(s) connected • Last sync: $latestLabel"
+        )
 
         val inflater = LayoutInflater.from(this)
         val palette = YaazhThemeHelper.getPalette(this)
@@ -194,7 +244,7 @@ class GoogleSyncActivity : SimpleActivity() {
             )
             if (account.lastError.isNotBlank() || !account.consentGranted) {
                 item.accountErrorBanner.text =
-                    account.lastError.ifBlank { "Consent required — tap here to reconnect" }
+                    account.lastError.ifBlank { getString(R.string.yaazh_google_consent_required) }
                 item.accountErrorBanner.beVisible()
                 item.accountErrorBanner.setOnClickListener { startAddAccountFlow(account.email) }
             } else {
@@ -204,7 +254,11 @@ class GoogleSyncActivity : SimpleActivity() {
             item.accountDisconnectBtn.setOnClickListener {
                 ConfirmationDialog(
                     activity = this,
-                    message = "Disconnect ${account.email} and revoke OAuth token? Local calendars stay intact.",
+                    message = YaazhLabels.pickCompact(
+                        this,
+                        "${account.email} துண்டிக்கவா? உள்ளூர் காலண்டர் பாதுகாப்பாக இருக்கும்.",
+                        "Disconnect ${account.email}? Local calendars stay intact."
+                    ),
                     positive = org.fossify.commons.R.string.ok,
                     negative = org.fossify.commons.R.string.cancel
                 ) {
@@ -214,7 +268,7 @@ class GoogleSyncActivity : SimpleActivity() {
                             GoogleSyncManager.disconnectAccount(this@GoogleSyncActivity, account.email, true)
                         }
                         setSyncing(false)
-                        toast("Disconnected ${account.email}")
+                        toast(getString(R.string.yaazh_google_disconnected_msg, account.email))
                         loadConnectedAccounts()
                     }
                 }
@@ -251,6 +305,7 @@ class GoogleSyncActivity : SimpleActivity() {
                 text = if (cal.isPrimary) "${cal.summary} (Primary)" else cal.summary
                 isChecked = cal.isEnabled
                 textSize = TEXT_SIZE_ROW
+                setTextColor(YaazhThemeHelper.getPalette(this@GoogleSyncActivity).textColor)
                 setOnCheckedChangeListener { _, checked ->
                     lifecycleScope.launch(Dispatchers.IO) {
                         GoogleSyncManager.setCalendarSyncEnabled(this@GoogleSyncActivity, cal.compositeId, checked)

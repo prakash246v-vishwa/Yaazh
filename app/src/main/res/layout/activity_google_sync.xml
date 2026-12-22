@@ -73,6 +73,7 @@
                 android:visibility="gone" />
 
             <LinearLayout
+                android:id="@+id/google_sync_main_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_yaazh_card"

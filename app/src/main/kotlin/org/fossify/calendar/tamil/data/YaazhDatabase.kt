@@ -20,14 +20,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         GoogleAccountEntity::class,
         GoogleCalendarEntity::class,
         GoogleEventLinkEntity::class,
-        ReminderStateEntity::class
+        ReminderStateEntity::class,
+        VirathamOccurrenceEntity::class
     ],
-    version = 2
+    version = 3
 )
 abstract class YaazhDatabase : RoomDatabase() {
     abstract fun festivalDao(): FestivalDao
     abstract fun muhurthamDao(): MuhurthamDao
     abstract fun virathamReminderDao(): VirathamReminderDao
+    abstract fun virathamOccurrenceDao(): VirathamOccurrenceDao
     abstract fun packStateDao(): PackStateDao
     abstract fun googleAccountDao(): GoogleAccountDao
     abstract fun googleCalendarDao(): GoogleCalendarDao
@@ -118,6 +120,34 @@ abstract class YaazhDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `viratham_reminders` ADD COLUMN `tone_id` TEXT NOT NULL DEFAULT 'default'")
+                db.execSQL("ALTER TABLE `viratham_reminders` ADD COLUMN `notes` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `google_accounts` ADD COLUMN `sync_mode` TEXT NOT NULL DEFAULT 'oauth'")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `viratham_occurrences` (
+                        `type_key` TEXT NOT NULL,
+                        `date_code` TEXT NOT NULL,
+                        `enabled` INTEGER NOT NULL,
+                        `tone_id` TEXT NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        PRIMARY KEY(`type_key`, `date_code`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_viratham_occurrences_type_key` " +
+                        "ON `viratham_occurrences` (`type_key`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_viratham_occurrences_date_code` " +
+                        "ON `viratham_occurrences` (`date_code`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: YaazhDatabase? = null
 
@@ -127,7 +157,7 @@ abstract class YaazhDatabase : RoomDatabase() {
                     context.applicationContext,
                     YaazhDatabase::class.java,
                     "yaazh_tamil.db"
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

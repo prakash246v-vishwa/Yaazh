@@ -481,6 +481,17 @@
     <string name="within_the_next">அடுத்த … நாள்களுக்குள்</string>
     <string name="within_the_next_one_year">அடுத்த 1 ஆண்டிற்குள்</string>
     <string name="yaazh_google_oauth_setup_note">டெவலப்பர் OAuth குறிப்பு: நேரடி Google OAuth உள்நுழைவுக்கு Google Cloud Console-ல் Android OAuth Client ID (package + SHA-1) மற்றும் Web Client ID தேவை.</string>
+    <string name="yaazh_save">சேமி</string>
+    <string name="yaazh_viratham_notes_hint">குறிப்பு சேர்க்கவும் (விருப்பம்)</string>
+    <string name="yaazh_google_no_token">Google உள்நுழைவு காலண்டர் அணுகல் டோக்கனை தரவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது சிஸ்டம் Google கணக்கை தேர்ந்தெடுக்கவும்.</string>
+    <string name="yaazh_google_connect_failed">Google காலண்டர் இணைப்பு தோல்வியடைந்தது. மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="yaazh_google_no_provider_account">இந்த சாதனத்தில் Google காலண்டர் கணக்கு கிடைக்கவில்லை. Android அமைப்புகளில் Google-ல் உள்நுழைந்து மீண்டும் இணை என்பதை அழுத்தவும் — அல்லது ஆஃப்லைனில் தொடரவும்.</string>
+    <string name="yaazh_google_choose_account">உங்கள் Google கணக்கை தேர்ந்தெடுக்கவும்</string>
+    <string name="yaazh_google_provider_connected">Android Google காலண்டர் ஒத்திசைவு மூலம் இணைக்கப்பட்டது</string>
+    <string name="yaazh_google_signin_cancelled">Google உள்நுழைவு ரத்து செய்யப்பட்டது. ஆஃப்லைனில் தொடரலாம் அல்லது பின்னர் அமைப்புகளில் இணைக்கலாம்.</string>
+    <string name="yaazh_google_sync_summary">ஒத்திசைவு முடிந்தது: %1$d இழுக்கப்பட்டது, %2$d அனுப்பப்பட்டது</string>
+    <string name="yaazh_google_consent_required">ஒப்புதல் தேவை — மீண்டும் இணைக்க இங்கே தட்டவும்</string>
+    <string name="yaazh_google_disconnected_msg">%1$s துண்டிக்கப்பட்டது</string>
     <string name="yes">ஆம்</string>
     <string name="app_name">யாழ்</string>
 </resources>

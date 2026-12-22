@@ -53,7 +53,8 @@ object GoogleSyncManager {
                     isConnected = true,
                     lastSyncedAt = nowSec,
                     lastError = "",
-                    addedAt = yaazhDb.googleAccountDao().getByEmail(resolvedEmail)?.addedAt ?: nowSec
+                    addedAt = yaazhDb.googleAccountDao().getByEmail(resolvedEmail)?.addedAt ?: nowSec,
+                    syncMode = GoogleProviderSync.MODE_OAUTH
                 )
             )
             suppressConflictingCalDAVMirrors(context, resolvedEmail)
@@ -72,6 +73,10 @@ object GoogleSyncManager {
         accountEmail: String,
         apiClient: GoogleCalendarApiClient = GoogleCalendarApiClient(),
     ): SyncSummary {
+        val existingAccount = YaazhDatabase.getInstance(context).googleAccountDao().getByEmail(accountEmail)
+        if (existingAccount?.syncMode == GoogleProviderSync.MODE_PROVIDER) {
+            return GoogleProviderSync.syncProviderAccount(context, accountEmail)
+        }
         val initialToken = GoogleAuthManager.getCachedAccessToken(accountEmail)
             ?: GoogleAuthManager.requestSilentAccessToken(context, accountEmail)
         if (initialToken.isNullOrBlank()) {
@@ -150,6 +155,10 @@ object GoogleSyncManager {
         compositeId: String,
         enabled: Boolean,
     ) {
+        if (GoogleProviderSync.isProviderComposite(compositeId)) {
+            GoogleProviderSync.setProviderCalendarEnabled(context, compositeId, enabled)
+            return
+        }
         val yaazhDb = YaazhDatabase.getInstance(context)
         val cal = yaazhDb.googleCalendarDao().getByCompositeId(compositeId) ?: return
         yaazhDb.googleCalendarDao().upsert(cal.copy(isEnabled = enabled))
@@ -165,6 +174,11 @@ object GoogleSyncManager {
         removeSyncedLocalEvents: Boolean,
         apiClient: GoogleCalendarApiClient = GoogleCalendarApiClient(),
     ) {
+        val existingAccount = YaazhDatabase.getInstance(context).googleAccountDao().getByEmail(email)
+        if (existingAccount?.syncMode == GoogleProviderSync.MODE_PROVIDER) {
+            GoogleProviderSync.disconnectProviderAccount(context, email)
+            return
+        }
         GoogleAuthManager.revokeAndClear(context, email, apiClient)
         val yaazhDb = YaazhDatabase.getInstance(context)
         if (removeSyncedLocalEvents) {

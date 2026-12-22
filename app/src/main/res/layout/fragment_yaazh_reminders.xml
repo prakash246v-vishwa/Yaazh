@@ -9,6 +9,7 @@
 
     <!-- Screen 6 Cream Heritage Header -->
     <LinearLayout
+        android:id="@+id/reminders_header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/yaazh_warm_cream"
@@ -43,6 +44,7 @@
     </LinearLayout>
 
     <View
+        android:id="@+id/reminders_header_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/yaazh_warm_cream_border" />

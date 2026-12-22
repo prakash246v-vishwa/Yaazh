@@ -1,6 +1,7 @@
 package org.fossify.calendar.tamil.ui
 
 import android.app.AlertDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.DialogInterface
 import android.graphics.Typeface
@@ -12,8 +13,11 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -21,8 +25,17 @@ import androidx.recyclerview.widget.RecyclerView
 import org.fossify.calendar.R
 import org.fossify.calendar.databinding.FragmentYaazhFestivalsBinding
 import org.fossify.calendar.databinding.ItemYaazhObservanceBinding
+import org.fossify.calendar.databinding.ItemYaazhVirathamOccurrenceBinding
+import org.fossify.calendar.databinding.ItemYaazhVirathamTypeBinding
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.data.VirathamOccurrenceEntity
+import org.fossify.calendar.tamil.data.VirathamReminderEntity
+import org.fossify.calendar.tamil.data.YaazhDatabase
+import org.fossify.calendar.tamil.reminders.NotificationTones
+import org.fossify.calendar.tamil.reminders.VirathamAlarmScheduler
+import org.fossify.calendar.tamil.reminders.VirathamOccurrencePlanner
 import org.fossify.calendar.tamil.engine.PanchangamCalculator
 import org.fossify.calendar.tamil.engine.TamilDateCalculator
 import org.fossify.calendar.tamil.engine.TamilFormatter
@@ -35,6 +48,7 @@ import org.fossify.calendar.tamil.models.VirathamType
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.RadioItem
 import org.joda.time.LocalDate
@@ -91,7 +105,6 @@ private object ObservanceRowsBuilder {
             val pan = PanchangamCalculator.computePanchangam(date, city)
             VirathamRulesEngine.detectObservances(td, pan)
                 .filter { it.category == ObservanceCategory.VIRATHAM && it.virathamType != null }
-                .filterNot { it.virathamType?.key == "ashtami" || it.virathamType?.key == "navami" }
                 .forEach { item ->
                     val vType = item.virathamType!!
                     val artwork = YaazhOccasionArtworkRegistry.resolve(item)
@@ -110,7 +123,8 @@ private object ObservanceRowsBuilder {
                             ),
                             description = item.description.ta,
                             artwork = artwork,
-                            tamilMonthIndex = td.monthIndex
+                            tamilMonthIndex = td.monthIndex,
+                            virathamTypeKey = vType.key
                         )
                     )
                 }
@@ -159,6 +173,15 @@ class FestivalsVirathamFragment : Fragment() {
         val artwork: OccasionArtwork,
         val tamilMonthIndex: Int = -1,
         val isPreferred: Boolean = false,
+        val virathamTypeKey: String? = null,
+    )
+
+    data class VirathamTypeRow(
+        val type: VirathamType,
+        val artwork: OccasionArtwork,
+        val config: VirathamReminderEntity,
+        val nextText: String,
+        val countText: String,
     )
 
     private var _binding: FragmentYaazhFestivalsBinding? = null
@@ -170,6 +193,9 @@ class FestivalsVirathamFragment : Fragment() {
     private var preferredOnlyFilter = false
     private var showFullList = false
     private var cachedRows: List<ObservanceRow> = emptyList()
+    private var selectedVirathamTypeKey: String? = null
+    private var cachedConfigs: Map<String, VirathamReminderEntity> = emptyMap()
+    private var cachedOverrides: Map<String, VirathamOccurrenceEntity> = emptyMap()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -182,7 +208,22 @@ class FestivalsVirathamFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        arguments?.getString(ARG_VIRATHAM_TYPE)?.let { typeKey ->
+            activeTab = TAB_VIRATHAM
+            selectedVirathamTypeKey = typeKey
+        }
         binding.festivalsRecycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.virathamDetailBackBtn.setOnClickListener {
+            selectedVirathamTypeKey = null
+            applyFilterAndRender()
+        }
+        binding.virathamTimeBtn.setOnClickListener {
+            selectedVirathamTypeKey?.let { showTimePicker(it) }
+        }
+        binding.virathamToneBtn.setOnClickListener {
+            selectedVirathamTypeKey?.let { showTypeTonePicker(it) }
+        }
+        binding.virathamSaveNotesBtn.setOnClickListener { saveTypeNotes() }
         binding.festivalsBackBtn.setOnClickListener {
             (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
         }
@@ -294,14 +335,29 @@ class FestivalsVirathamFragment : Fragment() {
         val city = CityRepository.getSelectedCity(ctx)
         ensureBackgroundThread {
             val repo = TamilPackRepository(ctx)
+            repo.ensureSeeded()
             val rows = when (tabToLoad) {
                 TAB_FESTIVALS -> ObservanceRowsBuilder.buildFestivals(ctx, repo, yearToLoad, city)
                 TAB_VIRATHAM -> ObservanceRowsBuilder.buildVirathams(ctx, yearToLoad, city)
                 else -> ObservanceRowsBuilder.buildMuhurthams(repo, yearToLoad, city)
             }
+            var configs: Map<String, VirathamReminderEntity> = emptyMap()
+            var overrides: Map<String, VirathamOccurrenceEntity> = emptyMap()
+            if (tabToLoad == TAB_VIRATHAM) {
+                val db = YaazhDatabase.getInstance(ctx)
+                configs = db.virathamReminderDao().getAll().associateBy { it.typeKey }
+                overrides = db.virathamOccurrenceDao().getAll()
+                    .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+            }
+            val finalConfigs = configs
+            val finalOverrides = overrides
             activity?.runOnUiThread {
                 if (_binding != null) {
                     cachedRows = rows
+                    if (tabToLoad == TAB_VIRATHAM) {
+                        cachedConfigs = finalConfigs
+                        cachedOverrides = finalOverrides
+                    }
                     applyFilterAndRender()
                 }
             }
@@ -311,6 +367,11 @@ class FestivalsVirathamFragment : Fragment() {
     private fun applyFilterAndRender() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
+        if (activeTab == TAB_VIRATHAM) {
+            renderVirathamList(palette, searchQuery.lowercase())
+            return
+        }
+        binding.virathamDetailBar.beGone()
         binding.muhurthamMonthFilterBtn.text = selectedTamilMonthFilter
             .takeIf { it in 0 until TamilConstants.MONTHS_IN_YEAR }
             ?.let { TamilConstants.TAMIL_MONTHS[it].ta }
@@ -345,6 +406,294 @@ class FestivalsVirathamFragment : Fragment() {
                 }
             }
         )
+    }
+
+    private fun configFor(typeKey: String): VirathamReminderEntity {
+        return cachedConfigs[typeKey] ?: VirathamReminderEntity(typeKey)
+    }
+
+    private fun toneLabel(ctx: Context, toneId: String): String {
+        return when (NotificationTones.normalize(toneId)) {
+            NotificationTones.TONE_SILENT -> YaazhLabels.pickCompact(ctx, "அமைதி", "Silent")
+            NotificationTones.TONE_VIBRATE_ONLY -> YaazhLabels.pickCompact(ctx, "அதிர்வு மட்டும்", "Vibrate only")
+            NotificationTones.TONE_ALARM -> YaazhLabels.pickCompact(ctx, "அலாரம் ஒலி", "Alarm tone")
+            else -> YaazhLabels.pickCompact(ctx, "இயல்பு ஒலி", "Default tone")
+        }
+    }
+
+    private fun renderVirathamList(palette: YaazhThemeHelper.HeritagePalette, query: String) {
+        val ctx = context ?: return
+        binding.festivalsViewFullBtn.beGone()
+        val selectedKey = selectedVirathamTypeKey
+        if (selectedKey == null) {
+            binding.virathamDetailBar.beGone()
+            val typeRows = buildVirathamTypeRows().filter { row ->
+                query.isEmpty() || YaazhThemeHelper.formatBilingual(ctx, row.type.title).lowercase().contains(query) ||
+                    row.type.key.contains(query)
+            }
+            binding.festivalsRecycler.adapter = VirathamTypeAdapter(
+                items = typeRows,
+                palette = palette,
+                onClick = { typeKey ->
+                    selectedVirathamTypeKey = typeKey
+                    applyFilterAndRender()
+                    binding.festivalsRecycler.scrollToPosition(0)
+                },
+                onToggle = { typeKey, checked -> applyAllToggle(typeKey, checked) }
+            )
+            return
+        }
+        binding.virathamDetailBar.beVisible()
+        configureDetailBar(palette, selectedKey)
+        val occurrenceRows = cachedRows
+            .filter { it.virathamTypeKey == selectedKey }
+            .filter { row ->
+                query.isEmpty() || row.title.lowercase().contains(query) ||
+                    row.dateSummary.lowercase().contains(query)
+            }
+            .sortedBy { it.date }
+        binding.festivalsRecycler.adapter = VirathamOccurrenceAdapter(
+            items = occurrenceRows,
+            configs = cachedConfigs,
+            overrides = cachedOverrides,
+            palette = palette,
+            onOpenDay = { row ->
+                (activity as? org.fossify.calendar.activities.MainActivity)?.openPanchangamForDay(row.date)
+            },
+            onToggle = { row, checked -> onOccurrenceToggle(row, checked) },
+            onEdit = { row -> showOccurrenceEditor(row) },
+            onAdd = { row ->
+                activity?.let { act ->
+                    YaazhThemeHelper.addObservanceToPersonalCalendar(act, row.date, row.title, row.description)
+                }
+            }
+        )
+    }
+
+    private fun buildVirathamTypeRows(): List<VirathamTypeRow> {
+        val ctx = context ?: return emptyList()
+        val today = LocalDate.now()
+        val grouped = cachedRows.filter { it.virathamTypeKey != null }.groupBy { it.virathamTypeKey }
+        return VirathamType.entries.map { type ->
+            val rowsForType = grouped[type.key].orEmpty().sortedBy { it.date }
+            val config = configFor(type.key)
+            val dates = rowsForType.map { it.date }
+            val enabledCount = VirathamOccurrencePlanner.enabledCount(config, cachedOverrides, dates)
+            val nextRow = rowsForType.firstOrNull { row ->
+                !row.date.isBefore(today) &&
+                    VirathamOccurrencePlanner.isEnabledForDate(config, cachedOverrides, row.date)
+            }
+            val nextText = if (nextRow != null) {
+                YaazhLabels.pickCompact(ctx, "அடுத்தது: ", "Next: ") + nextRow.dateSummary
+            } else {
+                YaazhLabels.pickCompact(ctx, "வரவிருக்கும் தேதி இல்லை", "No upcoming enabled date")
+            }
+            val countText = YaazhLabels.pickCompact(
+                ctx,
+                "$enabledCount/${dates.size} இயக்கப்பட்டது • $selectedYear",
+                "$enabledCount/${dates.size} enabled • $selectedYear"
+            )
+            VirathamTypeRow(
+                type = type,
+                artwork = YaazhOccasionArtworkRegistry.resolveVirathamType(type.key)
+                    ?: YaazhOccasionArtworkRegistry.fallbackForCategory(ObservanceCategory.VIRATHAM),
+                config = config,
+                nextText = nextText,
+                countText = countText
+            )
+        }
+    }
+
+    private fun configureDetailBar(palette: YaazhThemeHelper.HeritagePalette, typeKey: String) {
+        val ctx = context ?: return
+        val config = configFor(typeKey)
+        val type = VirathamType.entries.firstOrNull { it.key == typeKey } ?: return
+        YaazhThemeHelper.styleCard(binding.virathamDetailBar, palette)
+        binding.virathamDetailTitle.text = YaazhThemeHelper.formatBilingual(ctx, type.title)
+        binding.virathamDetailTitle.setTextColor(palette.textColor)
+        binding.virathamDetailBackBtn.setTextColor(palette.primaryColor)
+        binding.virathamAllLabel.text = YaazhLabels.pickCompact(ctx, "அனைத்தும்", "All")
+        binding.virathamAllLabel.setTextColor(palette.textColor)
+        binding.virathamEveLabel.text = YaazhLabels.pickCompact(ctx, "முதல் நாள் அறிவிப்பு", "Eve reminder")
+        binding.virathamEveLabel.setTextColor(palette.textColor)
+        binding.virathamAllSwitch.setOnCheckedChangeListener(null)
+        binding.virathamAllSwitch.isChecked = config.enabled
+        binding.virathamAllSwitch.setOnCheckedChangeListener { _, checked -> applyAllToggle(typeKey, checked) }
+        binding.virathamEveSwitch.setOnCheckedChangeListener(null)
+        binding.virathamEveSwitch.isChecked = config.eveReminder
+        binding.virathamEveSwitch.setOnCheckedChangeListener { _, checked ->
+            updateConfig(config.copy(eveReminder = checked))
+        }
+        val timeStr = "%02d:%02d".format(config.hour, config.minute)
+        binding.virathamTimeBtn.text = "🕕 $timeStr"
+        binding.virathamTimeBtn.setTextColor(ctx.getColor(R.color.yaazh_emerald_dark))
+        binding.virathamToneBtn.text = "🔔 " + toneLabel(ctx, config.toneId)
+        binding.virathamToneBtn.setTextColor(ctx.getColor(R.color.yaazh_emerald_dark))
+        if (!binding.virathamNotesInput.hasFocus()) {
+            if (binding.virathamNotesInput.text.toString() != config.notes) {
+                binding.virathamNotesInput.setText(config.notes)
+            }
+        }
+        binding.virathamNotesInput.setTextColor(palette.textColor)
+        binding.virathamNotesInput.setHintTextColor(palette.mutedTextColor)
+        binding.virathamSaveNotesBtn.text = YaazhLabels.pickCompact(ctx, "சேமி", "Save")
+        binding.virathamSaveNotesBtn.setTextColor(ctx.getColor(R.color.yaazh_emerald_dark))
+    }
+
+    private fun updateConfig(updated: VirathamReminderEntity) {
+        val ctx = context?.applicationContext ?: return
+        ensureBackgroundThread {
+            YaazhDatabase.getInstance(ctx).virathamReminderDao().upsert(updated)
+            VirathamAlarmScheduler.rescheduleAll(ctx)
+            activity?.runOnUiThread {
+                if (_binding != null) {
+                    cachedConfigs = cachedConfigs + (updated.typeKey to updated)
+                    applyFilterAndRender()
+                }
+            }
+        }
+    }
+
+    private fun applyAllToggle(typeKey: String, checked: Boolean) {
+        val updated = configFor(typeKey).copy(enabled = checked)
+        val ctx = context?.applicationContext ?: return
+        ensureBackgroundThread {
+            val db = YaazhDatabase.getInstance(ctx)
+            db.virathamReminderDao().upsert(updated)
+            db.virathamOccurrenceDao().deleteByType(typeKey)
+            VirathamAlarmScheduler.rescheduleAll(ctx)
+            activity?.runOnUiThread {
+                if (_binding != null) {
+                    cachedConfigs = cachedConfigs + (typeKey to updated)
+                    cachedOverrides = cachedOverrides.filterValues { it.typeKey != typeKey }
+                    applyFilterAndRender()
+                }
+            }
+        }
+    }
+
+    private fun onOccurrenceToggle(row: ObservanceRow, checked: Boolean) {
+        val typeKey = row.virathamTypeKey ?: return
+        val dateCode = VirathamOccurrencePlanner.dateCode(row.date)
+        val key = VirathamOccurrencePlanner.overrideKey(typeKey, dateCode)
+        val existing = cachedOverrides[key]
+        val entity = VirathamOccurrenceEntity(
+            typeKey = typeKey,
+            dateCode = dateCode,
+            enabled = checked,
+            toneId = existing?.toneId.orEmpty(),
+            notes = existing?.notes.orEmpty()
+        )
+        val ctx = context?.applicationContext ?: return
+        ensureBackgroundThread {
+            YaazhDatabase.getInstance(ctx).virathamOccurrenceDao().upsert(entity)
+            VirathamAlarmScheduler.rescheduleAll(ctx)
+            activity?.runOnUiThread {
+                if (_binding != null) {
+                    cachedOverrides = cachedOverrides + (key to entity)
+                    applyFilterAndRender()
+                }
+            }
+        }
+    }
+
+    private fun showOccurrenceEditor(row: ObservanceRow) {
+        val act = activity ?: return
+        val typeKey = row.virathamTypeKey ?: return
+        val palette = YaazhThemeHelper.getPalette(act)
+        val config = configFor(typeKey)
+        val dateCode = VirathamOccurrencePlanner.dateCode(row.date)
+        val existing = cachedOverrides[VirathamOccurrencePlanner.overrideKey(typeKey, dateCode)]
+        val density = act.resources.displayMetrics.density
+        val pad = (16 * density).toInt()
+        val root = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(palette.cardColor)
+        }
+        val notesInput = EditText(act).apply {
+            hint = act.getString(R.string.yaazh_viratham_notes_hint)
+            setText(existing?.notes.orEmpty())
+            setTextColor(palette.textColor)
+            setHintTextColor(palette.mutedTextColor)
+        }
+        root.addView(notesInput)
+        val toneGroup = RadioGroup(act)
+        val currentTone = NotificationTones.normalize(existing?.toneId?.takeIf { it.isNotBlank() } ?: config.toneId)
+        NotificationTones.TONE_IDS.forEachIndexed { idx, toneId ->
+            toneGroup.addView(
+                RadioButton(act).apply {
+                    id = idx
+                    text = toneLabel(act, toneId)
+                    setTextColor(palette.textColor)
+                    isChecked = toneId == currentTone
+                }
+            )
+        }
+        root.addView(toneGroup)
+        val effective = VirathamOccurrencePlanner.isEnabledForDate(config, cachedOverrides, row.date)
+        val dialog = AlertDialog.Builder(act)
+            .setTitle(row.dateSummary)
+            .setView(root)
+            .setPositiveButton(act.getString(R.string.yaazh_save)) { _, _ ->
+                val chosenTone = NotificationTones.TONE_IDS.getOrElse(toneGroup.checkedRadioButtonId.coerceAtLeast(0)) {
+                    NotificationTones.TONE_DEFAULT
+                }
+                val entity = VirathamOccurrenceEntity(
+                    typeKey = typeKey,
+                    dateCode = dateCode,
+                    enabled = effective,
+                    toneId = chosenTone,
+                    notes = notesInput.text.toString().trim()
+                )
+                val appCtx = act.applicationContext
+                ensureBackgroundThread {
+                    YaazhDatabase.getInstance(appCtx).virathamOccurrenceDao().upsert(entity)
+                    VirathamAlarmScheduler.rescheduleAll(appCtx)
+                    act.runOnUiThread {
+                        if (_binding != null) {
+                            cachedOverrides = cachedOverrides + (entity.typeKey + "|" + entity.dateCode to entity)
+                            applyFilterAndRender()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(palette.cardColor))
+        dialog.show()
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.primaryColor)
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(palette.mutedTextColor)
+    }
+
+    private fun showTimePicker(typeKey: String) {
+        val act = activity ?: return
+        val config = configFor(typeKey)
+        TimePickerDialog(act, { _, hour, minute ->
+            updateConfig(config.copy(hour = hour, minute = minute))
+        }, config.hour, config.minute, act.config.use24HourFormat).show()
+    }
+
+    private fun showTypeTonePicker(typeKey: String) {
+        val act = activity ?: return
+        val config = configFor(typeKey)
+        val items = ArrayList<RadioItem>()
+        NotificationTones.TONE_IDS.forEachIndexed { idx, toneId ->
+            items.add(RadioItem(idx, toneLabel(act, toneId), toneId))
+        }
+        val selectedIdx = NotificationTones.TONE_IDS.indexOf(NotificationTones.normalize(config.toneId))
+        RadioGroupDialog(act, items, selectedIdx) { chosen ->
+            val toneId = chosen as? String ?: return@RadioGroupDialog
+            updateConfig(config.copy(toneId = toneId))
+        }
+    }
+
+    private fun saveTypeNotes() {
+        val typeKey = selectedVirathamTypeKey ?: return
+        val notes = binding.virathamNotesInput.text.toString().trim()
+        updateConfig(configFor(typeKey).copy(notes = notes))
+        val ctx = context ?: return
+        ctx.toast(YaazhLabels.pickCompact(ctx, "குறிப்பு சேமித்தது", "Notes saved"))
     }
 
     private fun rowMatchesFilter(row: ObservanceRow, query: String): Boolean {
@@ -401,7 +750,106 @@ class FestivalsVirathamFragment : Fragment() {
         override fun getItemCount(): Int = items.size
     }
 
+    private class VirathamTypeAdapter(
+        private val items: List<VirathamTypeRow>,
+        private val palette: YaazhThemeHelper.HeritagePalette,
+        private val onClick: (String) -> Unit,
+        private val onToggle: (String, Boolean) -> Unit,
+    ) : RecyclerView.Adapter<VirathamTypeAdapter.Holder>() {
+        class Holder(val binding: ItemYaazhVirathamTypeBinding) : RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val binding = ItemYaazhVirathamTypeBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return Holder(binding)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val row = items[position]
+            val b = holder.binding
+            val ctx = b.root.context
+            YaazhThemeHelper.styleCard(b.virathamTypeCard, palette)
+            YaazhArtworkHelper.applyOccasionArtwork(b.virathamTypeIcon, row.artwork.illustrationRes)
+            b.virathamTypeTitle.text = YaazhThemeHelper.formatBilingual(ctx, row.type.title)
+            b.virathamTypeTitle.setTextColor(palette.textColor)
+            b.virathamTypeNext.text = row.nextText
+            b.virathamTypeNext.setTextColor(palette.primaryColor)
+            b.virathamTypeCount.text = row.countText
+            b.virathamTypeCount.setTextColor(palette.mutedTextColor)
+            b.virathamTypeSwitch.setOnCheckedChangeListener(null)
+            b.virathamTypeSwitch.isChecked = row.config.enabled
+            b.virathamTypeSwitch.setOnCheckedChangeListener { _, checked ->
+                onToggle(row.type.key, checked)
+            }
+            b.root.setOnClickListener { onClick(row.type.key) }
+        }
+
+        override fun getItemCount(): Int = items.size
+    }
+
+    private class VirathamOccurrenceAdapter(
+        private val items: List<ObservanceRow>,
+        private val configs: Map<String, VirathamReminderEntity>,
+        private val overrides: Map<String, VirathamOccurrenceEntity>,
+        private val palette: YaazhThemeHelper.HeritagePalette,
+        private val onOpenDay: (ObservanceRow) -> Unit,
+        private val onToggle: (ObservanceRow, Boolean) -> Unit,
+        private val onEdit: (ObservanceRow) -> Unit,
+        private val onAdd: (ObservanceRow) -> Unit,
+    ) : RecyclerView.Adapter<VirathamOccurrenceAdapter.Holder>() {
+        class Holder(val binding: ItemYaazhVirathamOccurrenceBinding) : RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val binding = ItemYaazhVirathamOccurrenceBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return Holder(binding)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val row = items[position]
+            val b = holder.binding
+            val ctx = b.root.context
+            val typeKey = row.virathamTypeKey.orEmpty()
+            val config = configs[typeKey] ?: VirathamReminderEntity(typeKey)
+            YaazhThemeHelper.styleCard(b.virathamOccurrenceCard, palette)
+            YaazhArtworkHelper.applyOccasionArtwork(b.virathamOccurrenceIcon, row.artwork.illustrationRes)
+            b.virathamOccurrenceTitle.text = row.title
+            b.virathamOccurrenceTitle.setTextColor(palette.textColor)
+            b.virathamOccurrenceDate.text = row.dateSummary
+            b.virathamOccurrenceDate.setTextColor(palette.primaryColor)
+            val notes = VirathamOccurrencePlanner.resolveNotes(config, overrides, row.date)
+            if (notes.isBlank()) {
+                b.virathamOccurrenceNotes.visibility = View.GONE
+            } else {
+                b.virathamOccurrenceNotes.visibility = View.VISIBLE
+                b.virathamOccurrenceNotes.text = YaazhLabels.pickCompact(ctx, "குறிப்பு: ", "Note: ") + notes
+                b.virathamOccurrenceNotes.setTextColor(palette.mutedTextColor)
+            }
+            b.virathamOccurrenceSwitch.setOnCheckedChangeListener(null)
+            b.virathamOccurrenceSwitch.isChecked =
+                VirathamOccurrencePlanner.isEnabledForDate(config, overrides, row.date)
+            b.virathamOccurrenceSwitch.setOnCheckedChangeListener { _, checked ->
+                onToggle(row, checked)
+            }
+            b.virathamOccurrenceNotesBtn.setTextColor(palette.accentColor)
+            b.virathamOccurrenceNotesBtn.setOnClickListener { onEdit(row) }
+            b.virathamOccurrenceAddBtn.setTextColor(palette.accentColor)
+            b.virathamOccurrenceAddBtn.contentDescription = ctx.getString(R.string.yaazh_add_to_calendar)
+            b.virathamOccurrenceAddBtn.setOnClickListener { onAdd(row) }
+            b.root.setOnClickListener { onOpenDay(row) }
+        }
+
+        override fun getItemCount(): Int = items.size
+    }
+
     companion object {
+        const val ARG_VIRATHAM_TYPE = "arg_viratham_type"
         private const val TAB_FESTIVALS = 0
         private const val TAB_VIRATHAM = 1
         private const val TAB_MUHURTHAM = 2

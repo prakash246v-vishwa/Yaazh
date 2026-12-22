@@ -6,7 +6,11 @@ import android.content.Intent
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.SwitchCompat
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import org.fossify.calendar.R
@@ -76,6 +80,7 @@ import org.fossify.calendar.tamil.data.PackUpdateManager
 import org.fossify.calendar.tamil.ui.CityPickerDialog
 import org.fossify.calendar.tamil.ui.YaazhCustomizationActivity
 import org.fossify.calendar.tamil.ui.YaazhSettingsOverviewBuilder
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.CustomIntervalPickerDialog
@@ -1486,41 +1491,84 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun setupScreen9OverviewCards() {
-        val creamBg = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_warm_cream)
-        val inkColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_text_primary)
-        window.statusBarColor = creamBg
+        val palette = YaazhThemeHelper.getPalette(this)
+        window.statusBarColor = palette.backgroundColor
+        val isLightBackground = androidx.core.graphics.ColorUtils.calculateLuminance(palette.backgroundColor) > 0.5
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-            .isAppearanceLightStatusBars = true
-        binding.settingsToolbar.setBackgroundColor(creamBg)
+            .isAppearanceLightStatusBars = isLightBackground
+        binding.settingsToolbar.setBackgroundColor(palette.backgroundColor)
         binding.settingsToolbar.title = org.fossify.calendar.tamil.ui.YaazhLabels.pickCompact(
             this,
             "அமைப்புகள்",
             getString(org.fossify.commons.R.string.settings)
         )
-        binding.settingsToolbar.setTitleTextColor(inkColor)
-        binding.settingsToolbar.navigationIcon?.setTint(inkColor)
+        binding.settingsToolbar.setTitleTextColor(palette.textColor)
+        binding.settingsToolbar.navigationIcon?.setTint(palette.textColor)
+        binding.settingsNestedScrollview.setBackgroundColor(palette.backgroundColor)
+        binding.settingsHolder.setBackgroundColor(palette.backgroundColor)
         YaazhSettingsOverviewBuilder.populate(
             activity = this,
             binding = binding,
             languageSummary = getTamilLangModeText(config.tamilLanguageMode)
         )
-        val sectionColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
-        listOf(
-            binding.settingsColorCustomizationSectionLabel,
-            binding.settingsYaazhSectionLabel,
-            binding.settingsGeneralSettingsLabel,
-            binding.settingsRemindersLabel,
-            binding.settingsCaldavLabel,
-            binding.settingsNewEventsLabel,
-            binding.settingsWeeklyViewLabel,
-            binding.settingsMonthlyViewLabel,
-            binding.settingsEventListsLabel,
-            binding.settingsWidgetsLabel,
-            binding.settingsEventsLabel,
-            binding.settingsTasksLabel,
-            binding.settingsBackupsLabel,
-            binding.settingsMigratingLabel
-        ).forEach { it.setTextColor(sectionColor) }
+        applyYaazhPaletteToSettings(palette)
+    }
+
+    private fun applyYaazhPaletteToSettings(palette: YaazhThemeHelper.HeritagePalette) {
+        val sectionLabelIds = setOf(
+            R.id.settings_color_customization_section_label,
+            R.id.settings_yaazh_section_label,
+            R.id.settings_general_settings_label,
+            R.id.settings_reminders_label,
+            R.id.settings_caldav_label,
+            R.id.settings_new_events_label,
+            R.id.settings_weekly_view_label,
+            R.id.settings_monthly_view_label,
+            R.id.settings_event_lists_label,
+            R.id.settings_widgets_label,
+            R.id.settings_events_label,
+            R.id.settings_tasks_label,
+            R.id.settings_backups_label,
+            R.id.settings_migrating_label
+        )
+        val density = resources.displayMetrics.density
+        val cardMargin = (14 * density).toInt()
+        for (index in 0 until binding.settingsHolder.childCount) {
+            val child = binding.settingsHolder.getChildAt(index)
+            if (child is ViewGroup && child.id != R.id.settings_purchase_thank_you_holder &&
+                child.id != R.id.settings_screen9_container
+            ) {
+                val lp = child.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null && lp.leftMargin == 0 && lp.rightMargin == 0) {
+                    lp.leftMargin = cardMargin
+                    lp.rightMargin = cardMargin
+                    child.layoutParams = lp
+                }
+                YaazhThemeHelper.styleCard(child, palette, 12f)
+            }
+        }
+        fun walk(view: View) {
+            when (view) {
+                is SwitchCompat -> view.setTextColor(
+                    if (view.id in sectionLabelIds) palette.primaryColor else palette.textColor
+                )
+                is TextView -> view.setTextColor(
+                    if (view.id in sectionLabelIds) palette.primaryColor else palette.textColor
+                )
+                is ViewGroup -> {
+                    for (i in 0 until view.childCount) {
+                        walk(view.getChildAt(i))
+                    }
+                }
+                else -> {
+                    val lp = view.layoutParams
+                    if (lp != null && lp.height in 1..(2 * density).toInt() && lp.height > 0) {
+                        view.setBackgroundColor(palette.borderColor)
+                    }
+                }
+            }
+        }
+        walk(binding.settingsHolder)
     }
 
     private fun getTamilLangModeText(mode: Int): String = when (mode) {

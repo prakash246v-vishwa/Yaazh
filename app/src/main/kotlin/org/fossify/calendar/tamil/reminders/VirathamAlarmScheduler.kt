@@ -21,70 +21,101 @@ object VirathamAlarmScheduler {
     const val EXTRA_VIRATHAM_KEY = "extra_viratham_key"
     const val EXTRA_VIRATHAM_TITLE = "extra_viratham_title"
     const val EXTRA_VIRATHAM_DESC = "extra_viratham_desc"
-    private const val LOOKAHEAD_DAYS = 45
+    const val EXTRA_VIRATHAM_DATE_CODE = "extra_viratham_date_code"
+    const val EXTRA_VIRATHAM_TONE = "extra_viratham_tone"
+    const val EXTRA_VIRATHAM_NOTES = "extra_viratham_notes"
+    private const val LOOKAHEAD_DAYS = 400
     private const val MAX_HOUR = 23
     private const val MAX_MINUTE = 59
 
     fun rescheduleAll(context: Context) {
         val db = YaazhDatabase.getInstance(context)
-        val enabledConfigs = db.virathamReminderDao().getEnabled()
+        val allConfigs = db.virathamReminderDao().getAll()
         val allTypes = VirathamType.entries
 
         allTypes.forEachIndexed { idx, _ ->
-            val pending = buildPendingIntent(context, VIRATHAM_ALARM_BASE_REQUEST_CODE + idx, "", "", "")
+            val pending = buildPendingIntent(context, VIRATHAM_ALARM_BASE_REQUEST_CODE + idx, "", "", "", "", "", "")
             context.getAlarmManager().cancel(pending)
         }
 
-        if (enabledConfigs.isEmpty()) return
+        if (allConfigs.isEmpty()) return
+
+        val configsByKey = allConfigs.associateBy { it.typeKey }
+        val overridesByKey = db.virathamOccurrenceDao().getAll()
+            .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+        if (configsByKey.values.none { cfg ->
+                VirathamOccurrencePlanner.effectiveEnabled(cfg.enabled, null)
+        } && overridesByKey.values.none { it.enabled }) {
+            return
+        }
 
         val city = CityRepository.getSelectedCity(context)
         val tz = DateTimeZone.forID(city.timeZoneId)
         val nowMillis = System.currentTimeMillis()
         val today = LocalDate.now(tz)
+        val scheduledTypes = HashSet<String>()
 
-        for (configItem in enabledConfigs) {
-            val typeIndex = allTypes.indexOfFirst { it.key == configItem.typeKey }
-            if (typeIndex >= 0) {
-                scheduleNextForConfig(context, configItem, typeIndex, today, city, tz, nowMillis)
-            }
-        }
-    }
-
-    private fun scheduleNextForConfig(
-        context: Context,
-        configItem: VirathamReminderEntity,
-        typeIndex: Int,
-        today: LocalDate,
-        city: CityLocation,
-        tz: DateTimeZone,
-        nowMillis: Long,
-    ) {
         for (offset in 0..LOOKAHEAD_DAYS) {
+            if (scheduledTypes.size >= configsByKey.size) break
             val candidate = today.plusDays(offset)
             val td = TamilDateCalculator.computeTamilDate(candidate, city)
             val pan = PanchangamCalculator.computePanchangam(candidate, city)
             val matches = VirathamRulesEngine.detectObservances(td, pan)
-                .firstOrNull { it.virathamType?.key == configItem.typeKey } ?: continue
-
-            val notifyDay = if (configItem.eveReminder && offset > 0) candidate.minusDays(1) else candidate
-            val triggerMillis = notifyDay.toDateTimeAtStartOfDay(tz)
-                .withHourOfDay(configItem.hour.coerceIn(0, MAX_HOUR))
-                .withMinuteOfHour(configItem.minute.coerceIn(0, MAX_MINUTE))
-                .millis
-            if (triggerMillis > nowMillis) {
-                val title = "${matches.title.ta} (${matches.title.en})"
-                val desc = "${td.month.ta} ${td.dayOfMonth} • ${matches.description.ta}"
-                val pending = buildPendingIntent(
-                    context = context,
-                    requestCode = VIRATHAM_ALARM_BASE_REQUEST_CODE + typeIndex,
-                    key = configItem.typeKey,
-                    title = title,
-                    desc = desc
+                .filter { it.virathamType != null }
+            for (match in matches) {
+                val typeKey = match.virathamType!!.key
+                if (typeKey in scheduledTypes) continue
+                val config = configsByKey[typeKey] ?: continue
+                if (!VirathamOccurrencePlanner.isEnabledForDate(config, overridesByKey, candidate)) continue
+                val scheduled = scheduleForOccurrence(
+                    context, config, candidate, match.title.ta, match.title.en, td, city, tz, nowMillis
                 )
-                context.setExactAlarm(triggerMillis, pending)
-                return
+                if (scheduled) {
+                    scheduledTypes.add(typeKey)
+                }
             }
         }
+    }
+
+    private fun scheduleForOccurrence(
+        context: Context,
+        configItem: VirathamReminderEntity,
+        candidate: LocalDate,
+        titleTa: String,
+        titleEn: String,
+        td: org.fossify.calendar.tamil.models.TamilDate,
+        city: CityLocation,
+        tz: DateTimeZone,
+        nowMillis: Long,
+    ): Boolean {
+        val db = YaazhDatabase.getInstance(context)
+        val overridesByKey = db.virathamOccurrenceDao().getByType(configItem.typeKey)
+            .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+        val toneId = VirathamOccurrencePlanner.resolveToneId(configItem, overridesByKey, candidate)
+        val notes = VirathamOccurrencePlanner.resolveNotes(configItem, overridesByKey, candidate)
+        val isToday = candidate.isEqual(LocalDate.now(tz))
+        val notifyDay = if (configItem.eveReminder && !isToday) candidate.minusDays(1) else candidate
+        val triggerMillis = notifyDay.toDateTimeAtStartOfDay(tz)
+            .withHourOfDay(configItem.hour.coerceIn(0, MAX_HOUR))
+            .withMinuteOfHour(configItem.minute.coerceIn(0, MAX_MINUTE))
+            .millis
+        if (triggerMillis <= nowMillis) return false
+        val typeIndex = VirathamType.entries.indexOfFirst { it.key == configItem.typeKey }
+        if (typeIndex < 0) return false
+        val title = "$titleTa ($titleEn)"
+        val desc = "${td.month.ta} ${td.dayOfMonth} • ${td.weekday.ta}"
+        val pending = buildPendingIntent(
+            context = context,
+            requestCode = VIRATHAM_ALARM_BASE_REQUEST_CODE + typeIndex,
+            key = configItem.typeKey,
+            title = title,
+            desc = desc,
+            dateCode = VirathamOccurrencePlanner.dateCode(candidate),
+            toneId = toneId,
+            notes = notes
+        )
+        context.setExactAlarm(triggerMillis, pending)
+        return true
     }
 
     private fun buildPendingIntent(
@@ -93,11 +124,17 @@ object VirathamAlarmScheduler {
         key: String,
         title: String,
         desc: String,
+        dateCode: String,
+        toneId: String,
+        notes: String,
     ): PendingIntent {
         val intent = Intent(context, VirathamNotificationReceiver::class.java).apply {
             putExtra(EXTRA_VIRATHAM_KEY, key)
             putExtra(EXTRA_VIRATHAM_TITLE, title)
             putExtra(EXTRA_VIRATHAM_DESC, desc)
+            putExtra(EXTRA_VIRATHAM_DATE_CODE, dateCode)
+            putExtra(EXTRA_VIRATHAM_TONE, toneId)
+            putExtra(EXTRA_VIRATHAM_NOTES, notes)
         }
         return PendingIntent.getBroadcast(
             context,

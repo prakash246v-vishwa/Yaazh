@@ -14,7 +14,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
         android:paddingTop="4dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="6dp">
 
         <!-- Top Utility Row: Search & View on Left | Yaazh Crest Center | Menu & Settings Right -->
         <LinearLayout
@@ -44,7 +44,7 @@
             <ImageView
                 android:id="@+id/month_brand_crest"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/app_name"
                 android:paddingHorizontal="6dp"
@@ -78,7 +78,7 @@
             android:layout_marginTop="2dp"
             android:gravity="center"
             android:textColor="@color/yaazh_antique_gold_bright"
-            android:textSize="19sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView

@@ -1,13 +1,13 @@
 package org.fossify.calendar.views
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import androidx.core.content.ContextCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.isWeekendIndex
@@ -25,6 +25,7 @@ import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.models.VirathamType
+import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.adjustAlpha
@@ -71,6 +72,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     private val weekdayPillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+
+    private val illustrationPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val bitmapCache = HashMap<Int, Bitmap?>()
 
     // Monday (0) .. Sunday (6) matching design/yaazh-master-ui.png weekday pills
     private val pillColors = intArrayOf(
@@ -250,8 +254,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         xPos: Float,
         textY: Float,
     ) {
-        val iconRes = pickTileIconRes(tInfo) ?: return
-        val drawable = ContextCompat.getDrawable(context, iconRes)?.mutate() ?: return
+        val iconRes = pickIllustrationRes(tInfo) ?: return
+        val bitmap = bitmapCache.getOrPut(iconRes) { YaazhArtworkHelper.getOccasionBitmap(context, iconRes) } ?: return
         val rowIndex = if (geom.dayHeight > 0f) {
             ((textY - geom.weekDaysLetterHeight) / geom.dayHeight).toInt().coerceAtLeast(0)
         } else {
@@ -262,9 +266,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val rightEdge = (xPos + geom.dayWidth - geom.smallPadding * BADGE_RIGHT_PAD_MULT).toInt()
         val left = (rightEdge - iconSize).coerceAtLeast(xPos.toInt())
         val top = (tileTop + density * TILE_ICON_TOP_DP).toInt()
-        drawable.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
-        drawable.setBounds(left, top, left + iconSize, top + iconSize)
-        drawable.draw(canvas)
+        illustrationPaint.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
+        geom.bgRectF.set(left.toFloat(), top.toFloat(), (left + iconSize).toFloat(), (top + iconSize).toFloat())
+        canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
 
     private fun drawTodayHighlightBox(
@@ -293,12 +297,12 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         canvas.drawRoundRect(geom.bgRectF, radius, radius, goldBoxPaint)
     }
 
-    private fun pickTileIconRes(info: TamilDayInfo): Int? {
+    private fun pickIllustrationRes(info: TamilDayInfo): Int? {
         val festivalMatch = info.observances.firstOrNull {
             it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday
         }
         if (festivalMatch != null) {
-            return YaazhOccasionArtworkRegistry.resolve(festivalMatch).tileIconRes
+            return YaazhOccasionArtworkRegistry.resolve(festivalMatch).illustrationRes
         }
         val priorityOrder = listOf(
             VirathamType.AMAVASAI,
@@ -318,12 +322,12 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         return when {
             virathamMatch != null -> {
                 val obs = info.observances.first { it.virathamType == virathamMatch }
-                YaazhOccasionArtworkRegistry.resolve(obs).tileIconRes
+                YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
             }
             info.isSubhaMuhurtham -> {
                 val isPref = info.muhurthamNote.contains("Valarpirai", ignoreCase = true) ||
                     info.muhurthamNote.contains("வளர்பிறை")
-                YaazhOccasionArtworkRegistry.resolveMuhurtham(isPref).tileIconRes
+                YaazhOccasionArtworkRegistry.resolveMuhurtham(isPref).illustrationRes
             }
             else -> null
         }
@@ -332,8 +336,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     companion object {
         private const val TAMIL_TEXT_SCALE = 0.85f
         private const val MONTH_DAY1_TEXT_SCALE = 0.78f
-        private const val TILE_ICON_DP = 15.5f
-        private const val TILE_ICON_MAX_RATIO = 0.28f
+        private const val TILE_ICON_DP = 26f
+        private const val TILE_ICON_MAX_RATIO = 0.46f
         private const val TILE_ICON_TOP_DP = 2.0f
         private const val FULL_ICON_ALPHA = 255
         private const val MUTED_ICON_ALPHA = 115

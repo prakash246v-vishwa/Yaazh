@@ -24,15 +24,94 @@ import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.getActivityToOpen
 import org.fossify.calendar.helpers.getNowSeconds
 import org.fossify.calendar.models.Event
+import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.ReminderStateEntity
+import org.fossify.calendar.tamil.data.VirathamOccurrenceEntity
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.data.VirathamReminderEntity
 import org.fossify.calendar.tamil.data.YaazhDatabase
 import org.fossify.calendar.tamil.models.VirathamType
+import org.fossify.calendar.tamil.engine.PanchangamCalculator
+import org.fossify.calendar.tamil.engine.TamilDateCalculator
+import org.fossify.calendar.tamil.engine.VirathamRulesEngine
+import org.fossify.calendar.tamil.reminders.NotificationTones
 import org.fossify.calendar.tamil.reminders.VirathamAlarmScheduler
+import org.fossify.calendar.tamil.reminders.VirathamOccurrencePlanner
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
+import org.joda.time.Days
+import org.joda.time.LocalDate
+
+private const val MILLIS_PER_SEC = 1000L
+
+private object VirathamNextOccurrence {
+    private const val LOOKAHEAD_DAYS = 400
+
+    fun buildNextMap(
+        ctx: Context,
+        configs: List<VirathamReminderEntity>,
+    ): Map<String, LocalDate> {
+        if (configs.isEmpty()) return emptyMap()
+        val db = YaazhDatabase.getInstance(ctx)
+        val overrides = db.virathamOccurrenceDao().getAll()
+            .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+        val configsByKey = configs.associateBy { it.typeKey }
+        val result = HashMap<String, LocalDate>()
+        val city = CityRepository.getSelectedCity(ctx)
+        val today = LocalDate.now()
+        for (offset in 0..LOOKAHEAD_DAYS) {
+            if (result.size >= configsByKey.size) break
+            val candidate = today.plusDays(offset)
+            val td = TamilDateCalculator.computeTamilDate(candidate, city)
+            val pan = PanchangamCalculator.computePanchangam(candidate, city)
+            VirathamRulesEngine.detectObservances(td, pan)
+                .filter { it.virathamType != null }
+                .forEach { obs ->
+                    val typeKey = obs.virathamType!!.key
+                    if (typeKey in result) return@forEach
+                    val config = configsByKey[typeKey] ?: return@forEach
+                    if (VirathamOccurrencePlanner.isEnabledForDate(config, overrides, candidate)) {
+                        result[typeKey] = candidate
+                    }
+                }
+        }
+        return result
+    }
+
+    fun subtitle(
+        ctx: Context,
+        entity: VirathamReminderEntity,
+        nextDates: Map<String, LocalDate>,
+        overrides: Map<String, VirathamOccurrenceEntity>,
+    ): String {
+        val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
+        val nextDateForTone = nextDates[entity.typeKey] ?: LocalDate.now()
+        val tone = VirathamOccurrencePlanner.resolveToneId(entity, overrides, nextDateForTone)
+        val notes = entity.notes
+        val nextDate = nextDates[entity.typeKey]
+        val base = if (nextDate != null) {
+            val dayCode = VirathamOccurrencePlanner.dateCode(nextDate)
+            val dateStr = Formatter.getDateFromCode(ctx, dayCode)
+            val daysUntil = Days.daysBetween(LocalDate.now(), nextDate).days
+            val relative = when {
+                daysUntil == 0 -> YaazhLabels.pickCompact(ctx, "இன்று", "Today")
+                daysUntil == 1 -> YaazhLabels.pickCompact(ctx, "நாளை", "Tomorrow")
+                else -> YaazhLabels.pickCompact(ctx, "இன்னும் $daysUntil நாட்கள்", "In $daysUntil days")
+            }
+            "$relative • $dateStr • $timeStr"
+        } else {
+            YaazhLabels.pickCompact(ctx, "வரவிருக்கும் தேதி இல்லை", "No upcoming date") + " • $timeStr"
+        }
+        val toneLbl = when (NotificationTones.normalize(tone)) {
+            NotificationTones.TONE_SILENT -> YaazhLabels.pickCompact(ctx, "அமைதி", "Silent")
+            NotificationTones.TONE_VIBRATE_ONLY -> YaazhLabels.pickCompact(ctx, "அதிர்வு", "Vibrate")
+            NotificationTones.TONE_ALARM -> YaazhLabels.pickCompact(ctx, "அலாரம்", "Alarm")
+            else -> YaazhLabels.pickCompact(ctx, "இயல்பு ஒலி", "Default tone")
+        }
+        return if (notes.isNotBlank()) "$base • $toneLbl • $notes" else "$base • $toneLbl"
+    }
+}
 
 private object ReminderEventFilter {
     fun buildRows(
@@ -78,9 +157,17 @@ private object ReminderEventFilter {
         } else {
             ""
         }
+        val eventDate = DateTime(ev.startTS * MILLIS_PER_SEC).toLocalDate()
+        val daysUntil = Days.daysBetween(LocalDate.now(), eventDate).days
+        val relative = when {
+            daysUntil == 0 -> YaazhLabels.pickCompact(ctx, "இன்று", "Today")
+            daysUntil == 1 -> YaazhLabels.pickCompact(ctx, "நாளை", "Tomorrow")
+            daysUntil > 1 -> YaazhLabels.pickCompact(ctx, "இன்னும் $daysUntil நாட்கள்", "In $daysUntil days")
+            else -> YaazhLabels.pickCompact(ctx, "கடந்தது", "Past")
+        }
         return ReminderManagerFragment.ReminderRow.EventRow(
             event = ev,
-            subtitle = "$dateStr • $timeStr$remText$snoozeTag",
+            subtitle = "$relative • $dateStr • $timeStr$remText$snoozeTag",
             isCompleted = state?.isCompleted == true
         )
     }
@@ -144,6 +231,10 @@ class ReminderManagerFragment : Fragment() {
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.remindersRoot.setBackgroundColor(palette.backgroundColor)
         binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
+        binding.remindersTitle.setTextColor(palette.textColor)
+        binding.remindersBackBtn.setColorFilter(palette.textColor)
+        binding.remindersHeaderBar.setBackgroundColor(palette.backgroundColor)
+        binding.remindersHeaderDivider.setBackgroundColor(palette.borderColor)
         val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய நினைவூட்டல்", getString(R.string.yaazh_add_reminder))
         binding.remindersAddNewBtn.text = addLabel
         binding.remindersTabUpcoming.text = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
@@ -184,12 +275,19 @@ class ReminderManagerFragment : Fragment() {
         val ctx = context ?: return
         ensureBackgroundThread {
             TamilPackRepository(ctx).ensureSeeded()
-            val rows = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll().map { entity ->
+            val db = YaazhDatabase.getInstance(ctx)
+            val entities = db.virathamReminderDao().getAll()
+            val overrides = db.virathamOccurrenceDao().getAll()
+                .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+            val nextDates = VirathamNextOccurrence.buildNextMap(ctx, entities)
+            val rows = entities.map { entity ->
                 val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
                 val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
-                val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
-                val eveSuffix = if (entity.eveReminder) " • Eve reminder" else ""
-                ReminderRow.VirathamRow(entity, title, "Daily alert at $timeStr$eveSuffix")
+                ReminderRow.VirathamRow(
+                    entity,
+                    title,
+                    VirathamNextOccurrence.subtitle(ctx, entity, nextDates, overrides)
+                )
             }
             bindAdapter(rows, palette)
         }
@@ -215,12 +313,17 @@ class ReminderManagerFragment : Fragment() {
                     if (rows.isEmpty()) allVirathams.take(UPCOMING_DEFAULT_VIRATHAM_PREVIEW) else emptyList()
                 }
                 val virathamRows = if (tab == TAB_UPCOMING) {
+                    val overrides = YaazhDatabase.getInstance(ctx).virathamOccurrenceDao().getAll()
+                        .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+                    val nextDates = VirathamNextOccurrence.buildNextMap(ctx, shownVirathams)
                     shownVirathams.map { entity ->
                         val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
                         val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
-                        val timeStr = "%02d:%02d".format(entity.hour, entity.minute)
-                        val subLbl = YaazhLabels.pickCompact(ctx, "விரத நினைவூட்டல்", "Viratham alert")
-                        ReminderRow.VirathamRow(entity, title, "$subLbl • $timeStr")
+                        ReminderRow.VirathamRow(
+                            entity,
+                            title,
+                            VirathamNextOccurrence.subtitle(ctx, entity, nextDates, overrides)
+                        )
                     }
                 } else {
                     emptyList()
@@ -261,6 +364,9 @@ class ReminderManagerFragment : Fragment() {
                             YaazhDatabase.getInstance(ctx).virathamReminderDao().upsert(entity.copy(enabled = checked))
                             VirathamAlarmScheduler.rescheduleAll(ctx)
                         }
+                    },
+                    onVirathamClick = { typeKey ->
+                        (context as? org.fossify.calendar.activities.MainActivity)?.openVirathamType(typeKey)
                     },
                     onEventClick = { event ->
                         val ctx = context ?: return@ReminderAdapter
@@ -319,6 +425,7 @@ class ReminderManagerFragment : Fragment() {
         private val items: List<ReminderRow>,
         private val palette: YaazhThemeHelper.HeritagePalette,
         private val onVirathamToggle: (VirathamReminderEntity, Boolean) -> Unit,
+        private val onVirathamClick: (String) -> Unit,
         private val onEventClick: (Event) -> Unit,
         private val onSnoozeEvent: (Event) -> Unit,
         private val onCompleteEvent: (Event) -> Unit,
@@ -371,7 +478,7 @@ class ReminderManagerFragment : Fragment() {
                     b.reminderItemSwitch.setOnCheckedChangeListener { _, isChecked ->
                         onVirathamToggle(item.entity, isChecked)
                     }
-                    b.root.setOnClickListener { b.reminderItemSwitch.toggle() }
+                    b.root.setOnClickListener { onVirathamClick(item.entity.typeKey) }
                 }
             }
         }

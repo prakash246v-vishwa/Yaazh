@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -20,10 +21,12 @@ class VirathamNotificationReceiver : BroadcastReceiver() {
         val key = intent.getStringExtra(VirathamAlarmScheduler.EXTRA_VIRATHAM_KEY) ?: return
         val title = intent.getStringExtra(VirathamAlarmScheduler.EXTRA_VIRATHAM_TITLE) ?: return
         val desc = intent.getStringExtra(VirathamAlarmScheduler.EXTRA_VIRATHAM_DESC) ?: ""
+        val toneId = intent.getStringExtra(VirathamAlarmScheduler.EXTRA_VIRATHAM_TONE).orEmpty()
+        val notes = intent.getStringExtra(VirathamAlarmScheduler.EXTRA_VIRATHAM_NOTES).orEmpty()
 
         if (key.isEmpty()) return
 
-        showNotification(context, key, title, desc)
+        showNotification(context, key, title, desc, toneId, notes)
         val pendingResult = goAsync()
         ensureBackgroundThread {
             try {
@@ -34,7 +37,14 @@ class VirathamNotificationReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun showNotification(context: Context, key: String, title: String, desc: String) {
+    private fun showNotification(
+        context: Context,
+        key: String,
+        title: String,
+        desc: String,
+        toneId: String,
+        notes: String,
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -45,7 +55,25 @@ class VirathamNotificationReceiver : BroadcastReceiver() {
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelName = context.getString(R.string.yaazh_viratham_reminder_channel)
-        val channel = NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_HIGH)
+        val channelId = NotificationTones.channelIdFor(toneId)
+        val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH)
+        val soundUri = NotificationTones.soundUri(context, toneId)
+        if (soundUri != null) {
+            val usage = if (NotificationTones.normalize(toneId) == NotificationTones.TONE_ALARM) {
+                AudioAttributes.USAGE_ALARM
+            } else {
+                AudioAttributes.USAGE_NOTIFICATION
+            }
+            channel.setSound(
+                soundUri,
+                AudioAttributes.Builder().setUsage(usage)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+            )
+        } else {
+            channel.setSound(null, null)
+        }
+        NotificationTones.vibrationPattern(toneId)?.let { channel.vibrationPattern = it }
+        channel.enableVibration(NotificationTones.vibrationPattern(toneId) != null)
         manager.createNotificationChannel(channel)
 
         val openIntent = Intent(context, SplashActivity::class.java)
@@ -56,21 +84,24 @@ class VirathamNotificationReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val body = if (notes.isNotBlank()) "$desc\n$notes" else desc
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_yaazh_harp_vector)
             .setContentTitle(title)
-            .setContentText(desc)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(desc))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openPending)
             .setAutoCancel(true)
-            .build()
+        if (soundUri != null) {
+            builder.setSound(soundUri)
+        }
+        NotificationTones.vibrationPattern(toneId)?.let { builder.setVibrate(it) }
 
-        manager.notify(NOTIFICATION_BASE_ID + key.hashCode(), notification)
+        manager.notify(NOTIFICATION_BASE_ID + key.hashCode(), builder.build())
     }
 
     companion object {
-        private const val CHANNEL_ID = "yaazh_viratham_reminders"
         private const val NOTIFICATION_BASE_ID = 900_000
     }
 }

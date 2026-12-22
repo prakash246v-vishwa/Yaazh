@@ -41,6 +41,21 @@ data class VirathamReminderEntity(
     @ColumnInfo(name = "hour") val hour: Int = 6,
     @ColumnInfo(name = "minute") val minute: Int = 0,
     @ColumnInfo(name = "eve_reminder") val eveReminder: Boolean = false,
+    @ColumnInfo(name = "tone_id", defaultValue = "'default'") val toneId: String = "default",
+    @ColumnInfo(name = "notes", defaultValue = "''") val notes: String = "",
+)
+
+@Entity(
+    tableName = "viratham_occurrences",
+    primaryKeys = ["type_key", "date_code"],
+    indices = [Index(value = ["type_key"]), Index(value = ["date_code"])]
+)
+data class VirathamOccurrenceEntity(
+    @ColumnInfo(name = "type_key") val typeKey: String,
+    @ColumnInfo(name = "date_code") val dateCode: String,
+    @ColumnInfo(name = "enabled") val enabled: Boolean = true,
+    @ColumnInfo(name = "tone_id") val toneId: String = "",
+    @ColumnInfo(name = "notes") val notes: String = "",
 )
 
 @Entity(tableName = "pack_state")
@@ -63,6 +78,7 @@ data class GoogleAccountEntity(
     @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long = 0L,
     @ColumnInfo(name = "last_error") val lastError: String = "",
     @ColumnInfo(name = "added_at") val addedAt: Long = 0L,
+    @ColumnInfo(name = "sync_mode", defaultValue = "'oauth'") val syncMode: String = "oauth",
 )
 
 @Entity(

@@ -1,6 +1,7 @@
 package org.fossify.calendar.tamil.ui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.IntentSenderRequest
@@ -16,6 +17,7 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.google.GoogleAuthManager
 import org.fossify.calendar.google.GoogleAuthOutcome
 import org.fossify.calendar.google.GoogleIdentityProfile
+import org.fossify.calendar.google.GoogleProviderSync
 import org.fossify.calendar.google.GoogleSyncManager
 import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.commons.extensions.beGone
@@ -36,11 +38,11 @@ class YaazhWelcomeActivity : SimpleActivity() {
             if (!token.isNullOrBlank()) {
                 completeGoogleSync(token, profile)
             } else {
-                showStatus("Google authorization did not yield an access token.")
+                showStatus(getString(R.string.yaazh_google_no_token))
             }
         } else {
             setBusy(false)
-            showStatus("Google sign-in cancelled. You can continue offline or connect later in Settings.")
+            showStatus(getString(R.string.yaazh_google_signin_cancelled))
         }
     }
 
@@ -76,9 +78,44 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 }
 
                 is GoogleAuthOutcome.Failed -> {
-                    setBusy(false)
-                    showStatus(outcome.message)
+                    tryProviderFallback()
                 }
+            }
+        }
+    }
+
+    private fun tryProviderFallback() {
+        lifecycleScope.launch {
+            val accounts = withContext(Dispatchers.IO) {
+                GoogleProviderSync.listProviderAccounts(this@YaazhWelcomeActivity)
+            }
+            if (accounts.isEmpty()) {
+                setBusy(false)
+                showStatus(getString(R.string.yaazh_google_no_provider_account))
+                return@launch
+            }
+            val emails = accounts.map { it.email }.toTypedArray()
+            AlertDialog.Builder(this@YaazhWelcomeActivity)
+                .setTitle(R.string.yaazh_google_choose_account)
+                .setItems(emails) { _, which ->
+                    connectProvider(emails[which])
+                }
+                .setNegativeButton(org.fossify.commons.R.string.cancel) { _, _ -> setBusy(false) }
+                .show()
+        }
+    }
+
+    private fun connectProvider(email: String) {
+        lifecycleScope.launch {
+            val summary = withContext(Dispatchers.IO) {
+                GoogleProviderSync.connectProviderAccount(this@YaazhWelcomeActivity, email)
+            }
+            setBusy(false)
+            if (summary.success) {
+                config.onboardingCompleted = true
+                launchMainAndFinish()
+            } else {
+                showStatus(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
             }
         }
     }
@@ -97,7 +134,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 config.onboardingCompleted = true
                 launchMainAndFinish()
             } else {
-                showStatus(summary.errorMessage)
+                showStatus(summary.errorMessage.ifBlank { getString(R.string.yaazh_google_connect_failed) })
             }
         }
     }

@@ -23,6 +23,7 @@ class GoogleSyncWorker(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val db = YaazhDatabase.getInstance(applicationContext)
         val accounts = db.googleAccountDao().getConnected()
+            .filter { it.syncMode != GoogleProviderSync.MODE_PROVIDER }
         if (accounts.isEmpty()) return@withContext Result.success()
 
         var anyFailure = false

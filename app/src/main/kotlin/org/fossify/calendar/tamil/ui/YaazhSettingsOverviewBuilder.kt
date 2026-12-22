@@ -50,10 +50,7 @@ internal object YaazhSettingsOverviewBuilder {
 
         val entries = buildEntries(activity, binding, languageSummary)
         val density = activity.resources.displayMetrics.density
-        val dividerColor = androidx.core.content.ContextCompat.getColor(
-            activity,
-            R.color.yaazh_warm_cream_border
-        )
+        val dividerColor = palette.borderColor
         var googleSubView: TextView? = null
         entries.forEachIndexed { idx, entry ->
             val (rowView, subView) = buildRow(activity, entry, palette, density)

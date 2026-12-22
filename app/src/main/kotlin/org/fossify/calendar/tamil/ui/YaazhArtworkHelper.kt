@@ -55,6 +55,10 @@ internal object YaazhArtworkHelper {
         }
     }
 
+    fun getOccasionBitmap(context: Context, resId: Int): Bitmap? {
+        return getOrCreateCutout(context, resId, DEFAULT_ICON_PX, cropToContent = true)
+    }
+
     fun applyCutoutIcon(imageView: ImageView, resId: Int, targetMaxPx: Int = DEFAULT_ICON_PX) {
         val bmp = getOrCreateCutout(imageView.context, resId, targetMaxPx, cropToContent = true)
         if (bmp != null) {

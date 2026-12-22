@@ -69,6 +69,27 @@ interface VirathamReminderDao {
 }
 
 @Dao
+interface VirathamOccurrenceDao {
+    @Query("SELECT * FROM viratham_occurrences")
+    fun getAll(): List<VirathamOccurrenceEntity>
+
+    @Query("SELECT * FROM viratham_occurrences WHERE type_key = :typeKey ORDER BY date_code ASC")
+    fun getByType(typeKey: String): List<VirathamOccurrenceEntity>
+
+    @Query("SELECT * FROM viratham_occurrences WHERE type_key = :typeKey AND date_code = :dateCode LIMIT 1")
+    fun getByTypeAndDate(typeKey: String, dateCode: String): VirathamOccurrenceEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsert(item: VirathamOccurrenceEntity)
+
+    @Query("DELETE FROM viratham_occurrences WHERE type_key = :typeKey")
+    fun deleteByType(typeKey: String)
+
+    @Query("DELETE FROM viratham_occurrences WHERE type_key = :typeKey AND date_code = :dateCode")
+    fun deleteByTypeAndDate(typeKey: String, dateCode: String)
+}
+
+@Dao
 interface PackStateDao {
     @Query("SELECT * FROM pack_state WHERE packId = :packId")
     fun getState(packId: String): PackStateEntity?
@@ -87,6 +108,9 @@ interface GoogleAccountDao {
 
     @Query("SELECT email FROM google_accounts WHERE is_connected = 1")
     fun getConnectedEmails(): List<String>
+
+    @Query("SELECT email FROM google_accounts WHERE is_connected = 1 AND sync_mode = 'oauth'")
+    fun getConnectedOAuthEmails(): List<String>
 
     @Query("SELECT * FROM google_accounts WHERE email = :email")
     fun getByEmail(email: String): GoogleAccountEntity?

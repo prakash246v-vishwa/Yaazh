@@ -9,6 +9,7 @@
 
     <!-- Screen 8 Cream Heritage Header -->
     <LinearLayout
+        android:id="@+id/panchangam_header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/yaazh_warm_cream"
@@ -43,6 +44,7 @@
     </LinearLayout>
 
     <View
+        android:id="@+id/panchangam_header_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/yaazh_warm_cream_border" />
@@ -514,6 +516,66 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_yaazh_gold_pill"
                     android:text="@string/yaazh_date_converter"
+                    android:textAllCaps="false"
+                    android:textColor="@color/yaazh_emerald_primary"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
+            </LinearLayout>
+
+            <!-- Unified Day View: today's events & reminders for this date -->
+            <LinearLayout
+                android:id="@+id/panchangam_day_events_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_yaazh_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/panchangam_day_events_icon"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="10dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/art_yaazh_bell" />
+
+                    <TextView
+                        android:id="@+id/panchangam_day_events_header"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/yaazh_todays_events"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/panchangam_day_events_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/panchangam_day_events_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/panchangam_add_event_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_yaazh_gold_pill"
+                    android:text="@string/create_new_event"
                     android:textAllCaps="false"
                     android:textColor="@color/yaazh_emerald_primary"
                     android:textStyle="bold"

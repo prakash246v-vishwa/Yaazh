@@ -2,6 +2,9 @@ package org.fossify.calendar.tamil.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +12,17 @@ import androidx.fragment.app.Fragment
 import org.fossify.calendar.R
 import org.fossify.calendar.databinding.FragmentYaazhPanchangamBinding
 import org.fossify.calendar.extensions.config
+import org.fossify.calendar.extensions.eventsHelper
+import org.fossify.calendar.extensions.launchNewEventIntent
+import org.fossify.calendar.helpers.EVENT_ID
+import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
+import org.fossify.calendar.helpers.Formatter
+import org.fossify.calendar.helpers.getActivityToOpen
+import org.fossify.calendar.models.Event
+import org.fossify.calendar.tamil.data.VirathamOccurrenceEntity
+import org.fossify.calendar.tamil.data.VirathamReminderEntity
+import org.fossify.calendar.tamil.data.YaazhDatabase
+import org.fossify.calendar.tamil.reminders.VirathamOccurrencePlanner
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
@@ -23,6 +37,7 @@ class PanchangamFragment : Fragment() {
     private var _binding: FragmentYaazhPanchangamBinding? = null
     private val binding get() = _binding!!
     private var currentDate: LocalDate = LocalDate.now()
+    private var lastInfo: TamilDayInfo? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -62,6 +77,9 @@ class PanchangamFragment : Fragment() {
         binding.panchangamOpenConverterBtn.setOnClickListener {
             startActivity(Intent(requireContext(), DateConverterActivity::class.java))
         }
+        binding.panchangamAddEventBtn.setOnClickListener {
+            requireContext().launchNewEventIntent(VirathamOccurrencePlanner.dateCode(currentDate))
+        }
     }
 
     override fun onResume() {
@@ -97,8 +115,12 @@ class PanchangamFragment : Fragment() {
         val td = info.tamilDate
         val p = info.panchangam
 
+        lastInfo = info
         binding.panchangamScroll.setBackgroundColor(palette.backgroundColor)
         binding.panchangamRoot.setBackgroundColor(palette.backgroundColor)
+        binding.panchangamHeaderBar.setBackgroundColor(palette.backgroundColor)
+        binding.panchangamHeaderDivider.setBackgroundColor(palette.borderColor)
+        binding.panchangamBackBtn.setColorFilter(palette.textColor)
         val headerText = YaazhLabels.pickCompact(ctx, "பஞ்சாங்கம்", getString(R.string.yaazh_nav_panchangam))
         binding.panchangamHeaderTitle.text = headerText
         YaazhThemeHelper.styleCard(binding.panchangamLimbsCard, palette)
@@ -126,6 +148,7 @@ class PanchangamFragment : Fragment() {
         renderLimbsSection(p, palette, tzId, use24h)
         renderTimingsSection(p, palette, use24h)
         renderSpecialSection(info, palette)
+        loadDayEvents(info, palette)
     }
 
     private fun renderLimbsSection(
@@ -253,6 +276,119 @@ class PanchangamFragment : Fragment() {
             "வழக்கமான சுப நாள் / Regular day"
         } else {
             lines.joinToString("\n")
+        }
+    }
+
+    private fun loadDayEvents(info: TamilDayInfo, palette: YaazhThemeHelper.HeritagePalette) {
+        val ctx = context ?: return
+        val dayCode = info.dayCode
+        val fromTS = Formatter.getDayStartTS(dayCode)
+        val toTS = Formatter.getDayEndTS(dayCode)
+        ctx.eventsHelper.getEvents(fromTS, toTS) { events ->
+            ensureBackgroundThread {
+                val db = YaazhDatabase.getInstance(ctx)
+                val configs = db.virathamReminderDao().getAll().associateBy { it.typeKey }
+                val overrides = db.virathamOccurrenceDao().getAll()
+                    .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+                activity?.runOnUiThread {
+                    if (_binding != null) {
+                        renderDaySection(info, palette, events, configs, overrides)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun renderDaySection(
+        info: TamilDayInfo,
+        palette: YaazhThemeHelper.HeritagePalette,
+        events: List<Event>,
+        configs: Map<String, VirathamReminderEntity>,
+        overrides: Map<String, VirathamOccurrenceEntity>,
+    ) {
+        val ctx = requireContext()
+        YaazhThemeHelper.styleCard(binding.panchangamDayEventsCard, palette)
+        binding.panchangamDayEventsHeader.text = YaazhLabels.pickCompact(
+            ctx, "இந்த நாள் நிகழ்வுகள்", getString(R.string.yaazh_todays_events)
+        )
+        binding.panchangamDayEventsHeader.setTextColor(palette.primaryColor)
+        YaazhArtworkHelper.applyOccasionArtwork(binding.panchangamDayEventsIcon, R.drawable.art_yaazh_bell)
+        binding.panchangamAddEventBtn.text = YaazhLabels.pickCompact(
+            ctx, "+ புதிய நிகழ்வு சேர்", "+ " + getString(R.string.create_new_event)
+        )
+        val container = binding.panchangamDayEventsContainer
+        container.removeAllViews()
+        val date = TamilFormatter.parseDayCode(info.dayCode) ?: currentDate
+        var renderedAny = false
+
+        info.observances.filter { it.virathamType != null }.forEach { obs ->
+            val vType = obs.virathamType ?: return@forEach
+            val config = configs[vType.key]
+            val effective = VirathamOccurrencePlanner.isEnabledForDate(config, overrides, date)
+            val timeStr = "%02d:%02d".format(config?.hour ?: 6, config?.minute ?: 0)
+            val tone = VirathamOccurrencePlanner.resolveToneId(config, overrides, date)
+            val notes = VirathamOccurrencePlanner.resolveNotes(config, overrides, date)
+            val stateLbl = if (effective) {
+                YaazhLabels.pickCompact(ctx, "அறிவிப்பு உள்ளது", "Alert on")
+            } else {
+                YaazhLabels.pickCompact(ctx, "அறிவிப்பு இல்லை", "Alert off")
+            }
+            val line = "🔔 ${YaazhThemeHelper.formatBilingual(ctx, obs.title)} • $timeStr • $tone • $stateLbl" +
+                if (notes.isNotBlank()) " • $notes" else ""
+            container.addView(TextView(ctx).apply {
+                text = line
+                textSize = 13f
+                setTextColor(palette.textColor)
+                setPadding(0, 4, 0, 4)
+            })
+            renderedAny = true
+        }
+
+        events.sortedBy { it.startTS }.forEach { event ->
+            val timeStr = if (event.getIsAllDay()) {
+                YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
+            } else {
+                Formatter.getTimeFromTS(ctx, event.startTS)
+            }
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 6, 0, 6)
+                setOnClickListener {
+                    Intent(ctx, getActivityToOpen(event.isTask())).apply {
+                        putExtra(EVENT_ID, event.id)
+                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                        ctx.startActivity(this)
+                    }
+                }
+            }
+            val timeView = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.32f)
+                text = timeStr
+                textSize = 12f
+                setTextColor(palette.primaryColor)
+            }
+            val titleView = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.68f)
+                text = event.title
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textColor)
+            }
+            row.addView(timeView)
+            row.addView(titleView)
+            container.addView(row)
+            renderedAny = true
+        }
+
+        binding.panchangamDayEventsEmpty.visibility = if (renderedAny) View.GONE else View.VISIBLE
+        if (!renderedAny) {
+            binding.panchangamDayEventsEmpty.text = YaazhLabels.pickCompact(
+                ctx,
+                "இந்த நாளில் நிகழ்வுகள் இல்லை. பஞ்சாங்கம் மட்டும் காட்டப்படுகிறது.",
+                "No events on this date. Showing Panchangam only."
+            )
+            binding.panchangamDayEventsEmpty.setTextColor(palette.mutedTextColor)
         }
     }
 
