@@ -117,7 +117,7 @@ object GoogleProviderSync {
             )
         }
         val syncedIds = context.config.getSyncedCalendarIdsAsList().toMutableSet()
-        syncedIds.addAll(calendars.map { it.id.toString() })
+        syncedIds.addAll(calendars.map { it.id })
         context.config.caldavSyncedCalendarIds = syncedIds.joinToString(",")
         context.config.caldavSync = true
         context.config.googleSyncEnabled = true
@@ -147,7 +147,7 @@ object GoogleProviderSync {
     fun disconnectProviderAccount(context: Context, email: String) {
         val db = YaazhDatabase.getInstance(context)
         val calendars = db.googleCalendarDao().getByAccount(email)
-        val providerIds = calendars.mapNotNull { providerIdFromComposite(it.compositeId) }.map { it.toString() }.toSet()
+        val providerIds = calendars.mapNotNull { providerIdFromComposite(it.compositeId) }.toSet()
         if (providerIds.isNotEmpty()) {
             val remaining = context.config.getSyncedCalendarIdsAsList().filterNot { it in providerIds }
             context.config.caldavSyncedCalendarIds = remaining.joinToString(",")
@@ -164,7 +164,7 @@ object GoogleProviderSync {
         val db = YaazhDatabase.getInstance(context)
         val cal = db.googleCalendarDao().getByCompositeId(compositeId) ?: return
         db.googleCalendarDao().upsert(cal.copy(isEnabled = enabled))
-        val providerId = providerIdFromComposite(compositeId)?.toString() ?: return
+        val providerId = providerIdFromComposite(compositeId) ?: return
         val syncedIds = context.config.getSyncedCalendarIdsAsList().toMutableSet()
         if (enabled) syncedIds.add(providerId) else syncedIds.remove(providerId)
         context.config.caldavSyncedCalendarIds = syncedIds.joinToString(",")

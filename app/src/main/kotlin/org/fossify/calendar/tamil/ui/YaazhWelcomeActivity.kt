@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.activities.SimpleActivity
+import org.fossify.calendar.R
 import org.fossify.calendar.databinding.ActivityYaazhWelcomeBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.google.GoogleAuthManager
