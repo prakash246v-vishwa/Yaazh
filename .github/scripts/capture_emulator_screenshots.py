@@ -137,9 +137,15 @@ def main(argv: list[str]) -> int:
         root = capture(out_dir, "04_festivals_view.png")
         if tap_by_resource_id(root, "com.yaazh.calendar:id/tab_viratham"):
             root = capture(out_dir, "04b_viratham_list_view.png")
-            if tap_by_resource_id(root, "com.yaazh.calendar:id/observance_card"):
+            tapped_type = tap_by_resource_id(root, "com.yaazh.calendar:id/viratham_type_card") or tap_by_resource_id(
+                root, "com.yaazh.calendar:id/observance_card"
+            )
+            if tapped_type:
                 capture(out_dir, "04c_occasion_detail_dialog.png")
-                adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                time.sleep(1.0)
+                detail_root = dump_ui()
+                if not tap_by_resource_id(detail_root, "com.yaazh.calendar:id/viratham_detail_back_btn"):
+                    adb("shell", "input", "keyevent", "KEYCODE_BACK")
                 time.sleep(1.0)
                 root = dump_ui()
 
@@ -189,6 +195,7 @@ def main(argv: list[str]) -> int:
         for back_id in (
             "com.yaazh.calendar:id/day_back_btn",
             "com.yaazh.calendar:id/week_back_btn",
+            "com.yaazh.calendar:id/panchangam_back_btn",
         ):
             if tap_by_resource_id(cur_root, back_id):
                 time.sleep(1.5)

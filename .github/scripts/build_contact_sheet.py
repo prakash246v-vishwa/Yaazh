@@ -70,7 +70,7 @@ PANELS = [
     ("02_month_view.png", "1. MONTH VIEW (LIGHT)", "TILE ICONS - TODAY - REMINDER SUMMARY"),
     ("04_festivals_view.png", "2. FESTIVALS LIST (LIGHT)", "84 UNIQUE VECTOR ARTWORKS"),
     ("04b_viratham_list_view.png", "3. VIRATHAM LIST (LIGHT)", "PRADOSHAM - POURNAMI - EKADASHI"),
-    ("04c_occasion_detail_dialog.png", "4. OCCASION DETAIL DIALOG", "HERO ARTWORK + ADD TO CALENDAR"),
+    ("04c_occasion_detail_dialog.png", "4. VIRATHAM TYPE DETAIL", "ALL + PER-DATE TOGGLES, TONE & NOTES"),
     ("05_reminders_view.png", "5. REMINDERS (LIGHT)", "AMAVASAI - POURNAMI - EKADASHI"),
     ("10_day_view.png", "6. DAY VIEW (LIGHT)", "VAIKUNTA EKADASHI SPECIAL + PANCHANGAM"),
     ("14_dark_theme_month.png", "7. MONTH VIEW (DARK FOREST)", "HIGH CONTRAST NIGHT HERITAGE PALETTE"),
