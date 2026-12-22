@@ -19,6 +19,7 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.Task
 import org.fossify.calendar.models.Widget
+import org.fossify.calendar.tamil.ui.YaazhLocaleHelper
 import org.fossify.commons.extensions.getProperPrimaryColor
 import java.util.concurrent.Executors
 
@@ -79,10 +80,11 @@ abstract class EventsDatabase : RoomDatabase() {
 
         private fun insertLocalCalendar(context: Context) {
             Executors.newSingleThreadScheduledExecutor().execute {
+                val localizedContext = YaazhLocaleHelper.wrapContext(context)
                 val calendar = CalendarEntity(
                     id = LOCAL_CALENDAR_ID,
-                    title = context.resources.getString(R.string.regular_event),
-                    color = context.getProperPrimaryColor()
+                    title = localizedContext.resources.getString(R.string.regular_event),
+                    color = localizedContext.getProperPrimaryColor()
                 )
                 db!!.CalendarsDao().insertOrUpdate(calendar)
                 context.config.addDisplayCalendar(LOCAL_CALENDAR_ID.toString())
