@@ -236,7 +236,7 @@ class GoogleSyncActivity : SimpleActivity() {
         if (!hasRead || !hasWrite) {
             val grantBtn = Button(this).apply {
                 text = getString(R.string.yaazh_google_grant_permission)
-                textAllCaps = false
+                isAllCaps = false
                 setTextColor(palette.accentColor)
                 setOnClickListener {
                     calendarPermissionLauncher.launch(
@@ -312,7 +312,7 @@ class GoogleSyncActivity : SimpleActivity() {
                     if (isConnected) R.string.yaazh_google_connected_label else R.string.yaazh_google_connect_btn
                 )
                 isEnabled = !isConnected
-                textAllCaps = false
+                isAllCaps = false
                 setTextColor(palette.accentColor)
                 if (!isConnected) {
                     setOnClickListener { connectProvider(account.email) }
