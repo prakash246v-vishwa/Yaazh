@@ -115,21 +115,19 @@ object GoogleProviderSync {
         } else {
             arrayOf(GoogleSyncConstants.GOOGLE_ACCOUNT_TYPE, emailFilter)
         }
-        val result = ArrayList<ProviderCalendarInfo>()
-        try {
+        return try {
             context.contentResolver.query(
                 CalendarContract.Calendars.CONTENT_URI, projection, selection, args, null
             )?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    cursorToProviderInfo(cursor)?.let { result.add(it) }
-                }
-            }
+                generateSequence { if (cursor.moveToNext()) cursorToProviderInfo(cursor) else null }
+                    .filterNotNull()
+                    .toList()
+            } ?: emptyList()
         } catch (_: SecurityException) {
-            return emptyList()
+            emptyList()
         } catch (_: IllegalArgumentException) {
-            return emptyList()
+            emptyList()
         }
-        return result
     }
 
     fun connectProviderAccount(context: Context, email: String): GoogleSyncManager.SyncSummary {

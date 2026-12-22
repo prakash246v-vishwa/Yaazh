@@ -43,6 +43,7 @@ internal data class MonthGridGeometry(
     val bgRectF: RectF,
 )
 
+@Suppress("TooManyFunctions")
 internal class MonthTamilOverlayRenderer(private val context: Context) {
     private val res = context.resources
     private val density = res.displayMetrics.density
