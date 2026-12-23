@@ -263,7 +263,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         if (hasThisMonthInfo && wantsOverlay) {
             if (cfg.showTamilInMonth) {
                 drawTamilDayNum(
-                    canvas, day, tInfo, xPosCenter, textY, geom.isPrintVersion, geom.dayHeight, geom.weekDaysLetterHeight
+                    canvas, day, tInfo, xPosCenter, textY,
+                    geom.isPrintVersion, geom.dayHeight, geom.weekDaysLetterHeight
                 )
             }
             if (cfg.showVirathamBadges) {

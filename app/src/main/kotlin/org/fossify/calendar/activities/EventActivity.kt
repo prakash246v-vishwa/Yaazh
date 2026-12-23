@@ -766,6 +766,7 @@ class EventActivity : SimpleActivity() {
         selectEventType(initialOption, palette, isInitial = true)
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun initialEventTypeOption(): YaazhEventTypeOption {
         val byId = YAAZH_EVENT_TYPES.associateBy { it.id }
         if (mIsNewEvent) return byId["personal"] ?: YAAZH_EVENT_TYPES.first()
