@@ -276,7 +276,8 @@ class EventActivity : SimpleActivity() {
         refreshMenuItems()
 
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.eventBottomCtaBar))
-        setupMaterialScrollListener(binding.eventNestedScrollview, binding.eventAppbar)
+        // No setupMaterialScrollListener here: the appbar does not collapse, and the commons
+        // scroll recolor would repaint the heritage emerald toolbar with the material color.
 
         val intent = intent ?: return
         mWasContactsPermissionChecked = hasPermission(PERMISSION_READ_CONTACTS)
