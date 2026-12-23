@@ -19,7 +19,7 @@ class PanchangamCalculatorTest {
         assertThat(info.rahuKalam.endMinutes).isAtMost(info.sunsetMinutes)
         assertThat(info.yamagandam.startMinutes).isAtLeast(info.sunriseMinutes)
         assertThat(info.kuligai.startMinutes).isAtLeast(info.sunriseMinutes)
-        assertThat(info.rahuKalam.endMinutes - info.rahuKalam.startMinutes).isIn(80..100)
+        assertThat(info.rahuKalam.endMinutes - info.rahuKalam.startMinutes).isIn(60..90)
     }
 
     @Test
@@ -45,11 +45,11 @@ class PanchangamCalculatorTest {
     fun `rahu and yamagandam follow Tamil weekday octant mapping`() {
         // Friday 2026-12-25: Rahu is the 4th segment (~10:30 AM-12:00 PM), Yama is the 7th (~3:00-4:30 PM)
         val friday = PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 25), chennai)
-        assertThat(friday.rahuKalam.startMinutes).isIn(625..675)
-        assertThat(friday.yamagandam.startMinutes).isIn(880..925)
+        assertThat(friday.rahuKalam.startMinutes).isIn(615..645)
+        assertThat(friday.yamagandam.startMinutes).isIn(855..885)
         // Tuesday 2026-12-22: Rahu is the 7th segment (~3:00-4:30 PM), Yama is the 3rd (~9:00-10:30 AM)
         val tuesday = PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 22), chennai)
-        assertThat(tuesday.rahuKalam.startMinutes).isIn(875..925)
+        assertThat(tuesday.rahuKalam.startMinutes).isIn(855..885)
         assertThat(tuesday.yamagandam.startMinutes).isIn(535..585)
     }
 

@@ -450,7 +450,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     drawY = textY - density * FESTIVAL_NUMBER_RAISE_DP
                 }
                 tamilRenderer.hasCornerIcon(info) -> {
-                    drawX = xPosCenter - density * ICON_NUMBER_SHIFT_DP
+                    drawX = xPosCenter
                 }
             }
         }

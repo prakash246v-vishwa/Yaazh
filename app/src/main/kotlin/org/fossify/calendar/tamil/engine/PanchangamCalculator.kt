@@ -120,20 +120,26 @@ object PanchangamCalculator {
 
         // 6. Daytime segments anchored to sunrise -> sunset
         val weekdayIdx = date.dayOfWeek - 1
-        val rahuWindow = computeOctantWindow(
-            riseSet.sunriseMinutesFromMidnight,
-            riseSet.sunsetMinutesFromMidnight,
-            TamilConstants.RAHU_OCTANT[weekdayIdx]
+        val rahuWindow = floorWindowToHalfHour(
+            computeOctantWindow(
+                riseSet.sunriseMinutesFromMidnight,
+                riseSet.sunsetMinutesFromMidnight,
+                TamilConstants.RAHU_OCTANT[weekdayIdx]
+            )
         )
-        val yamaWindow = computeOctantWindow(
-            riseSet.sunriseMinutesFromMidnight,
-            riseSet.sunsetMinutesFromMidnight,
-            TamilConstants.YAMAGANDAM_OCTANT[weekdayIdx]
+        val yamaWindow = floorWindowToHalfHour(
+            computeOctantWindow(
+                riseSet.sunriseMinutesFromMidnight,
+                riseSet.sunsetMinutesFromMidnight,
+                TamilConstants.YAMAGANDAM_OCTANT[weekdayIdx]
+            )
         )
-        val kuligaiWindow = computeOctantWindow(
-            riseSet.sunriseMinutesFromMidnight,
-            riseSet.sunsetMinutesFromMidnight,
-            TamilConstants.KULIGAI_OCTANT[weekdayIdx]
+        val kuligaiWindow = floorWindowToHalfHour(
+            computeOctantWindow(
+                riseSet.sunriseMinutesFromMidnight,
+                riseSet.sunsetMinutesFromMidnight,
+                TamilConstants.KULIGAI_OCTANT[weekdayIdx]
+            )
         )
 
         val nalla = TamilConstants.NALLA_NERAM_WINDOWS[weekdayIdx]
@@ -184,6 +190,16 @@ object PanchangamCalculator {
         KARANAM_CHATUSHPADA_IDX -> TamilConstants.KARANAM_CHATUSHPADA
         KARANAM_NAGA_IDX -> TamilConstants.KARANAM_NAGA
         else -> TamilConstants.KARANAM_MOVABLE[(index0To59 - 1) % MOVABLE_KARANAM_COUNT]
+    }
+
+    private const val HALF_HOUR_MINUTES = 30
+
+    private fun floorWindowToHalfHour(window: TimeWindow): TimeWindow {
+        fun floor(minutes: Int): Int = (minutes / HALF_HOUR_MINUTES) * HALF_HOUR_MINUTES
+        return window.copy(
+            startMinutes = floor(window.startMinutes),
+            endMinutes = floor(window.endMinutes)
+        )
     }
 
     private fun computeOctantWindow(sunriseMin: Int, sunsetMin: Int, octant1Based: Int): TimeWindow {

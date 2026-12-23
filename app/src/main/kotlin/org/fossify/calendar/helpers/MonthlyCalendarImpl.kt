@@ -9,10 +9,13 @@ import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.joda.time.DateTime
+import org.joda.time.DateTimeZone
+import org.joda.time.LocalDate
 import kotlin.math.min
 
 class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
     private val DAYS_CNT = 42
+    private val SECONDS_PER_MINUTE = 60
     private val YEAR_PATTERN = "YYYY"
 
     private val mToday: String = DateTime().toString(Formatter.DAYCODE_PATTERN)
@@ -22,8 +25,10 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
 
     fun updateMonthlyCalendar(targetDate: DateTime) {
         mTargetDate = targetDate
-        val startTS = mTargetDate.minusDays(7).seconds()
-        val endTS = mTargetDate.plusDays(43).seconds()
+        val tz = DateTimeZone.getDefault()
+        val monthStart = LocalDate(mTargetDate.year, mTargetDate.monthOfYear, 1).toDateTimeAtStartOfDay(tz)
+        val startTS = monthStart.seconds()
+        val endTS = monthStart.plusMonths(1).minusSeconds(SECONDS_PER_MINUTE).seconds()
         context.eventsHelper.getEvents(startTS, endTS) {
             gotEvents(it)
         }
@@ -105,7 +110,7 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
             }
         }
 
-        days.filter { dayEvents.keys.contains(it.code) }.forEach {
+        days.filter { it.isThisMonth && dayEvents.keys.contains(it.code) }.forEach {
             it.dayEvents = dayEvents[it.code]!!
         }
         callback.updateMonthlyCalendar(context, monthName, days, true, mTargetDate)

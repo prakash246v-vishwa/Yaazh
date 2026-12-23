@@ -149,8 +149,8 @@ class PanchangamFragment : Fragment() {
 
         val gmtTitle = YaazhLabels.gregorianMonth(ctx, info.gregorianMonth)
         val weekdayStr = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
-        binding.panchangamGregorianTitle.text =
-            "✦ $gmtTitle ${info.gregorianDay}, ${info.gregorianYear} • $weekdayStr"
+        binding.panchangamGregorianTitle.text = "✦ $gmtTitle ${info.gregorianDay}, ${info.gregorianYear}"
+        binding.panchangamWeekdayLine.text = weekdayStr
         binding.panchangamTamilSubtitle.text =
             "${td.tamilYear.ta} • ${td.month.ta} ${td.dayOfMonth} (${td.month.en} ${td.dayOfMonth})"
         val cityLabel = YaazhThemeHelper.formatBilingual(

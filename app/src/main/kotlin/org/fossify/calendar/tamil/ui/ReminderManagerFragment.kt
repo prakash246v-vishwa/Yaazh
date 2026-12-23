@@ -19,6 +19,7 @@ import org.fossify.calendar.extensions.seconds
 import org.fossify.calendar.extensions.updateTaskCompletion
 import org.fossify.calendar.extensions.updateWidgets
 import org.fossify.calendar.helpers.EVENT_ID
+import org.fossify.calendar.helpers.HOLIDAY_EVENT
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.getActivityToOpen
@@ -126,6 +127,7 @@ private object ReminderEventFilter {
             !ev.isTaskCompleted() && ev.endTS >= now && !completed
         }
         val filtered = when (tab) {
+            ReminderManagerFragment.TAB_PERSONAL -> events.sortedBy { it.startTS }
             ReminderManagerFragment.TAB_UPCOMING -> upcomingBase
             ReminderManagerFragment.TAB_SNOOZED -> events.filter { ev ->
                 val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
@@ -215,6 +217,10 @@ class ReminderManagerFragment : Fragment() {
             activeTab = TAB_VIRATHAM
             loadData()
         }
+        binding.remindersTabPersonal.setOnClickListener {
+            activeTab = TAB_PERSONAL
+            loadData()
+        }
         binding.remindersBackBtn.setOnClickListener {
             (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
         }
@@ -241,6 +247,11 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersTabCompleted.text = YaazhLabels.pickCompact(ctx, "முடிந்தது", "Completed")
         binding.remindersTabSnoozed.text = YaazhLabels.pickCompact(ctx, "ஒத்திவை", "Snoozed")
         binding.remindersTabViratham.text = YaazhLabels.pickCompact(ctx, "விரதம்", "Viratham")
+        binding.remindersTabPersonal.text = if (YaazhLabels.isEnglishOnly(ctx)) {
+            "Personal"
+        } else {
+            "தனிப்பட்ட நிகழ்வுகள்"
+        }
         binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
             ctx,
             "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய நினைவூட்டல்' அழுத்தி சேர்க்கலாம்.",
@@ -251,7 +262,8 @@ class ReminderManagerFragment : Fragment() {
             binding.remindersTabUpcoming,
             binding.remindersTabCompleted,
             binding.remindersTabSnoozed,
-            binding.remindersTabViratham
+            binding.remindersTabViratham,
+            binding.remindersTabPersonal
         )
         val activeInk = ctx.getColor(R.color.yaazh_emerald_dark)
         buttons.forEachIndexed { idx, btn ->
@@ -296,7 +308,11 @@ class ReminderManagerFragment : Fragment() {
     private fun loadEventReminders(tab: Int, palette: YaazhThemeHelper.HeritagePalette) {
         val ctx = context ?: return
         val now = getNowSeconds()
-        val fromTS = if (tab == TAB_COMPLETED) DateTime().minusMonths(PAST_MONTHS_WINDOW).seconds() else now
+        val fromTS = if (tab == TAB_COMPLETED || tab == TAB_PERSONAL) {
+            DateTime().minusMonths(PAST_MONTHS_WINDOW).seconds()
+        } else {
+            now
+        }
         val toTS = DateTime().plusMonths(FUTURE_MONTHS_WINDOW).seconds()
 
         ctx.eventsHelper.getEvents(fromTS, toTS) { events ->
@@ -306,7 +322,13 @@ class ReminderManagerFragment : Fragment() {
                 val stateMap = YaazhDatabase.getInstance(ctx).reminderStateDao()
                     .getAll()
                     .associateBy { it.reminderKey }
-                val (eventUpCount, rows) = ReminderEventFilter.buildRows(ctx, tab, events, stateMap, now)
+                val personalEvents = if (tab == TAB_PERSONAL) {
+                    val typeByCalendarId = ctx.eventsHelper.getCalendarsSync().associate { (it.id ?: -1L) to it.type }
+                    events.filter { typeByCalendarId[it.calendarId] != HOLIDAY_EVENT }
+                } else {
+                    events
+                }
+                val (eventUpCount, rows) = ReminderEventFilter.buildRows(ctx, tab, personalEvents, stateMap, now)
                 val allVirathams = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
                 val enabledVirathams = allVirathams.filter { it.enabled }
                 val shownVirathams = enabledVirathams.ifEmpty {
@@ -487,6 +509,7 @@ class ReminderManagerFragment : Fragment() {
     }
 
     companion object {
+        const val TAB_PERSONAL = 4
         const val TAB_UPCOMING = 0
         const val TAB_COMPLETED = 1
         const val TAB_SNOOZED = 2

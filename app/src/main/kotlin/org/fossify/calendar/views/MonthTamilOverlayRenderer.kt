@@ -84,14 +84,15 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     private val bitmapCache = HashMap<Int, Bitmap?>()
 
     // Monday (0) .. Sunday (6) matching design/yaazh-master-ui.png weekday pills
+    // Two groups only: Mon-Fri emerald green, Sat-Sun crimson red
     private val pillColors = intArrayOf(
-        Color.parseColor("#E11D48"), // Mon - Rose Pink
-        Color.parseColor("#2563EB"), // Tue - Cobalt Blue
-        Color.parseColor("#16A34A"), // Wed - Emerald Green
-        Color.parseColor("#0284C7"), // Thu - Sky Blue
-        Color.parseColor("#4F46E5"), // Fri - Indigo
-        Color.parseColor("#7C3AED"), // Sat - Purple
-        Color.parseColor("#DC2626") // Sun - Crimson Red
+        Color.parseColor(WEEKDAY_PILL_HEX),
+        Color.parseColor(WEEKDAY_PILL_HEX),
+        Color.parseColor(WEEKDAY_PILL_HEX),
+        Color.parseColor(WEEKDAY_PILL_HEX),
+        Color.parseColor(WEEKDAY_PILL_HEX),
+        Color.parseColor(WEEKEND_PILL_HEX),
+        Color.parseColor(WEEKEND_PILL_HEX)
     )
 
     fun applyCustomizationStyles(textPaint: Paint) {
@@ -298,9 +299,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             tamilDatePaint.textSize = origSize * MONTH_DAY1_TEXT_SCALE
         }
         val tamilLineY = textY + tamilDatePaint.textSize * TAMIL_LINE_Y_FACTOR
-        val isFestival = pickIcon(tInfo)?.isFestival == true
-        val drawX = if (isFestival) xPosCenter + density * FESTIVAL_TAMIL_SHIFT_DP else xPosCenter
-        canvas.drawText(label, drawX, tamilLineY, tamilDatePaint)
+        canvas.drawText(label, xPosCenter, tamilLineY, tamilDatePaint)
         tamilDatePaint.textSize = origSize
     }
 
@@ -478,8 +477,10 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     companion object {
         private const val TAMIL_TEXT_SCALE = 0.78f
         private const val MONTH_DAY1_TEXT_SCALE = 0.6f
-        private const val TILE_ICON_DP = 16f
-        private const val TILE_ICON_MAX_RATIO = 0.32f
+        private const val TILE_ICON_DP = 14f
+        private const val TILE_ICON_MAX_RATIO = 0.28f
+        private const val WEEKDAY_PILL_HEX = "#0F5132"
+        private const val WEEKEND_PILL_HEX = "#C0392B"
         private const val TILE_ICON_TOP_DP = 3.0f
         private const val FESTIVAL_ICON_DP = 32f
         private const val FESTIVAL_ICON_MAX_WIDTH_RATIO = 0.56f
