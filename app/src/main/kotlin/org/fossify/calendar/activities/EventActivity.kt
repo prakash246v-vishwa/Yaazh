@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "MaxLineLength")
+
 package org.fossify.calendar.activities
 
 import android.app.DatePickerDialog
