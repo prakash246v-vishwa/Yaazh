@@ -75,6 +75,12 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     }
 
     private val illustrationPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    private val festivalNamePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
+        textSize = density * FESTIVAL_NAME_TEXT_DP
+    }
     private val bitmapCache = HashMap<Int, Bitmap?>()
 
     // Monday (0) .. Sunday (6) matching design/yaazh-master-ui.png weekday pills
@@ -173,11 +179,11 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val isGovtHoliday = tInfo?.observances?.any { it.isGovtHoliday } == true
         val govtRed = Color.parseColor(GOVT_RED_HEX)
         if (cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
-            tileFillPaint.color = tileFillColor(day, cfg, isGovtHoliday, palette)
+            tileFillPaint.color = tileFillColor(day, cfg, isGovtHoliday)
             canvas.drawRoundRect(geom.bgRectF, radius, radius, tileFillPaint)
         }
         if (cfg.borderStyle != BORDER_STYLE_NONE) {
-            drawTileBorder(canvas, geom, day, cfg, palette, isGovtHoliday, govtRed, radius)
+            drawTileBorder(canvas, geom, day, cfg, isGovtHoliday, govtRed, radius)
         }
         if (isGovtHoliday && cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
             drawGovtBar(canvas, geom, govtRed)
@@ -188,21 +194,16 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         day: DayMonthly,
         cfg: org.fossify.calendar.helpers.Config,
         isGovtHoliday: Boolean,
-        palette: YaazhThemeHelper.HeritagePalette,
     ): Int {
         return when {
             day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
                 res.getColor(R.color.yaazh_emerald_surface, null)
-            day.isToday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
-                Color.parseColor(DARK_TODAY_FILL_HEX)
             day.isToday ->
                 Color.parseColor(LIGHT_TODAY_FILL_HEX)
-            isGovtHoliday && cfg.heritageBgPreset == HERITAGE_BG_DARK_FOREST ->
-                Color.parseColor(GOVT_FILL_DARK_HEX)
             isGovtHoliday ->
                 Color.parseColor(GOVT_FILL_LIGHT_HEX)
             else ->
-                palette.cardColor.adjustAlpha(TILE_FILL_ALPHA)
+                Color.parseColor(CREAM_FILL_HEX)
         }
     }
 
@@ -211,7 +212,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         geom: MonthGridGeometry,
         day: DayMonthly,
         cfg: org.fossify.calendar.helpers.Config,
-        palette: YaazhThemeHelper.HeritagePalette,
         isGovtHoliday: Boolean,
         govtRed: Int,
         radius: Float,
@@ -224,7 +224,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         tileBorderPaint.color = when {
             day.isToday -> cfg.yaazhTileAccentColor
             isGovtHoliday -> govtRed
-            else -> palette.borderColor
+            else -> res.getColor(R.color.yaazh_antique_gold_border, null)
         }
         canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
     }
@@ -234,7 +234,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val barInset = density * GOVT_BAR_HEIGHT_DP * 2f
         val barHeight = density * GOVT_BAR_HEIGHT_DP
         val barRadius = density * GOVT_BAR_RADIUS_DP
-        val bottom = geom.bgRectF.bottom - barInset
+        val bottom = geom.bgRectF.bottom - density * GOVT_BAR_BOTTOM_DP
         val barRect = RectF(
             geom.bgRectF.left + barInset,
             bottom - barHeight,
@@ -257,7 +257,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         if (geom.isMonthDayView) return 0
         val cfg = context.config
         var extraOffset = 0
-        if (tInfo != null && (cfg.showTamilInMonth || cfg.showVirathamBadges)) {
+        if (day.isThisMonth && tInfo != null && (cfg.showTamilInMonth || cfg.showVirathamBadges)) {
             if (cfg.showTamilInMonth) {
                 drawTamilDayNum(canvas, day, tInfo, xPosCenter, textY, geom.isPrintVersion)
             }
@@ -279,16 +279,17 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         isPrintVersion: Boolean,
     ) {
         val palette = YaazhThemeHelper.getPalette(context)
+        val minimalStyle = context.config.dateBoxStyle == DATE_BOX_MINIMAL
         val baseColor = when {
-            day.isToday && !isPrintVersion -> palette.primaryColor
-            context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST -> palette.accentColor
+            day.isToday && !isPrintVersion -> res.getColor(R.color.yaazh_emerald_dark, null)
+            minimalStyle && context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST -> palette.accentColor
             else -> res.getColor(R.color.yaazh_text_gold, null)
         }
         tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
-        val label = when {
-            tInfo.tamilDate.dayOfMonth == 1 -> "${tInfo.tamilDate.month.ta} 1"
-            day.value == 1 -> "${tInfo.tamilDate.month.ta} ${tInfo.tamilDate.dayOfMonth}"
-            else -> "${tInfo.tamilDate.dayOfMonth}"
+        val label = if (tInfo.tamilDate.dayOfMonth == 1) {
+            "${tInfo.tamilDate.month.ta} 1"
+        } else {
+            "${tInfo.tamilDate.dayOfMonth}"
         }
         val origSize = tamilDatePaint.textSize
         if (label.length > 2) {
@@ -323,9 +324,38 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         illustrationPaint.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
         if (pick.isFestival) {
             drawFestivalIcon(canvas, geom, bitmap, xPos, tileBottom)
+            drawFestivalName(canvas, geom, pick, xPos, tileBottom)
         } else {
             drawCornerIcon(canvas, geom, bitmap, xPos, tileTop)
         }
+    }
+
+    private fun drawFestivalName(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        pick: IconPick,
+        xPos: Float,
+        tileBottom: Float,
+    ) {
+        if (pick.titleTa.isBlank()) return
+        festivalNamePaint.color = if (pick.isGovtHoliday) {
+            Color.parseColor(GOVT_RED_HEX)
+        } else {
+            res.getColor(R.color.yaazh_emerald_dark, null)
+        }
+        val availWidth = geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f
+        val ellipsized = ellipsizeToWidth(pick.titleTa, availWidth)
+        val baseline = tileBottom - density * FESTIVAL_NAME_BASELINE_DP
+        canvas.drawText(ellipsized, xPos + geom.dayWidth / 2f, baseline, festivalNamePaint)
+    }
+
+    private fun ellipsizeToWidth(text: String, maxWidth: Float): String {
+        if (festivalNamePaint.measureText(text) <= maxWidth) return text
+        var end = text.length
+        while (end > 0 && festivalNamePaint.measureText(text.substring(0, end) + "…") > maxWidth) {
+            end--
+        }
+        return if (end <= 0) "" else text.substring(0, end) + "…"
     }
 
     private fun drawFestivalIcon(
@@ -341,7 +371,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             geom.dayHeight * FESTIVAL_ICON_MAX_HEIGHT_RATIO
         ).toInt().coerceAtLeast(1)
         val left = xPos + density * CORNER_PAD_DP
-        val bottom = tileBottom - density * CORNER_PAD_DP
+        val bottom = tileBottom - density * FESTIVAL_LABEL_STRIP_DP
         geom.bgRectF.set(left, bottom - iconSize, left + iconSize, bottom)
         canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
@@ -393,18 +423,25 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         return !pick.isFestival
     }
 
-    private data class IconPick(val res: Int, val isFestival: Boolean)
+    private data class IconPick(
+        val res: Int,
+        val isFestival: Boolean,
+        val titleTa: String = "",
+        val isGovtHoliday: Boolean = false,
+    )
 
     private fun pickIcon(info: TamilDayInfo): IconPick? {
         val govtMatch = info.observances.firstOrNull { it.isGovtHoliday }
         if (govtMatch != null) {
-            return IconPick(YaazhOccasionArtworkRegistry.resolve(govtMatch).illustrationRes, true)
+            val art = YaazhOccasionArtworkRegistry.resolve(govtMatch)
+            return IconPick(art.illustrationRes, true, govtMatch.title.ta, true)
         }
         val festivalMatch = info.observances.firstOrNull {
             it.category == ObservanceCategory.FESTIVAL
         }
         if (festivalMatch != null) {
-            return IconPick(YaazhOccasionArtworkRegistry.resolve(festivalMatch).illustrationRes, true)
+            val art = YaazhOccasionArtworkRegistry.resolve(festivalMatch)
+            return IconPick(art.illustrationRes, true, festivalMatch.title.ta, festivalMatch.isGovtHoliday)
         }
         val priorityOrder = listOf(
             VirathamType.AMAVASAI,
@@ -455,7 +492,12 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val NORMAL_STROKE_DP = 1f
         private const val GOVT_RED_HEX = "#C0392B"
         private const val GOVT_FILL_LIGHT_HEX = "#FDECEC"
-        private const val GOVT_FILL_DARK_HEX = "#3A1717"
+        private const val CREAM_FILL_HEX = "#FFFDF7"
+        private const val FESTIVAL_LABEL_STRIP_DP = 12f
+        private const val FESTIVAL_NAME_TEXT_DP = 8.5f
+        private const val FESTIVAL_NAME_PAD_DP = 3f
+        private const val FESTIVAL_NAME_BASELINE_DP = 3f
+        private const val GOVT_BAR_BOTTOM_DP = 15f
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val PILL_INSET_DP = 2f
@@ -467,7 +509,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val TILE_FILL_ALPHA = 0.88f
         private const val TILE_INSET_FACTOR = 1.5f
         private const val HEADER_TEXT_BASELINE = 0.68f
-        private const val DARK_TODAY_FILL_HEX = "#2B2514"
         private const val LIGHT_TODAY_FILL_HEX = "#FFE8A3"
     }
 }

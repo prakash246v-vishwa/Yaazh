@@ -300,7 +300,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                         }
                     }
 
-                    drawDayNumber(canvas, dayNumber, xPosCenter, textY, textPaint, tamilInfoMap[day.code])
+                    if (day.isThisMonth) {
+                        drawDayNumber(canvas, dayNumber, xPosCenter, textY, textPaint, tamilInfoMap[day.code])
+                    }
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
                     )
@@ -458,10 +460,13 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
     private fun getTextPaint(startDay: DayMonthly): Paint {
         val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
+        val creamTile = useHeritageTodayTile
         var paintColor = when {
             !isPrintVersion && startDay.isToday && useHeritageTodayTile ->
-                YaazhThemeHelper.getPalette(context).primaryColor
+                context.getColor(R.color.yaazh_emerald_dark)
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
+            creamTile && highlightWeekends && startDay.isWeekend -> weekendsTextColor
+            creamTile -> context.getColor(R.color.yaazh_text_primary)
             highlightWeekends && startDay.isWeekend -> weekendsTextColor
             else -> textColor
         }

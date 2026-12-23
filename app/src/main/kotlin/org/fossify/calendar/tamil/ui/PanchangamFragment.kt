@@ -127,6 +127,7 @@ class PanchangamFragment : Fragment() {
         binding.panchangamBackBtn.setColorFilter(palette.textColor)
         val headerText = YaazhLabels.pickCompact(ctx, "பஞ்சாங்கம்", getString(R.string.yaazh_nav_panchangam))
         binding.panchangamHeaderTitle.text = headerText
+        binding.panchangamHeaderTitle.setTextColor(palette.textColor)
         YaazhThemeHelper.styleCard(binding.panchangamLimbsCard, palette)
         YaazhThemeHelper.styleCard(binding.panchangamTimingsCard, palette)
         listOf(

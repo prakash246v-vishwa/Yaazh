@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Typeface
+import android.util.Log
 import android.view.Gravity
 import android.widget.Button
 import android.widget.TextView
@@ -53,11 +54,22 @@ import org.joda.time.format.DateTimeFormat
 class GoogleSyncActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityGoogleSyncBinding::inflate)
     private var pendingProfile: GoogleIdentityProfile? = null
+    private var pendingProviderAfterPermission = false
 
     private val calendarPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) {
+    ) { grants ->
         loadProviderAccounts()
+        if (pendingProviderAfterPermission) {
+            pendingProviderAfterPermission = false
+            val granted = grants.values.all { it }
+            if (granted) {
+                tryProviderFallback()
+            } else {
+                setSyncing(false)
+                toast(R.string.yaazh_google_permission_denied)
+            }
+        }
     }
 
     private val authResolutionLauncher = registerForActivityResult(
@@ -118,6 +130,13 @@ class GoogleSyncActivity : SimpleActivity() {
     }
 
     private fun startAddAccountFlow(accountHintEmail: String? = null) {
+        if (accountHintEmail.isNullOrBlank() && !hasCalendarPermission()) {
+            pendingProviderAfterPermission = true
+            calendarPermissionLauncher.launch(
+                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+            )
+            return
+        }
         if (accountHintEmail.isNullOrBlank() && hasCalendarPermission()) {
             setSyncing(true)
             lifecycleScope.launch {
@@ -170,6 +189,7 @@ class GoogleSyncActivity : SimpleActivity() {
                 }
 
                 is GoogleAuthOutcome.Failed -> {
+                    Log.w(TAG_GOOGLE_SYNC, "Google connect failed: " + outcome.message)
                     tryProviderFallback()
                 }
             }
@@ -177,6 +197,14 @@ class GoogleSyncActivity : SimpleActivity() {
     }
 
     private fun tryProviderFallback() {
+        if (!hasCalendarPermission()) {
+            pendingProviderAfterPermission = true
+            setSyncing(false)
+            calendarPermissionLauncher.launch(
+                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+            )
+            return
+        }
         lifecycleScope.launch {
             val accounts = withContext(Dispatchers.IO) {
                 GoogleProviderSync.listProviderAccounts(this@GoogleSyncActivity)
@@ -493,6 +521,7 @@ class GoogleSyncActivity : SimpleActivity() {
     }
 
     companion object {
+        private const val TAG_GOOGLE_SYNC = "YaazhGoogleSync"
         private const val MILLIS_PER_SEC = 1000L
         private const val TEXT_SIZE_ROW = 13f
         private const val ROW_V_PAD_DP = 6

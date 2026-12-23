@@ -1,11 +1,15 @@
 package org.fossify.calendar.tamil.ui
 
 import android.app.Activity
+import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.util.Log
 import android.os.Bundle
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,9 +29,26 @@ import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.viewBinding
 
+private const val TAG_YAAZH_GOOGLE = "YaazhGoogleSync"
+
 class YaazhWelcomeActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityYaazhWelcomeBinding::inflate)
     private var pendingProfile: GoogleIdentityProfile? = null
+    private var pendingProviderAfterPermission = false
+
+    private val calendarPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (pendingProviderAfterPermission) {
+            pendingProviderAfterPermission = false
+            if (grants.values.all { it }) {
+                tryProviderFallback()
+            } else {
+                setBusy(false)
+                showStatus(getString(R.string.yaazh_google_permission_denied))
+            }
+        }
+    }
 
     private val authResolutionLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -67,9 +88,52 @@ class YaazhWelcomeActivity : SimpleActivity() {
         }
     }
 
+    private fun hasCalendarPermission(): Boolean {
+        val hasRead = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.READ_CALENDAR
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasWrite = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.WRITE_CALENDAR
+        ) == PackageManager.PERMISSION_GRANTED
+        return hasRead && hasWrite
+    }
+
     private fun beginGoogleSignIn() {
         setBusy(true)
         binding.welcomeStatusText.beGone()
+        if (!hasCalendarPermission()) {
+            pendingProviderAfterPermission = true
+            calendarPermissionLauncher.launch(
+                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+            )
+            return
+        }
+        lifecycleScope.launch {
+            val accounts = withContext(Dispatchers.IO) {
+                GoogleProviderSync.listProviderAccounts(this@YaazhWelcomeActivity)
+            }
+            if (accounts.isNotEmpty()) {
+                showProviderPicker(accounts.map { it.email })
+                return@launch
+            }
+            startOAuthFlow()
+        }
+    }
+
+    private fun showProviderPicker(emails: List<String>) {
+        if (emails.size == 1) {
+            connectProvider(emails[0])
+            return
+        }
+        val arr = emails.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.yaazh_google_choose_account)
+            .setItems(arr) { _, which -> connectProvider(arr[which]) }
+            .setNegativeButton(org.fossify.commons.R.string.cancel) { _, _ -> setBusy(false) }
+            .show()
+    }
+
+    private fun startOAuthFlow() {
         lifecycleScope.launch {
             when (val outcome = GoogleAuthManager.startConnectFlow(this@YaazhWelcomeActivity)) {
                 is GoogleAuthOutcome.Authorized -> completeGoogleSync(outcome.accessToken, outcome.profile)
@@ -79,6 +143,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 }
 
                 is GoogleAuthOutcome.Failed -> {
+                    Log.w(TAG_YAAZH_GOOGLE, "Google connect failed: " + outcome.message)
                     tryProviderFallback()
                 }
             }
@@ -86,6 +151,13 @@ class YaazhWelcomeActivity : SimpleActivity() {
     }
 
     private fun tryProviderFallback() {
+        if (!hasCalendarPermission()) {
+            pendingProviderAfterPermission = true
+            calendarPermissionLauncher.launch(
+                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+            )
+            return
+        }
         lifecycleScope.launch {
             val accounts = withContext(Dispatchers.IO) {
                 GoogleProviderSync.listProviderAccounts(this@YaazhWelcomeActivity)
@@ -95,18 +167,7 @@ class YaazhWelcomeActivity : SimpleActivity() {
                 showStatus(getString(R.string.yaazh_google_no_provider_account))
                 return@launch
             }
-            if (accounts.size == 1) {
-                connectProvider(accounts[0].email)
-                return@launch
-            }
-            val emails = accounts.map { it.email }.toTypedArray()
-            AlertDialog.Builder(this@YaazhWelcomeActivity)
-                .setTitle(R.string.yaazh_google_choose_account)
-                .setItems(emails) { _, which ->
-                    connectProvider(emails[which])
-                }
-                .setNegativeButton(org.fossify.commons.R.string.cancel) { _, _ -> setBusy(false) }
-                .show()
+            showProviderPicker(accounts.map { it.email })
         }
     }
 

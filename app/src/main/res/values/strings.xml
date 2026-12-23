@@ -412,6 +412,7 @@
     <string name="yaazh_google_grant_permission">Grant calendar permission to detect accounts</string>
     <string name="yaazh_google_connect_btn">Connect</string>
     <string name="yaazh_google_connected_label">Connected</string>
+    <string name="yaazh_google_permission_denied">Calendar permission is required to detect your Google account on this device. Please allow Calendar permission, or grant it in Android Settings → Apps → Yaazh → Permissions.</string>
     <string name="yaazh_google_system_calendars_count">%1$d calendar(s)</string>
     <string name="yaazh_vidhi_reminder">Viratham Reminder</string>
     <string name="yaazh_muhurtham_finder">Muhurtham Finder</string>

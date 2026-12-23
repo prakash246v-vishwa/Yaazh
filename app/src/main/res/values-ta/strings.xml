@@ -496,6 +496,7 @@
     <string name="yaazh_google_grant_permission">கணக்குகளை கண்டறிய காலண்டர் அனுமதி வழங்கவும்</string>
     <string name="yaazh_google_connect_btn">இணை</string>
     <string name="yaazh_google_connected_label">இணைக்கப்பட்டது</string>
+    <string name="yaazh_google_permission_denied">உங்கள் Google கணக்கை இந்த சாதனத்தில் கண்டறிய காலண்டர் அனுமதி தேவை. தயவுசெய்து அனுமதி வழங்கவும், அல்லது Android அமைப்புகள் → Apps → Yaazh → Permissions-ல் வழங்கவும்.</string>
     <string name="yaazh_google_system_calendars_count">%1$d காலண்டர்(கள்)</string>
     <string name="yes">ஆம்</string>
     <string name="app_name">யாழ்</string>
