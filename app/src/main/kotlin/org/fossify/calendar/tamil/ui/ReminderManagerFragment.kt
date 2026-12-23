@@ -115,6 +115,28 @@ private object VirathamNextOccurrence {
 }
 
 private object ReminderEventFilter {
+    private fun filterByTab(
+        tab: Int,
+        events: List<Event>,
+        stateMap: Map<String, ReminderStateEntity>,
+        now: Long,
+        upcomingBase: List<Event>,
+    ): List<Event> {
+        fun stateOf(ev: Event) = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
+        return when (tab) {
+            ReminderManagerFragment.TAB_PERSONAL -> events.sortedBy { it.startTS }
+            ReminderManagerFragment.TAB_UPCOMING -> upcomingBase
+            ReminderManagerFragment.TAB_SNOOZED -> events.filter { ev ->
+                val st = stateOf(ev)
+                st != null && st.snoozedUntilTs > now && !st.isCompleted
+            }
+            else -> events.filter { ev ->
+                val st = stateOf(ev)
+                ev.isTaskCompleted() || ev.endTS < now || st?.isCompleted == true
+            }
+        }.sortedBy { it.startTS }
+    }
+
     fun buildRows(
         ctx: Context,
         tab: Int,
@@ -126,19 +148,7 @@ private object ReminderEventFilter {
             val completed = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]?.isCompleted == true
             !ev.isTaskCompleted() && ev.endTS >= now && !completed
         }
-        val filtered = when (tab) {
-            ReminderManagerFragment.TAB_PERSONAL -> events.sortedBy { it.startTS }
-            ReminderManagerFragment.TAB_UPCOMING -> upcomingBase
-            ReminderManagerFragment.TAB_SNOOZED -> events.filter { ev ->
-                val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
-                st != null && st.snoozedUntilTs > now && !st.isCompleted
-            }
-
-            else -> events.filter { ev ->
-                val st = stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"]
-                ev.isTaskCompleted() || ev.endTS < now || st?.isCompleted == true
-            }
-        }.sortedBy { it.startTS }
+        val filtered = filterByTab(tab, events, stateMap, now, upcomingBase)
 
         val rows = filtered.map { ev -> toRow(ctx, ev, stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"], now) }
         return upcomingBase.size to rows

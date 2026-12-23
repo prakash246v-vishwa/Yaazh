@@ -486,7 +486,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val FESTIVAL_ICON_MAX_WIDTH_RATIO = 0.56f
         private const val FESTIVAL_ICON_MAX_HEIGHT_RATIO = 0.5f
         private const val CORNER_PAD_DP = 3f
-        private const val FESTIVAL_TAMIL_SHIFT_DP = 8f
         private const val FULL_ICON_ALPHA = 255
         private const val MUTED_ICON_ALPHA = 115
         private const val GOLD_STROKE_DP = 2.2f

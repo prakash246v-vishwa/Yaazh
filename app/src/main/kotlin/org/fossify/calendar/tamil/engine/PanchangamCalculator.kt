@@ -120,27 +120,14 @@ object PanchangamCalculator {
 
         // 6. Daytime segments anchored to sunrise -> sunset
         val weekdayIdx = date.dayOfWeek - 1
-        val rahuWindow = floorWindowToHalfHour(
-            computeOctantWindow(
-                riseSet.sunriseMinutesFromMidnight,
-                riseSet.sunsetMinutesFromMidnight,
-                TamilConstants.RAHU_OCTANT[weekdayIdx]
-            )
+        val daytimeWindows = computeDaytimeWindows(
+            weekdayIdx,
+            riseSet.sunriseMinutesFromMidnight,
+            riseSet.sunsetMinutesFromMidnight
         )
-        val yamaWindow = floorWindowToHalfHour(
-            computeOctantWindow(
-                riseSet.sunriseMinutesFromMidnight,
-                riseSet.sunsetMinutesFromMidnight,
-                TamilConstants.YAMAGANDAM_OCTANT[weekdayIdx]
-            )
-        )
-        val kuligaiWindow = floorWindowToHalfHour(
-            computeOctantWindow(
-                riseSet.sunriseMinutesFromMidnight,
-                riseSet.sunsetMinutesFromMidnight,
-                TamilConstants.KULIGAI_OCTANT[weekdayIdx]
-            )
-        )
+        val rahuWindow = daytimeWindows.rahuKalam
+        val yamaWindow = daytimeWindows.yamagandam
+        val kuligaiWindow = daytimeWindows.kuligai
 
         val nalla = TamilConstants.NALLA_NERAM_WINDOWS[weekdayIdx]
         val gowri = TamilConstants.GOWRI_NALLA_NERAM_WINDOWS[weekdayIdx]
@@ -199,6 +186,23 @@ object PanchangamCalculator {
         return window.copy(
             startMinutes = floor(window.startMinutes),
             endMinutes = floor(window.endMinutes)
+        )
+    }
+
+    private data class DaytimeWindows(
+        val rahuKalam: TimeWindow,
+        val yamagandam: TimeWindow,
+        val kuligai: TimeWindow,
+    )
+
+    private fun computeDaytimeWindows(weekdayIdx: Int, sunriseMinutes: Int, sunsetMinutes: Int): DaytimeWindows {
+        fun window(octant: Int): TimeWindow {
+            return floorWindowToHalfHour(computeOctantWindow(sunriseMinutes, sunsetMinutes, octant))
+        }
+        return DaytimeWindows(
+            rahuKalam = window(TamilConstants.RAHU_OCTANT[weekdayIdx]),
+            yamagandam = window(TamilConstants.YAMAGANDAM_OCTANT[weekdayIdx]),
+            kuligai = window(TamilConstants.KULIGAI_OCTANT[weekdayIdx])
         )
     }
 

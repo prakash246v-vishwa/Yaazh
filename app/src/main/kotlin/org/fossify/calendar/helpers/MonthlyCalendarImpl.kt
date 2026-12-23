@@ -15,7 +15,10 @@ import kotlin.math.min
 
 class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
     private val DAYS_CNT = 42
-    private val SECONDS_PER_MINUTE = 60
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60
+    }
     private val YEAR_PATTERN = "YYYY"
 
     private val mToday: String = DateTime().toString(Formatter.DAYCODE_PATTERN)
