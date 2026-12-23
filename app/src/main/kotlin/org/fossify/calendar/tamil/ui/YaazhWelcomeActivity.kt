@@ -31,6 +31,7 @@ import org.fossify.commons.extensions.viewBinding
 
 private const val TAG_YAAZH_GOOGLE = "YaazhGoogleSync"
 
+@Suppress("TooManyFunctions")
 class YaazhWelcomeActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityYaazhWelcomeBinding::inflate)
     private var pendingProfile: GoogleIdentityProfile? = null

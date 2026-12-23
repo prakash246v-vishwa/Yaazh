@@ -458,11 +458,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         textPaint.textSize = origDayTextSize
     }
 
-    private fun getTextPaint(startDay: DayMonthly): Paint {
-        val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
-        val creamTile = useHeritageTodayTile
-        var paintColor = when {
-            !isPrintVersion && startDay.isToday && useHeritageTodayTile ->
+    private fun resolveDayNumberColor(startDay: DayMonthly, creamTile: Boolean): Int {
+        return when {
+            !isPrintVersion && startDay.isToday && creamTile ->
                 context.getColor(R.color.yaazh_emerald_dark)
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
             creamTile && highlightWeekends && startDay.isWeekend -> weekendsTextColor
@@ -470,6 +468,11 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             highlightWeekends && startDay.isWeekend -> weekendsTextColor
             else -> textColor
         }
+    }
+
+    private fun getTextPaint(startDay: DayMonthly): Paint {
+        val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
+        var paintColor = resolveDayNumberColor(startDay, useHeritageTodayTile)
 
         if (!startDay.isThisMonth) {
             paintColor = paintColor.adjustAlpha(MEDIUM_ALPHA)

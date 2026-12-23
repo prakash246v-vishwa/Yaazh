@@ -257,7 +257,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         if (geom.isMonthDayView) return 0
         val cfg = context.config
         var extraOffset = 0
-        if (day.isThisMonth && tInfo != null && (cfg.showTamilInMonth || cfg.showVirathamBadges)) {
+        val hasThisMonthInfo = day.isThisMonth && tInfo != null
+        val wantsOverlay = cfg.showTamilInMonth || cfg.showVirathamBadges
+        if (hasThisMonthInfo && wantsOverlay) {
             if (cfg.showTamilInMonth) {
                 drawTamilDayNum(canvas, day, tInfo, xPosCenter, textY, geom.isPrintVersion)
             }
@@ -506,7 +508,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val PILL_TEXT_SCALE = 0.9f
         private const val PILL_FIT_FACTOR = 0.34f
         private const val DASH_INTERVAL = 10f
-        private const val TILE_FILL_ALPHA = 0.88f
         private const val TILE_INSET_FACTOR = 1.5f
         private const val HEADER_TEXT_BASELINE = 0.68f
         private const val LIGHT_TODAY_FILL_HEX = "#FFE8A3"
