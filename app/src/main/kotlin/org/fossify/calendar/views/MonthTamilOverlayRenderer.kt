@@ -176,7 +176,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             density * PILL_RADIUS_DP
         }
         val palette = YaazhThemeHelper.getPalette(context)
-        val isGovtHoliday = tInfo?.observances?.any { it.isGovtHoliday } == true
+        val isGovtHoliday = day.isThisMonth && tInfo?.observances?.any { it.isGovtHoliday } == true
         val govtRed = Color.parseColor(GOVT_RED_HEX)
         if (cfg.dateBoxStyle != DATE_BOX_MINIMAL) {
             tileFillPaint.color = tileFillColor(day, cfg, isGovtHoliday)
@@ -346,7 +346,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             res.getColor(R.color.yaazh_emerald_dark, null)
         }
         val availWidth = geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f
-        val ellipsized = ellipsizeToWidth(pick.titleTa, availWidth)
+        val shortTitle = pick.titleTa.substringBefore(" ")
+        val ellipsized = ellipsizeToWidth(shortTitle, availWidth)
         val baseline = tileBottom - density * FESTIVAL_NAME_BASELINE_DP
         canvas.drawText(ellipsized, xPos + geom.dayWidth / 2f, baseline, festivalNamePaint)
     }
@@ -496,8 +497,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val GOVT_FILL_LIGHT_HEX = "#FDECEC"
         private const val CREAM_FILL_HEX = "#FFFDF7"
         private const val FESTIVAL_LABEL_STRIP_DP = 12f
-        private const val FESTIVAL_NAME_TEXT_DP = 8.5f
-        private const val FESTIVAL_NAME_PAD_DP = 3f
+        private const val FESTIVAL_NAME_TEXT_DP = 7.5f
+        private const val FESTIVAL_NAME_PAD_DP = 2f
         private const val FESTIVAL_NAME_BASELINE_DP = 3f
         private const val GOVT_BAR_BOTTOM_DP = 15f
         private const val TAMIL_LINE_Y_FACTOR = 1.15f
