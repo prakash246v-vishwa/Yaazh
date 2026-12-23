@@ -262,7 +262,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val wantsOverlay = cfg.showTamilInMonth || cfg.showVirathamBadges
         if (hasThisMonthInfo && wantsOverlay) {
             if (cfg.showTamilInMonth) {
-                drawTamilDayNum(canvas, day, tInfo, xPosCenter, textY, geom.isPrintVersion)
+                drawTamilDayNum(
+                    canvas, day, tInfo, xPosCenter, textY, geom.isPrintVersion, geom.dayHeight, geom.weekDaysLetterHeight
+                )
             }
             if (cfg.showVirathamBadges) {
                 drawVirathamBadge(canvas, geom, day, tInfo, xPos, textY)
@@ -280,6 +282,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         xPosCenter: Float,
         textY: Float,
         isPrintVersion: Boolean,
+        geomDayHeight: Float,
+        weekDaysLetterHeight: Int,
     ) {
         val palette = YaazhThemeHelper.getPalette(context)
         val minimalStyle = context.config.dateBoxStyle == DATE_BOX_MINIMAL
@@ -298,7 +302,15 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         if (label.length > 2) {
             tamilDatePaint.textSize = origSize * MONTH_DAY1_TEXT_SCALE
         }
-        val tamilLineY = textY + tamilDatePaint.textSize * TAMIL_LINE_Y_FACTOR
+        val rowIndex = if (geomDayHeight > 0f) {
+            ((textY - weekDaysLetterHeight) / geomDayHeight).toInt().coerceAtLeast(0)
+        } else {
+            0
+        }
+        val cellTop = rowIndex * geomDayHeight + weekDaysLetterHeight
+        val isFestivalDay = pickIcon(tInfo)?.isFestival == true
+        val ratio = if (isFestivalDay) FESTIVAL_TAMIL_BASELINE_RATIO else NORMAL_TAMIL_BASELINE_RATIO
+        val tamilLineY = cellTop + geomDayHeight * ratio
         canvas.drawText(label, xPosCenter, tamilLineY, tamilDatePaint)
         tamilDatePaint.textSize = origSize
     }
@@ -482,7 +494,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val WEEKDAY_PILL_HEX = "#0F5132"
         private const val WEEKEND_PILL_HEX = "#C0392B"
         private const val TILE_ICON_TOP_DP = 3.0f
-        private const val FESTIVAL_ICON_DP = 32f
+        private const val FESTIVAL_ICON_DP = 28f
         private const val FESTIVAL_ICON_MAX_WIDTH_RATIO = 0.56f
         private const val FESTIVAL_ICON_MAX_HEIGHT_RATIO = 0.5f
         private const val CORNER_PAD_DP = 3f
@@ -501,7 +513,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val FESTIVAL_NAME_PAD_DP = 2f
         private const val FESTIVAL_NAME_BASELINE_DP = 3f
         private const val GOVT_BAR_BOTTOM_DP = 15f
-        private const val TAMIL_LINE_Y_FACTOR = 1.15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val PILL_INSET_DP = 2f
         private const val PILL_RADIUS_DP = 6f

@@ -35,8 +35,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val EVENT_DOT_COLUMN_COUNT = 3
         private const val EVENT_DOT_ROW_COUNT = 1
         private const val DAY_NUMBER_SCALE = 1.18f
-        private const val FESTIVAL_NUMBER_SCALE = 0.84f
-        private const val FESTIVAL_NUMBER_RAISE_DP = 3f
+        private const val FESTIVAL_NUMBER_SCALE = 0.95f
+        private const val NORMAL_NUMBER_SCALE = 1.18f
+        private const val NORMAL_BASELINE_RATIO = 0.42f
+        private const val FESTIVAL_BASELINE_RATIO = 0.32f
     }
 
     private var textPaint: Paint
@@ -46,6 +48,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private var plusTextPaint: Paint
     private var eventDotPaint: Paint
     private var config = context.config
+    private var rowCount = ROW_COUNT
     private var dayWidth = 0f
     private var dayHeight = 0f
     private var primaryColor = 0
@@ -147,6 +150,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         circleStrokePaint.color = config.yaazhTileAccentColor
         this.isMonthDayView = isMonthDayView
         days = newDays
+        rowCount = (newDays.size / COLUMN_COUNT).coerceIn(1, ROW_COUNT)
         showWeekNumbers = config.showWeekNumbers
         horizontalOffset = context.getWeekNumberWidth()
         initWeekDayLetters()
@@ -217,7 +221,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             dayWidth, dayHeight, horizontalOffset, weekDaysLetterHeight, smallPadding,
             isMonthDayView, isPrintVersion, bgRectF
         )
-        for (y in 0 until ROW_COUNT) {
+        for (y in 0 until rowCount) {
             for (x in 0 until COLUMN_COUNT) {
                 val day = days.getOrNull(curId)
                 if (day != null) {
@@ -300,7 +304,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     }
 
                     if (day.isThisMonth) {
-                        drawDayNumber(canvas, dayNumber, xPosCenter, textY, textPaint, tamilInfoMap[day.code])
+                        drawDayNumber(canvas, dayNumber, xPosCenter, yPos, textPaint, tamilInfoMap[day.code])
                     }
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
@@ -333,7 +337,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
         // horizontal lines
         canvas.drawLine(0f, 0f, canvas.width.toFloat(), 0f, gridPaint)
-        for (i in 0 until ROW_COUNT) {
+        for (i in 0 until rowCount) {
             canvas.drawLine(0f, i * dayHeight + weekDaysLetterHeight, canvas.width.toFloat(), i * dayHeight + weekDaysLetterHeight, gridPaint)
         }
         canvas.drawLine(0f, canvas.height.toFloat(), canvas.width.toFloat(), canvas.height.toFloat(), gridPaint)
@@ -353,7 +357,8 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     private fun addWeekNumbers(canvas: Canvas) {
         val weekNumberPaint = Paint(textPaint)
 
-        for (i in 0 until ROW_COUNT) {
+        for (i in 0 until rowCount) {
+            if (i * 7 + 7 > days.size) continue
             val weekDays = days.subList(i * 7, i * 7 + 7)
             weekNumberPaint.color = if (weekDays.any { it.isToday && !isPrintVersion }) primaryColor else textColor
 
@@ -369,7 +374,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
     private fun measureDaySize(canvas: Canvas) {
         dayWidth = (canvas.width - horizontalOffset) / 7f
-        dayHeight = (canvas.height - weekDaysLetterHeight) / ROW_COUNT.toFloat()
+        dayHeight = (canvas.height - weekDaysLetterHeight) / rowCount.toFloat()
         val availableHeightForEvents = dayHeight.toInt() - weekDaysLetterHeight
         maxEventsPerDay = availableHeightForEvents / eventTitleHeight
     }
@@ -434,39 +439,21 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         canvas: Canvas,
         dayNumber: String,
         xPosCenter: Float,
-        textY: Float,
+        cellTopY: Float,
         textPaint: Paint,
         info: TamilDayInfo?,
     ) {
-        val density = resources.displayMetrics.density
-        var drawX = xPosCenter
-        var drawY = textY
+        val isFestival = info != null && tamilRenderer.isFestivalIconDay(info)
         val origDayTextSize = textPaint.textSize
-        if (info != null) {
-            when {
-                tamilRenderer.isFestivalIconDay(info) -> {
-                    textPaint.textSize = origDayTextSize * FESTIVAL_NUMBER_SCALE
-                    drawY = textY - density * FESTIVAL_NUMBER_RAISE_DP
-                }
-                tamilRenderer.hasCornerIcon(info) -> {
-                    drawX = xPosCenter
-                }
-            }
+        textPaint.textSize = if (isFestival) {
+            origDayTextSize * FESTIVAL_NUMBER_SCALE
+        } else {
+            origDayTextSize * NORMAL_NUMBER_SCALE
         }
-        canvas.drawText(dayNumber, drawX, drawY, textPaint)
+        val baselineRatio = if (isFestival) FESTIVAL_BASELINE_RATIO else NORMAL_BASELINE_RATIO
+        val drawY = cellTopY + dayHeight * baselineRatio
+        canvas.drawText(dayNumber, xPosCenter, drawY, textPaint)
         textPaint.textSize = origDayTextSize
-    }
-
-    private fun resolveDayNumberColor(startDay: DayMonthly, creamTile: Boolean): Int {
-        return when {
-            !isPrintVersion && startDay.isToday && creamTile ->
-                context.getColor(R.color.yaazh_emerald_dark)
-            !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
-            creamTile && highlightWeekends && startDay.isWeekend -> weekendsTextColor
-            creamTile -> context.getColor(R.color.yaazh_text_primary)
-            highlightWeekends && startDay.isWeekend -> weekendsTextColor
-            else -> textColor
-        }
     }
 
     private fun getTextPaint(startDay: DayMonthly): Paint {

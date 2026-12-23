@@ -3,6 +3,9 @@ package org.fossify.calendar.activities
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
@@ -15,12 +18,19 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.Data
 import android.text.TextUtils
 import android.text.method.LinkMovementMethod
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.RelativeLayout
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import com.google.android.material.timepicker.MaterialTimePicker
@@ -92,6 +102,7 @@ import org.fossify.calendar.helpers.REMINDER_3_TYPE
 import org.fossify.calendar.helpers.REMINDER_EMAIL
 import org.fossify.calendar.helpers.REMINDER_NOTIFICATION
 import org.fossify.calendar.helpers.REMINDER_OFF
+import org.fossify.calendar.helpers.YEAR
 import org.fossify.calendar.helpers.REPEAT_INTERVAL
 import org.fossify.calendar.helpers.REPEAT_LAST_DAY
 import org.fossify.calendar.helpers.REPEAT_LIMIT
@@ -111,7 +122,10 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MyTimeZone
 import org.fossify.calendar.models.Reminder
+import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
+import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
@@ -171,6 +185,37 @@ import java.util.regex.Pattern
 
 private const val EVENT_CARD_CORNER_DP = 16f
 
+private const val CUSTOM_EVENT_TYPE_ID = "custom"
+private const val SAVE_DOUBLE_TAP_GUARD_MS = 2000L
+
+private data class YaazhEventTypeOption(
+    val id: String,
+    val labelTa: String,
+    val labelEn: String,
+    val iconRes: Int,
+    val colorHex: String,
+    val repeatYearly: Boolean = false,
+    val reminderMinutes: List<Int> = emptyList(),
+    val suggestionTa: String = "",
+    val suggestionEn: String = "",
+)
+
+private val YAAZH_EVENT_TYPES = listOf(
+    YaazhEventTypeOption("birthday", "பிறந்தநாள்", "Birthday", R.drawable.ic_occ_childrens_day, "#C2185B", true, listOf(1440, 0), "பிறந்தநாள்", "Birthday"),
+    YaazhEventTypeOption("wedding_anniversary", "திருமண நாள்", "Wedding Anniversary", R.drawable.ic_occ_valentines_day, "#8E24AA", true, listOf(10080, 1440, 0), "திருமண நாள்", "Wedding Anniversary"),
+    YaazhEventTypeOption("anniversary", "ஆண்டுவிழா", "Anniversary", R.drawable.ic_occ_friendship_day, "#B45309", true, listOf(1440, 0), "ஆண்டுவிழா", "Anniversary"),
+    YaazhEventTypeOption("engagement", "நிச்சயதார்த்தம்", "Engagement", R.drawable.ic_occ_raksha_bandhan, "#0E7490", false, listOf(1440, 0), "நிச்சயதார்த்தம்", "Engagement"),
+    YaazhEventTypeOption("family", "குடும்ப நிகழ்வு", "Family Event", R.drawable.ic_people_outline_vector, "#0F5132", false, listOf(1440), "குடும்ப நிகழ்வு", "Family Event"),
+    YaazhEventTypeOption("personal", "தனிப்பட்ட நிகழ்வு", "Personal Event", R.drawable.ic_yaazh_harp_vector, "#1A6B45", false, emptyList(), "தனிப்பட்ட நிகழ்வு", "Personal Event"),
+    YaazhEventTypeOption("meeting", "கூட்டம்", "Meeting", R.drawable.ic_event_available_vector, "#2563EB", false, listOf(30), "கூட்டம்", "Meeting"),
+    YaazhEventTypeOption("appointment", "சந்திப்பு", "Appointment", R.drawable.ic_clock_outline_vector, "#4F46E5", false, listOf(30), "சந்திப்பு", "Appointment"),
+    YaazhEventTypeOption("travel", "பயணம்", "Travel", R.drawable.ic_globe_vector, "#0284C7", false, listOf(1440), "பயணம்", "Travel"),
+    YaazhEventTypeOption("education", "கல்வி", "Education", R.drawable.ic_occ_teachers_day, "#7C3AED", false, listOf(1440), "கல்வி", "Education"),
+    YaazhEventTypeOption("work", "வேலை", "Work", R.drawable.ic_work_outline_vector, "#92400E", false, listOf(30), "வேலை", "Work"),
+    YaazhEventTypeOption("other", "மற்றவை", "Other", R.drawable.ic_category_outline_vector, "#556157", false, emptyList()),
+    YaazhEventTypeOption("custom", "தனிப்பயன்", "Custom", R.drawable.ic_heritage_peacock, "#8E6411", false, emptyList())
+)
+
 class EventActivity : SimpleActivity() {
     private val LAT_LON_PATTERN =
         "^[-+]?([1-8]?\\d(\\.\\d+)?|90(\\.0+)?)([,;])\\s*[-+]?(180(\\.0+)?|((1[0-7]\\d)|([1-9]?\\d))(\\.\\d+)?)\$"
@@ -206,6 +251,15 @@ class EventActivity : SimpleActivity() {
     private var mOriginalEndTS = 0L
     private var mIsNewEvent = true
     private var mEventColor = 0
+    private var selectedEventTypeId = "personal"
+    private var selectedCustomIconRes = 0
+    private var pendingCustomTypeName = ""
+    private var pendingIconRes = 0
+    private var lastSaveClickTS = 0L
+    private val eventTypeChips = mutableListOf<Pair<LinearLayout, String>>()
+    private val customIconViews = mutableListOf<ImageView>()
+    private lateinit var customTypeContainer: LinearLayout
+    private lateinit var customTypeInput: EditText
     private var mConvertedFromOriginalAllDay = false
 
     private lateinit var mEventStartDateTime: DateTime
@@ -623,6 +677,273 @@ class EventActivity : SimpleActivity() {
         updateIconColors()
         refreshMenuItems()
         showOrHideTimeZone()
+        applyYaazhFormPalette()
+        setupEventTypeSection()
+    }
+
+    private fun applyYaazhFormPalette() {
+        val palette = YaazhThemeHelper.getPalette(this)
+        binding.eventCoordinator.setBackgroundColor(palette.backgroundColor)
+        binding.eventNestedScrollview.setBackgroundColor(palette.backgroundColor)
+        binding.eventHolder.setBackgroundColor(palette.backgroundColor)
+        val cardFieldIds = setOf(
+            binding.eventTitle.id,
+            binding.eventLocation.id,
+            binding.eventDescription.id
+        )
+        fun walk(view: View) {
+            when (view) {
+                is EditText -> {
+                    if (view.id in cardFieldIds) {
+                        view.setTextColor(getColor(R.color.yaazh_text_primary))
+                        view.setHintTextColor(getColor(R.color.yaazh_text_secondary))
+                    } else {
+                        view.setTextColor(palette.textColor)
+                        view.setHintTextColor(palette.mutedTextColor)
+                    }
+                }
+                is SwitchCompat -> view.setTextColor(palette.textColor)
+                is TextView -> view.setTextColor(palette.textColor)
+                is ViewGroup -> {
+                    for (i in 0 until view.childCount) {
+                        walk(view.getChildAt(i))
+                    }
+                }
+            }
+        }
+        walk(binding.eventHolder)
+    }
+
+    private fun eventTypeChipBackground(selected: Boolean, palette: YaazhThemeHelper.HeritagePalette): GradientDrawable {
+        val density = resources.displayMetrics.density
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 12 * density
+            setColor(if (selected) Color.parseColor("#FBF0C8") else palette.cardColor)
+            setStroke(
+                (if (selected) 2 else 1) * density.toInt().coerceAtLeast(1),
+                if (selected) palette.primaryColor else palette.borderColor
+            )
+        }
+    }
+
+    private fun setupEventTypeSection() {
+        val palette = YaazhThemeHelper.getPalette(this)
+        val density = resources.displayMetrics.density
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                (12 * density).toInt(), (10 * density).toInt(),
+                (12 * density).toInt(), (10 * density).toInt()
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
+            }
+        }
+        YaazhThemeHelper.styleCard(section, palette, 14f)
+        section.addView(TextView(this).apply {
+            text = YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு வகை *", "Event Type *")
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(palette.primaryColor)
+        })
+        eventTypeChips.clear()
+        YAAZH_EVENT_TYPES.chunked(3).forEach { rowOptions ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            rowOptions.forEach { option ->
+                row.addView(buildEventTypeChip(option, palette), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            section.addView(row)
+        }
+        section.addView(buildCustomTypeSection(palette))
+        binding.eventHolder.addView(section, 0)
+        val initialOption = initialEventTypeOption()
+        selectEventType(initialOption, palette, isInitial = true)
+    }
+
+    private fun initialEventTypeOption(): YaazhEventTypeOption {
+        val byId = YAAZH_EVENT_TYPES.associateBy { it.id }
+        if (mIsNewEvent) return byId["personal"] ?: YAAZH_EVENT_TYPES.first()
+        val title = binding.eventTitle.value.lowercase()
+        return when {
+            title.contains("birthday") || title.contains("பிறந்தநாள்") -> byId["birthday"]
+            title.contains("wedding") || title.contains("திருமண") -> byId["wedding_anniversary"]
+            title.contains("engagement") || title.contains("நிச்சய") -> byId["engagement"]
+            title.contains("meeting") || title.contains("கூட்டம்") -> byId["meeting"]
+            title.contains("appointment") || title.contains("சந்திப்பு") -> byId["appointment"]
+            title.contains("travel") || title.contains("பயணம்") -> byId["travel"]
+            title.contains("education") || title.contains("கல்வி") -> byId["education"]
+            title.contains("work") || title.contains("வேலை") -> byId["work"]
+            else -> byId["personal"]
+        } ?: YAAZH_EVENT_TYPES.first()
+    }
+
+    private fun buildEventTypeChip(
+        option: YaazhEventTypeOption,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ): LinearLayout {
+        val density = resources.displayMetrics.density
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding((6 * density).toInt(), (8 * density).toInt(), (6 * density).toInt(), (8 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins((4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt())
+            }
+            background = eventTypeChipBackground(option.id == selectedEventTypeId, palette)
+        }
+        val iconView = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams((30 * density).toInt(), (30 * density).toInt())
+            contentDescription = option.labelEn
+        }
+        YaazhArtworkHelper.applyOccasionArtwork(iconView, option.iconRes)
+        chip.addView(iconView)
+        chip.addView(TextView(this).apply {
+            text = YaazhLabels.pickCompact(this@EventActivity, option.labelTa, option.labelEn)
+            textSize = 10f
+            gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(palette.textColor)
+        })
+        chip.setOnClickListener { selectEventType(option, palette, isInitial = false) }
+        eventTypeChips.add(chip to option.id)
+        return chip
+    }
+
+    private fun refreshEventTypeChips(palette: YaazhThemeHelper.HeritagePalette) {
+        eventTypeChips.forEach { (chip, id) ->
+            chip.background = eventTypeChipBackground(id == selectedEventTypeId, palette)
+        }
+        customIconViews.forEach { iconView ->
+            val isSelected = iconView.tag == selectedCustomIconRes
+            iconView.background = eventTypeChipBackground(isSelected, palette)
+        }
+    }
+
+    private fun selectEventType(
+        option: YaazhEventTypeOption,
+        palette: YaazhThemeHelper.HeritagePalette,
+        isInitial: Boolean,
+    ) {
+        selectedEventTypeId = option.id
+        if (option.id == CUSTOM_EVENT_TYPE_ID && selectedCustomIconRes == 0) {
+            selectedCustomIconRes = option.iconRes
+        }
+        refreshEventTypeChips(palette)
+        if (::customTypeContainer.isInitialized) {
+            customTypeContainer.visibility = if (option.id == CUSTOM_EVENT_TYPE_ID) View.VISIBLE else View.GONE
+        }
+        if (!isInitial) {
+            mEventColor = Color.parseColor(option.colorHex)
+            if (mIsNewEvent) {
+                applyEventTypePresets(option)
+            }
+        }
+    }
+
+    private fun applyEventTypePresets(option: YaazhEventTypeOption) {
+        if (option.repeatYearly) {
+            setRepeatInterval(YEAR)
+        }
+        val reminders = option.reminderMinutes
+        mReminder1Minutes = reminders.getOrElse(0) { REMINDER_OFF }
+        mReminder2Minutes = reminders.getOrElse(1) { REMINDER_OFF }
+        mReminder3Minutes = reminders.getOrElse(2) { REMINDER_OFF }
+        checkReminderTexts()
+        if (binding.eventTitle.value.isBlank() && option.suggestionTa.isNotBlank()) {
+            binding.eventTitle.setText(
+                YaazhLabels.pickCompact(this, option.suggestionTa, option.suggestionEn)
+            )
+        }
+    }
+
+    private fun buildCustomTypeSection(palette: YaazhThemeHelper.HeritagePalette): LinearLayout {
+        val density = resources.displayMetrics.density
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, (8 * density).toInt(), 0, 0)
+        }
+        customTypeContainer = container
+        customTypeInput = EditText(this).apply {
+            hint = YaazhLabels.pickCompact(
+                this@EventActivity, "புதிய வகை பெயர்", "New type name"
+            )
+            textSize = 14f
+            setTextColor(palette.textColor)
+            setHintTextColor(palette.mutedTextColor)
+            background = eventTypeChipBackground(false, palette)
+            setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
+        }
+        container.addView(customTypeInput)
+        val savedTypes = YaazhEventIconPrefs.customTypes(this)
+        if (savedTypes.isNotEmpty()) {
+            container.addView(TextView(this).apply {
+                text = YaazhLabels.pickCompact(
+                    this@EventActivity, "சேமித்த வகைகள்", "Saved types"
+                )
+                textSize = 12f
+                setTextColor(palette.primaryColor)
+                setPadding(0, (8 * density).toInt(), 0, (4 * density).toInt())
+            })
+            val savedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            savedTypes.forEach { savedName ->
+                savedRow.addView(TextView(this).apply {
+                    text = savedName
+                    textSize = 12f
+                    setTextColor(palette.textColor)
+                    background = eventTypeChipBackground(false, palette)
+                    setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+                    setOnClickListener { customTypeInput.setText(savedName) }
+                })
+            }
+            container.addView(savedRow)
+        }
+        container.addView(TextView(this).apply {
+            text = YaazhLabels.pickCompact(this@EventActivity, "ஐகான் தேர்வு", "Choose icon")
+            textSize = 12f
+            setTextColor(palette.primaryColor)
+            setPadding(0, (8 * density).toInt(), 0, (4 * density).toInt())
+        })
+        val iconRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        customIconViews.clear()
+        val iconOptions = YAAZH_EVENT_TYPES.map { it.iconRes }.distinct()
+        iconOptions.forEach { iconRes ->
+            val iconView = ImageView(this).apply {
+                tag = iconRes
+                layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt()).apply {
+                    setMargins((3 * density).toInt(), (3 * density).toInt(), (3 * density).toInt(), (3 * density).toInt())
+                }
+                setPadding((5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt())
+                setOnClickListener {
+                    selectedCustomIconRes = iconRes
+                    refreshEventTypeChips(palette)
+                }
+            }
+            YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
+            customIconViews.add(iconView)
+            iconRow.addView(iconView)
+        }
+        val scrollRow = android.widget.HorizontalScrollView(this).apply {
+            addView(iconRow)
+        }
+        container.addView(scrollRow)
+        return container
     }
 
     private fun refreshMenuItems() {
@@ -1641,6 +1962,20 @@ class EventActivity : SimpleActivity() {
     }
 
     private fun saveCurrentEvent() {
+        val now = System.currentTimeMillis()
+        if (now - lastSaveClickTS < SAVE_DOUBLE_TAP_GUARD_MS) return
+        lastSaveClickTS = now
+        pendingCustomTypeName = if (::customTypeInput.isInitialized) {
+            customTypeInput.text.toString()
+        } else {
+            ""
+        }
+        val selectedOption = YAAZH_EVENT_TYPES.firstOrNull { it.id == selectedEventTypeId }
+        pendingIconRes = if (selectedEventTypeId == CUSTOM_EVENT_TYPE_ID && selectedCustomIconRes != 0) {
+            selectedCustomIconRes
+        } else {
+            selectedOption?.iconRes ?: 0
+        }
         if (config.wasAlarmWarningShown || (mReminder1Minutes == REMINDER_OFF && mReminder2Minutes == REMINDER_OFF && mReminder3Minutes == REMINDER_OFF)) {
             ensureBackgroundThread {
                 saveEvent()
@@ -1676,6 +2011,11 @@ class EventActivity : SimpleActivity() {
             toast(R.string.end_before_start)
             return
         }
+
+        if (selectedEventTypeId == CUSTOM_EVENT_TYPE_ID) {
+            YaazhEventIconPrefs.saveCustomType(applicationContext, pendingCustomTypeName)
+        }
+        YaazhEventIconPrefs.saveIconForTitle(applicationContext, newTitle, pendingIconRes)
 
         val wasRepeatable = mEvent.repeatInterval > 0
         val oldSource = mEvent.source

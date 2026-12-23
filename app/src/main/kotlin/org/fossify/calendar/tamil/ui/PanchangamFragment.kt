@@ -202,8 +202,12 @@ class PanchangamFragment : Fragment() {
                 } else {
                     ""
                 }
-                val extraCount = (info.observances.size - 1).coerceAtLeast(0)
-                val extra = if (extraCount > 0) " (+$extraCount)" else ""
+                val second = info.observances.getOrNull(1)
+                val extra = if (second != null) {
+                    " • " + YaazhThemeHelper.formatBilingual(ctx, second.title)
+                } else {
+                    ""
+                }
                 "$symbol ${YaazhThemeHelper.formatBilingual(ctx, primary.title)}$govtTag$extra"
             }
             info.isSubhaMuhurtham -> "✦ " + YaazhLabels.pickCompact(ctx, "சுப முகூர்த்தம்", "Subha Muhurtham")

@@ -478,10 +478,15 @@ class ReminderManagerFragment : Fragment() {
             YaazhThemeHelper.styleCard(b.reminderCard, palette)
             when (val item = items[position]) {
                 is ReminderRow.EventRow -> {
-                    val eventIconRes = YaazhOccasionArtworkRegistry.resolveForEventOrNull(
-                        item.event.title,
-                        item.event.importId
-                    )?.illustrationRes ?: R.drawable.art_yaazh_bell
+                    val prefIconRes = YaazhEventIconPrefs.iconForTitle(b.root.context, item.event.title)
+                    val eventIconRes = if (prefIconRes != 0) {
+                        prefIconRes
+                    } else {
+                        YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                            item.event.title,
+                            item.event.importId
+                        )?.illustrationRes ?: R.drawable.art_yaazh_bell
+                    }
                     YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, eventIconRes)
                     b.reminderItemTitle.text = item.event.title
                     b.reminderItemTitle.setTextColor(palette.textColor)

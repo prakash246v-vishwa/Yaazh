@@ -163,7 +163,10 @@
                             android:ellipsize="end"
                             android:gravity="center"
                             android:maxLines="2"
-                            android:textColor="@color/yaazh_warm_cream"
+                            android:background="@drawable/bg_yaazh_gold_pill"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
+                            android:textColor="@color/yaazh_emerald_dark"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 

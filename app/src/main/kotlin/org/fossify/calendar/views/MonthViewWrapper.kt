@@ -115,9 +115,9 @@ class MonthViewWrapper(
         callback: ((DayMonthly) -> Unit)? = null
     ) {
         setupHorizontalOffset()
+        days = newDays
         measureSizes()
         dayClickCallback = callback
-        days = newDays
         if (dayWidth != 0f && dayHeight != 0f) {
             addClickableBackgrounds()
         }
@@ -140,7 +140,8 @@ class MonthViewWrapper(
 
     private fun measureSizes() {
         dayWidth = (width - horizontalOffset) / COLUMN_COUNT.toFloat()
-        dayHeight = (height - weekDaysLetterHeight) / ROW_COUNT.toFloat()
+        val currentRowCount = (days.size / COLUMN_COUNT).coerceIn(1, ROW_COUNT)
+        dayHeight = (height - weekDaysLetterHeight) / currentRowCount.toFloat()
     }
 
     private fun addClickableBackgrounds() {

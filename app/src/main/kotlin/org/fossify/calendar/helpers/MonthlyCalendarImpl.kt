@@ -15,6 +15,7 @@ import kotlin.math.min
 
 class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
     private val DAYS_CNT = 42
+    private val DAYS_PER_WEEK = 7
 
     private companion object {
         const val SECONDS_PER_MINUTE = 60
@@ -83,10 +84,12 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
             value++
         }
 
+        val neededDays = ((firstDayIndex + currMonthDays + DAYS_PER_WEEK - 1) / DAYS_PER_WEEK) * DAYS_PER_WEEK
+        val displayDays = ArrayList(days.subList(0, min(neededDays, days.size)))
         if (markDaysWithEvents) {
-            markDaysWithEvents(days)
+            markDaysWithEvents(displayDays)
         } else {
-            callback.updateMonthlyCalendar(context, monthName, days, false, mTargetDate)
+            callback.updateMonthlyCalendar(context, monthName, displayDays, false, mTargetDate)
         }
     }
 
