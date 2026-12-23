@@ -515,6 +515,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val FESTIVAL_NAME_BASELINE_DP = 3f
         private const val GOVT_BAR_BOTTOM_DP = 15f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
+        private const val NORMAL_TAMIL_BASELINE_RATIO = 0.64f
+        private const val FESTIVAL_TAMIL_BASELINE_RATIO = 0.54f
         private const val PILL_INSET_DP = 2f
         private const val PILL_RADIUS_DP = 6f
         private const val ROUNDED_TILE_RADIUS_DP = 10f

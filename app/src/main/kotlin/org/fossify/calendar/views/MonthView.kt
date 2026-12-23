@@ -456,6 +456,18 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         textPaint.textSize = origDayTextSize
     }
 
+    private fun resolveDayNumberColor(startDay: DayMonthly, creamTile: Boolean): Int {
+        return when {
+            !isPrintVersion && startDay.isToday && creamTile ->
+                context.getColor(R.color.yaazh_emerald_dark)
+            !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
+            creamTile && highlightWeekends && startDay.isWeekend -> weekendsTextColor
+            creamTile -> context.getColor(R.color.yaazh_text_primary)
+            highlightWeekends && startDay.isWeekend -> weekendsTextColor
+            else -> textColor
+        }
+    }
+
     private fun getTextPaint(startDay: DayMonthly): Paint {
         val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
         var paintColor = resolveDayNumberColor(startDay, useHeritageTodayTile)

@@ -128,7 +128,6 @@ import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
-import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
