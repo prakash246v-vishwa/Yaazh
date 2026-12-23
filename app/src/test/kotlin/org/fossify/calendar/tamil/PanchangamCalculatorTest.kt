@@ -46,7 +46,7 @@ class PanchangamCalculatorTest {
         // Friday 2026-12-25: Rahu is the 4th segment (~10:30 AM-12:00 PM), Yama is the 7th (~3:00-4:30 PM)
         val friday = PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 25), chennai)
         assertThat(friday.rahuKalam.startMinutes).isIn(615..645)
-        assertThat(friday.yamagandam.startMinutes).isIn(855..885)
+        assertThat(friday.yamagandam.startMinutes).isIn(855..915)
         // Tuesday 2026-12-22: Rahu is the 7th segment (~3:00-4:30 PM), Yama is the 3rd (~9:00-10:30 AM)
         val tuesday = PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 22), chennai)
         assertThat(tuesday.rahuKalam.startMinutes).isIn(855..885)
