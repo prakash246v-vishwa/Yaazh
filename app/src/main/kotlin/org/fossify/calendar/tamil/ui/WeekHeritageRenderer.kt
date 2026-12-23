@@ -185,8 +185,13 @@ internal object WeekHeritageRenderer {
         }
         row.events.forEach { event ->
             val label = event.title
-            val iconRes = YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)
-                ?.illustrationRes ?: R.drawable.art_yaazh_bell
+            val prefIconRes = YaazhEventIconPrefs.iconForTitle(context, event.title)
+            val iconRes = if (prefIconRes != 0) {
+                prefIconRes
+            } else {
+                YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)
+                    ?.illustrationRes ?: R.drawable.art_yaazh_bell
+            }
             column.addView(
                 buildItemLine(context, iconRes, label) {
                     Intent(context, EventActivity::class.java).apply {

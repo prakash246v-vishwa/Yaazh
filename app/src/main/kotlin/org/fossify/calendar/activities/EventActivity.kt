@@ -745,6 +745,7 @@ class EventActivity : SimpleActivity() {
             }
         }
         YaazhThemeHelper.styleCard(section, palette, 14f)
+        section.id = View.generateViewId()
         section.addView(TextView(this).apply {
             text = YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு வகை *", "Event Type *")
             textSize = 15f
@@ -762,7 +763,16 @@ class EventActivity : SimpleActivity() {
             section.addView(row)
         }
         section.addView(buildCustomTypeSection(palette))
-        binding.eventHolder.addView(section, 0)
+        val sectionParams = RelativeLayout.LayoutParams(
+            RelativeLayout.LayoutParams.MATCH_PARENT,
+            RelativeLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            addRule(RelativeLayout.ALIGN_PARENT_TOP)
+        }
+        binding.eventHolder.addView(section, 0, sectionParams)
+        val bannerParams = binding.eventOccasionBanner.layoutParams as RelativeLayout.LayoutParams
+        bannerParams.addRule(RelativeLayout.BELOW, section.id)
+        binding.eventOccasionBanner.layoutParams = bannerParams
         val initialOption = initialEventTypeOption()
         selectEventType(initialOption, palette, isInitial = true)
     }
@@ -807,6 +817,10 @@ class EventActivity : SimpleActivity() {
             contentDescription = option.labelEn
         }
         YaazhArtworkHelper.applyOccasionArtwork(iconView, option.iconRes)
+        iconView.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.parseColor(option.colorHex))
+        }
         chip.addView(iconView)
         chip.addView(TextView(this).apply {
             text = YaazhLabels.pickCompact(this@EventActivity, option.labelTa, option.labelEn)
@@ -1081,17 +1095,19 @@ class EventActivity : SimpleActivity() {
             title = titleText,
             importId = mEvent.importId
         )
-        if (artwork == null) {
+        val prefIconRes = YaazhEventIconPrefs.iconForTitle(this, titleText)
+        if (artwork == null && prefIconRes == 0) {
             binding.eventOccasionBanner.visibility = View.GONE
             return
         }
         binding.eventOccasionBanner.visibility = View.VISIBLE
+        val bannerIcon = if (prefIconRes != 0) prefIconRes else artwork!!.illustrationRes
         org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyOccasionArtwork(
             binding.eventOccasionIcon,
-            artwork.illustrationRes
+            bannerIcon
         )
-        binding.eventOccasionTitle.text = artwork.labelTa
-        binding.eventOccasionSubtitle.text = artwork.labelEn
+        binding.eventOccasionTitle.text = artwork?.labelTa ?: titleText
+        binding.eventOccasionSubtitle.text = artwork?.labelEn ?: titleText
     }
 
     private fun setupEditEvent() {
