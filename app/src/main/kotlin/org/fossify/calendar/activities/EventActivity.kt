@@ -4,6 +4,7 @@ package org.fossify.calendar.activities
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -129,6 +130,7 @@ import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
+import org.fossify.commons.dialogs.CustomIntervalPickerDialog
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -145,6 +147,7 @@ import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.getStringValue
+import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.getTimePickerDialogTheme
 import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.hideKeyboard
@@ -158,7 +161,6 @@ import org.fossify.commons.extensions.openNotificationSettings
 import org.fossify.commons.extensions.queryCursor
 import org.fossify.commons.extensions.setFillWithStroke
 import org.fossify.commons.extensions.showErrorToast
-import org.fossify.commons.extensions.showPickSecondsDialogHelper
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.value
@@ -182,12 +184,108 @@ import org.fossify.commons.views.MyAutoCompleteTextView
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import java.util.TimeZone
+import java.util.TreeSet
 import java.util.regex.Pattern
 
 private const val EVENT_CARD_CORNER_DP = 16f
 
 private const val CUSTOM_EVENT_TYPE_ID = "custom"
 private const val SAVE_DOUBLE_TAP_GUARD_MS = 2000L
+
+private const val REMINDER_CUSTOM_ID = -2
+private const val REMINDER_DURING_DAY_ID = -3
+
+/**
+ * YAAZH-styled reminder picker with the full heritage preset list
+ * (no reminder, at time, 5/10/15/30 min, 1h, 1d, 2d, 1w before, custom).
+ * Emits the same seconds values as the stock Fossify picker, so the
+ * existing notification scheduling and storage paths are unchanged.
+ */
+private fun Activity.showYaazhReminderDialog(
+    currentMinutes: Int,
+    showDuringDayOption: Boolean,
+    callback: (seconds: Int) -> Unit,
+) {
+    val currentSeconds = if (currentMinutes == -1) currentMinutes else currentMinutes * 60
+    val values = TreeSet<Int>().apply {
+        add(-1)
+        add(0)
+        add(300)
+        add(600)
+        add(900)
+        add(1800)
+        add(3600)
+        add(86400)
+        add(172800)
+        add(604800)
+        add(currentSeconds)
+    }
+    val items = ArrayList<RadioItem>(values.size + 2)
+    var checkedId = -1
+    values.forEach { value ->
+        items.add(RadioItem(value, yaazhReminderLabel(this, value), value))
+        if (value == currentSeconds) {
+            checkedId = value
+        }
+    }
+    items.add(RadioItem(REMINDER_CUSTOM_ID, YaazhLabels.pickCompact(this, "தனிப்பயன்...", "Custom...")))
+    if (showDuringDayOption) {
+        items.add(RadioItem(REMINDER_DURING_DAY_ID, YaazhLabels.pickCompact(this, "பகல் நேரத்தில்...", "During the day...")))
+    }
+    RadioGroupDialog(this, items, checkedId) { value ->
+        when (value) {
+            REMINDER_CUSTOM_ID -> CustomIntervalPickerDialog(this, currentSeconds) {
+                callback(it)
+            }
+            REMINDER_DURING_DAY_ID -> {
+                val absSeconds = kotlin.math.abs(currentSeconds)
+                TimePickerDialog(
+                    this,
+                    getTimePickerDialogTheme(),
+                    { _, hourOfDay, minute -> callback(hourOfDay * -3600 + minute * -60) },
+                    (absSeconds / 3600).coerceIn(0, 23),
+                    ((absSeconds % 3600) / 60).coerceIn(0, 59),
+                    baseConfig.use24HourFormat
+                ).show()
+            }
+            else -> callback(value as Int)
+        }
+    }
+}
+
+private fun yaazhReminderLabel(context: Context, seconds: Int): String = when (seconds) {
+    -1 -> YaazhLabels.pickCompact(context, "நினைவூட்டல் வேண்டாம்", "No reminder")
+    0 -> YaazhLabels.pickCompact(context, "நிகழ்வு நேரத்தில்", "At event time")
+    300 -> YaazhLabels.pickCompact(context, "5 நிமிடம் முன்", "5 minutes before")
+    600 -> YaazhLabels.pickCompact(context, "10 நிமிடம் முன்", "10 minutes before")
+    900 -> YaazhLabels.pickCompact(context, "15 நிமிடம் முன்", "15 minutes before")
+    1800 -> YaazhLabels.pickCompact(context, "30 நிமிடம் முன்", "30 minutes before")
+    3600 -> YaazhLabels.pickCompact(context, "1 மணிநேரம் முன்", "1 hour before")
+    86400 -> YaazhLabels.pickCompact(context, "1 நாள் முன்", "1 day before")
+    172800 -> YaazhLabels.pickCompact(context, "2 நாள் முன்", "2 days before")
+    604800 -> YaazhLabels.pickCompact(context, "1 வாரம் முன்", "1 week before")
+    else -> yaazhCustomReminderLabel(context, seconds)
+}
+
+private fun yaazhCustomReminderLabel(context: Context, seconds: Int): String {
+    if (seconds < 0) {
+        return YaazhLabels.pickCompact(context, "பகல் நேரத்தில்", "During the day")
+    }
+    val minutes = seconds / 60
+    return when {
+        minutes > 0 && minutes % 10080 == 0 -> yaazhReminderUnit(context, minutes / 10080, "வாரம்", "week")
+        minutes > 0 && minutes % 1440 == 0 -> yaazhReminderUnit(context, minutes / 1440, "நாள்", "day")
+        minutes > 0 && minutes % 60 == 0 -> yaazhReminderUnit(context, minutes / 60, "மணிநேரம்", "hour")
+        else -> yaazhReminderUnit(context, minutes, "நிமிடம்", "minute")
+    }
+}
+
+private fun yaazhReminderUnit(context: Context, count: Int, taUnit: String, enUnit: String): String {
+    val ta = "$count $taUnit முன்"
+    val en = "$count $enUnit${if (count == 1) "" else "s"} before"
+    return YaazhLabels.pickCompact(context, ta, en)
+}
+
 
 private data class YaazhEventTypeOption(
     val id: String,
@@ -1251,21 +1349,21 @@ class EventActivity : SimpleActivity() {
     }
 
     private fun showReminder1Dialog() {
-        showPickSecondsDialogHelper(mReminder1Minutes, showDuringDayOption = mIsAllDayEvent) {
+        showYaazhReminderDialog(mReminder1Minutes, mIsAllDayEvent) {
             mReminder1Minutes = if (it == -1 || it == 0) it else it / 60
             checkReminderTexts()
         }
     }
 
     private fun showReminder2Dialog() {
-        showPickSecondsDialogHelper(mReminder2Minutes, showDuringDayOption = mIsAllDayEvent) {
+        showYaazhReminderDialog(mReminder2Minutes, mIsAllDayEvent) {
             mReminder2Minutes = if (it == -1 || it == 0) it else it / 60
             checkReminderTexts()
         }
     }
 
     private fun showReminder3Dialog() {
-        showPickSecondsDialogHelper(mReminder3Minutes, showDuringDayOption = mIsAllDayEvent) {
+        showYaazhReminderDialog(mReminder3Minutes, mIsAllDayEvent) {
             mReminder3Minutes = if (it == -1 || it == 0) it else it / 60
             checkReminderTexts()
         }
