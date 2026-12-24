@@ -469,13 +469,13 @@ class Config(context: Context) : BaseConfig(context) {
     fun setCustomColor(prefKey: String, color: Int) =
         prefs.edit().putInt(prefKey, color).apply()
 
-    fun scalePercent(prefKey: String): Int = prefs.getInt(prefKey, 100)
+    fun scalePercent(prefKey: String): Int = prefs.getInt(prefKey, DEFAULT_SCALE_PERCENT)
 
     fun setScalePercent(prefKey: String, value: Int) =
         prefs.edit().putInt(prefKey, value).apply()
 
     var widgetUpcomingCount: Int
-        get() = prefs.getInt(YAAZH_WIDGET_UPCOMING_COUNT, 5)
+        get() = prefs.getInt(YAAZH_WIDGET_UPCOMING_COUNT, DEFAULT_WIDGET_UPCOMING_COUNT)
         set(value) = prefs.edit().putInt(YAAZH_WIDGET_UPCOMING_COUNT, value).apply()
 
     var widgetUpcomingCategories: String

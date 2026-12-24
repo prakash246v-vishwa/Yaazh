@@ -110,7 +110,7 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
         currMonthDays: Int,
     ): ArrayList<DayMonthly> {
         val totalCells = firstDayIndex + currMonthDays
-        val overflowCount = totalCells - 35
+        val overflowCount = totalCells - SMART_ROW_CELLS
         if (overflowCount <= 0 || firstDayIndex == 0) return displayDays
 
         val overflowDays = (currMonthDays - overflowCount + 1..currMonthDays).toList()
@@ -119,7 +119,7 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
             return displayDays
         }
 
-        val result = ArrayList(displayDays.subList(0, 35))
+        val result = ArrayList(displayDays.subList(0, SMART_ROW_CELLS))
         overflowDays.forEachIndexed { index, dayOfMonth ->
             val sourceIndex = firstDayIndex + dayOfMonth - 1
             val source = displayDays.getOrNull(sourceIndex) ?: return displayDays

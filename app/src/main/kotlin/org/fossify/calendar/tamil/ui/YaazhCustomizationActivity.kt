@@ -431,6 +431,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         val valueView = TextView(this).apply {
+            text = valueProvider()
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(getColor(R.color.yaazh_antique_gold))
