@@ -591,7 +591,6 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
     companion object {
         private const val MAX_MONTH_HIGHLIGHTS = 4
-        private const val MAX_PERSONAL_SECTION_ITEMS = 4
         private const val GRID_HEADER_RATIO = 0.05f
         private const val GRID_ROW_RATIO = 0.192f
         private const val PAGE_TURN_OFFSET_RATIO = 0.08f

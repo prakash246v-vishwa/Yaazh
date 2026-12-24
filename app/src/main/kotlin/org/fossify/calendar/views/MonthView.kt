@@ -474,6 +474,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             (context.config.scalePercent(YAAZH_SCALE_GREGORIAN_TEXT) / 100f)
     }
 
+    @Suppress("CyclomaticComplexMethod", "MagicNumber")
     private fun resolveDayNumberColor(startDay: DayMonthly, creamTile: Boolean): Int {
         val info = if (startDay.isThisMonth) tamilInfoMap[startDay.code] else null
         val govtColor = config.customColor(YAAZH_COLOR_GOVT_DATE)

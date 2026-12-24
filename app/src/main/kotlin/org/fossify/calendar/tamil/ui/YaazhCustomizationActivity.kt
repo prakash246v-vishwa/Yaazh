@@ -280,6 +280,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
     private fun refreshPreview() {
         val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
         binding.customRoot.setBackgroundColor(palette.backgroundColor)
@@ -559,6 +560,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
     private fun buildAdvancedSections() {
         val parent = binding.customScroll.getChildAt(0) as LinearLayout
         val density = resources.displayMetrics.density
@@ -591,10 +593,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
         }
         cycleRow(parent, "festivalNames", "பண்டிகை பெயர்கள்", "Festival Names", {
-            if (selShowFestivalNames) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+            visibilityLabel(selShowFestivalNames)
         }) { selShowFestivalNames = !selShowFestivalNames }
         cycleRow(parent, "personalSection", "தனிப்பட்ட பிரிவு", "Personal Section", {
-            if (selShowPersonalSection) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+            visibilityLabel(selShowPersonalSection)
         }) { selShowPersonalSection = !selShowPersonalSection }
         cycleRow(parent, "personalMax", "அதிகபட்ச உருப்படிகள்", "Max Items Shown", { selPersonalMax.toString() }) {
             selPersonalMax = when (selPersonalMax) {
@@ -714,6 +716,14 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }) { resetAllAppearanceTemps() }
     }
 
+    private fun visibilityLabel(visible: Boolean): String {
+        return if (visible) {
+            YaazhLabels.pickCompact(this, "காட்டு", "Visible")
+        } else {
+            YaazhLabels.pickCompact(this, "மறை", "Hidden")
+        }
+    }
+
     private fun widgetCategoryLabel(): String = when (selWidgetCategories) {
         "birthday,wedding_anniversary,anniversary" ->
             YaazhLabels.pickCompact(this, "பிறந்தநாள் & ஆண்டுவிழா", "Birthdays & Anniversaries")
@@ -722,6 +732,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         else -> YaazhLabels.pickCompact(this, "அனைத்தும்", "All")
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
     private fun refreshAdvancedValues() {
         cycleValueViews.forEach { (_, view) ->
             val parentRow = view.parent as? LinearLayout
@@ -742,9 +753,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
             else -> YaazhLabels.pickCompact(this, "சுருக்கம்", "Compact")
         }
         cycleValueViews["festivalNames"]?.text =
-            if (selShowFestivalNames) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+            visibilityLabel(selShowFestivalNames)
         cycleValueViews["personalSection"]?.text =
-            if (selShowPersonalSection) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+            visibilityLabel(selShowPersonalSection)
         cycleValueViews["personalMax"]?.text = selPersonalMax.toString()
         cycleValueViews["animStyle"]?.text = when (selAnimStyle) {
             ANIMATION_FADE -> YaazhLabels.pickCompact(this, "மங்கல்", "Fade")

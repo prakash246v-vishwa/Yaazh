@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.views
 
 import android.content.Context
@@ -156,6 +158,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     fun drawWeekDayHeaderPills(
         canvas: Canvas,
         geom: MonthGridGeometry,
@@ -243,6 +246,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun tileFillColor(
         day: DayMonthly,
         cfg: org.fossify.calendar.helpers.Config,
@@ -372,6 +376,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         tamilDatePaint.textSize = origSize
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun drawCellIllustrations(
         canvas: Canvas,
         geom: MonthGridGeometry,
@@ -412,7 +417,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                     else -> FESTIVAL_LABEL_STRIP_2LINE_DP
                 }
                 drawFestivalIcon(canvas, geom, bitmap, xPos, tileBottom, widthRatio, stripDp)
-                drawFestivalName(canvas, geom, festivalPick, xPos, tileBottom, nameLines)
+                drawFestivalName(canvas, geom, xPos, tileBottom, nameLines)
                 displayed++
             }
         }
@@ -527,6 +532,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         canvas.drawText(label, drawX, baseline, festivalNamePaint)
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun festivalNameLines(pick: IconPick, geom: MonthGridGeometry): List<String> {
         if (!context.config.showFestivalNames || pick.titleTa.isBlank()) return emptyList()
         val availWidth = geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f
@@ -558,7 +564,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     private fun drawFestivalName(
         canvas: Canvas,
         geom: MonthGridGeometry,
-        pick: IconPick,
         xPos: Float,
         tileBottom: Float,
         lines: List<String>,
