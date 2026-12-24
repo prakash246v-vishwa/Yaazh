@@ -7,6 +7,7 @@ import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.QuickFilterCalendarViewBinding
 import org.fossify.calendar.extensions.config
+import org.fossify.calendar.helpers.ACCOUNT_BAR_COMPACT
 import org.fossify.calendar.models.CalendarEntity
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.getProperTextColor

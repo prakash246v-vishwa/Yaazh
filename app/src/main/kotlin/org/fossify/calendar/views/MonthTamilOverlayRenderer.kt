@@ -257,7 +257,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         isSunday: Boolean,
         isSaturday: Boolean,
     ): Int {
-        fun custom(key: Int): Int = cfg.customColor(key)
+        fun custom(key: String): Int = cfg.customColor(key)
         return when {
             day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
                 res.getColor(R.color.yaazh_emerald_surface, null)
