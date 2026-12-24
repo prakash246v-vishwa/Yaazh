@@ -67,6 +67,12 @@ data class Event(
     @ColumnInfo(name = "color") var color: Int = 0,
     @ColumnInfo(name = "type") var type: Int = TYPE_EVENT,
     @ColumnInfo(name = "status") var status: Int = CalendarContract.Events.STATUS_CONFIRMED,
+    @ColumnInfo(name = "yaazh_event_type") var yaazhEventType: String = "",
+    @ColumnInfo(name = "person_name") var personName: String = "",
+    @ColumnInfo(name = "secondary_person_name") var secondaryPersonName: String = "",
+    @ColumnInfo(name = "relationship") var relationship: String = "",
+    @ColumnInfo(name = "original_year") var originalYear: Int = 0,
+    @ColumnInfo(name = "age_display_enabled") var ageDisplayEnabled: Int = 0,
 ) : Serializable {
 
     companion object {

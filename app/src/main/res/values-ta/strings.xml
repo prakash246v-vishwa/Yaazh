@@ -478,6 +478,9 @@
     <string name="widget_list">காலண்டர் நிகழ்வுப் பட்டியல்</string>
     <string name="widget_monthly">காலண்டர் மாதக் காட்சி</string>
     <string name="widget_todays_date">காலண்டர் இன்றைய தேதி</string>
+    <string name="widget_panchangam">பஞ்சாங்கம்</string>
+    <string name="widget_next_festival">அடுத்த பண்டிகை</string>
+    <string name="widget_upcoming_reminders">வரவிருக்கும் நினைவூட்டல்கள்</string>
     <string name="widgets">விட்ஜெட்டுகள்</string>
     <string name="within_the_next">அடுத்த … நாள்களுக்குள்</string>
     <string name="within_the_next_one_year">அடுத்த 1 ஆண்டிற்குள்</string>

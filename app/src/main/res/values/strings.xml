@@ -16,6 +16,9 @@
     <string name="widget_monthly">Calendar monthly</string>
     <string name="widget_list">Calendar event list</string>
     <string name="widget_todays_date">Calendar today\'s date</string>
+    <string name="widget_panchangam">Panchangam</string>
+    <string name="widget_next_festival">Next festival</string>
+    <string name="widget_upcoming_reminders">Upcoming reminders</string>
 
     <!-- Event -->
     <string name="event">Event</string>

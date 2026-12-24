@@ -127,7 +127,9 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.MyTimeZone
 import org.fossify.calendar.models.Reminder
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
+import org.fossify.calendar.tamil.ui.YaazhEventCategoryIcons
 import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
+import org.fossify.calendar.tamil.ui.YaazhEventTitleFormatter
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
@@ -309,6 +311,11 @@ private val YAAZH_EVENT_TYPES = listOf(
     YaazhEventTypeOption("wedding_anniversary", "திருமண நாள்", "Wedding Anniversary", R.drawable.ic_occ_valentines_day, "#8E24AA", true, listOf(10080, 1440, 0), "திருமண நாள்", "Wedding Anniversary"),
     YaazhEventTypeOption("anniversary", "ஆண்டுவிழா", "Anniversary", R.drawable.ic_occ_friendship_day, "#B45309", true, listOf(1440, 0), "ஆண்டுவிழா", "Anniversary"),
     YaazhEventTypeOption("engagement", "நிச்சயதார்த்தம்", "Engagement", R.drawable.ic_occ_raksha_bandhan, "#0E7490", false, listOf(1440, 0), "நிச்சயதார்த்தம்", "Engagement"),
+    YaazhEventTypeOption("wedding", "திருமணம்", "Wedding", R.drawable.ic_heritage_kalash, "#9D174D", false, listOf(1440, 0), "திருமணம்", "Wedding"),
+    YaazhEventTypeOption("memorial", "நினைவு நாள்", "Memorial", R.drawable.ic_heritage_lamp, "#57534E", true, listOf(1440), "நினைவு நாள்", "Memorial"),
+    YaazhEventTypeOption("housewarming", "கிரகப்பிரவேசம்", "Housewarming", R.drawable.ic_heritage_lotus, "#B45309", false, listOf(10080, 1440), "கிரகப்பிரவேசம்", "Housewarming"),
+    YaazhEventTypeOption("medical", "மருத்துவம்", "Medical", R.drawable.ic_event_available_vector, "#0F766E", false, listOf(1440, 30), "மருத்துவ சந்திப்பு", "Medical Appointment"),
+    YaazhEventTypeOption("temple_visit", "கோவில் தரிசனம்", "Temple Visit", R.drawable.art_yaazh_night_temple, "#92400E", false, listOf(1440), "கோவில் தரிசனம்", "Temple Visit"),
     YaazhEventTypeOption("family", "குடும்ப நிகழ்வு", "Family Event", R.drawable.ic_people_outline_vector, "#0F5132", false, listOf(1440), "குடும்ப நிகழ்வு", "Family Event"),
     YaazhEventTypeOption("personal", "தனிப்பட்ட நிகழ்வு", "Personal Event", R.drawable.ic_yaazh_harp_vector, "#1A6B45", false, emptyList(), "தனிப்பட்ட நிகழ்வு", "Personal Event"),
     YaazhEventTypeOption("meeting", "கூட்டம்", "Meeting", R.drawable.ic_event_available_vector, "#2563EB", false, listOf(30), "கூட்டம்", "Meeting"),
@@ -359,6 +366,23 @@ class EventActivity : SimpleActivity() {
     private var selectedCustomIconRes = 0
     private var pendingCustomTypeName = ""
     private var pendingIconRes = 0
+    private var pendingPersonName = ""
+    private var pendingSecondaryPersonName = ""
+    private var pendingRelationship = ""
+    private var pendingOriginalYear = 0
+    private var pendingAgeDisplay = false
+    private lateinit var structuredContainer: LinearLayout
+    private lateinit var personNameInput: EditText
+    private lateinit var secondaryPersonInput: EditText
+    private lateinit var relationshipInput: EditText
+    private lateinit var originalYearInput: EditText
+    private lateinit var ageDisplaySwitch: SwitchCompat
+    private lateinit var personLabelView: TextView
+    private lateinit var secondaryLabelView: TextView
+    private lateinit var relationshipRow: LinearLayout
+    private lateinit var secondaryRow: LinearLayout
+    private lateinit var yearRow: LinearLayout
+    private lateinit var ageRow: LinearLayout
     private var lastSaveClickTS = 0L
     private val eventTypeChips = mutableListOf<Pair<LinearLayout, String>>()
     private val customIconViews = mutableListOf<ImageView>()
@@ -786,6 +810,154 @@ class EventActivity : SimpleActivity() {
         setupEventTypeSection()
     }
 
+    private fun structuredInput(
+        palette: YaazhThemeHelper.HeritagePalette,
+        hintTa: String,
+        hintEn: String,
+        numberOnly: Boolean = false,
+    ): Pair<LinearLayout, EditText> {
+        val density = resources.displayMetrics.density
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (6 * density).toInt(), 0, 0)
+        }
+        val input = EditText(this).apply {
+            hint = YaazhLabels.pickCompact(this@EventActivity, hintTa, hintEn)
+            textSize = 14f
+            setTextColor(palette.textColor)
+            setHintTextColor(palette.mutedTextColor)
+            background = eventTypeChipBackground(false, palette)
+            setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
+            if (numberOnly) {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            }
+        }
+        row.addView(input)
+        return row to input
+    }
+
+    private fun buildStructuredFieldsSection(palette: YaazhThemeHelper.HeritagePalette): LinearLayout {
+        val density = resources.displayMetrics.density
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, (4 * density).toInt(), 0, 0)
+        }
+        structuredContainer = container
+
+        fun labeledRow(hintTa: String, hintEn: String, numberOnly: Boolean = false): Pair<LinearLayout, EditText> {
+            val (row, input) = structuredInput(palette, hintTa, hintEn, numberOnly)
+            val label = TextView(this).apply {
+                text = YaazhLabels.pickCompact(this@EventActivity, hintTa, hintEn)
+                textSize = 12f
+                setTextColor(palette.primaryColor)
+                setPadding(0, 0, 0, (2 * density).toInt())
+            }
+            row.addView(label, 0)
+            return row to input
+        }
+
+        val (personRow, personInput) = labeledRow("பெயர்", "Person Name")
+        personNameInput = personInput
+        personLabelView = personRow.getChildAt(0) as TextView
+        container.addView(personRow)
+
+        val (secondaryRowView, secondaryInput) = labeledRow("இரண்டாம் பெயர்", "Second Person")
+        secondaryPersonInput = secondaryInput
+        secondaryLabelView = secondaryRowView.getChildAt(0) as TextView
+        secondaryRow = secondaryRowView
+        container.addView(secondaryRow)
+
+        val (relRow, relInput) = labeledRow("உறவு (விருப்பம்)", "Relationship (optional)")
+        relationshipInput = relInput
+        relationshipRow = relRow
+        container.addView(relationshipRow)
+
+        val (yearRowView, yearInput) = labeledRow("அசல் ஆண்டு (விருப்பம்)", "Original Year (optional)", numberOnly = true)
+        originalYearInput = yearInput
+        yearRow = yearRowView
+        container.addView(yearRow)
+
+        val ageRowView = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (6 * density).toInt(), 0, 0)
+        }
+        ageDisplaySwitch = SwitchCompat(this).apply {
+            text = YaazhLabels.pickCompact(
+                this@EventActivity, "வயது காட்டு", "Show age / years"
+            )
+            textSize = 13f
+            setTextColor(palette.textColor)
+        }
+        ageRowView.addView(ageDisplaySwitch)
+        ageRow = ageRowView
+        container.addView(ageRow)
+        return container
+    }
+
+    private fun updateStructuredVisibility(option: YaazhEventTypeOption) {
+        val structured = YaazhEventCategoryIcons.isStructuredType(option.id)
+        structuredContainer.visibility = if (structured) View.VISIBLE else View.GONE
+        if (!structured) return
+        val (personTa, personEn, secondaryTa, secondaryEn) = when (option.id) {
+            "wedding" -> arrayOf("மணப்பெண் பெயர்", "Bride Name", "மணமகன் பெயர்", "Groom Name")
+            "wedding_anniversary", "engagement" -> arrayOf("பெயர் 1", "Name 1", "பெயர் 2", "Name 2")
+            "medical" -> arrayOf("நோயாளி பெயர்", "Patient Name", "மருத்துவர் / மருத்துவமனை", "Doctor / Hospital")
+            "temple_visit" -> arrayOf("கோவில் பெயர்", "Temple Name", "", "")
+            "housewarming" -> arrayOf("குடும்பம் / பெயர்", "Family / Name", "", "")
+            else -> arrayOf("பெயர் *", "Person Name *", "இரண்டாம் பெயர்", "Second Person")
+        }
+        personLabelView.text = YaazhLabels.pickCompact(this, personTa, personEn)
+        personNameInput.hint = YaazhLabels.pickCompact(this, personTa, personEn)
+        secondaryLabelView.text = YaazhLabels.pickCompact(this, secondaryTa, secondaryEn)
+        secondaryPersonInput.hint = YaazhLabels.pickCompact(this, secondaryTa, secondaryEn)
+        secondaryRow.visibility = if (secondaryTa.isNotEmpty()) View.VISIBLE else View.GONE
+        relationshipRow.visibility = if (option.id == "birthday" || option.id == "memorial") View.VISIBLE else View.GONE
+        yearRow.visibility = if (option.id == "birthday" || option.id == "wedding_anniversary" ||
+            option.id == "memorial" || option.id == "anniversary") View.VISIBLE else View.GONE
+        ageRow.visibility = yearRow.visibility
+    }
+
+    private fun restoreStructuredFields() {
+        if (mIsNewEvent || !::mEvent.isInitialized || !::personNameInput.isInitialized) return
+        personNameInput.setText(mEvent.personName)
+        secondaryPersonInput.setText(mEvent.secondaryPersonName)
+        relationshipInput.setText(mEvent.relationship)
+        if (mEvent.originalYear > 0) {
+            originalYearInput.setText(mEvent.originalYear.toString())
+        }
+        ageDisplaySwitch.isChecked = mEvent.ageDisplayEnabled == 1
+    }
+
+    private fun captureStructuredFields(): Boolean {
+        pendingPersonName = if (::personNameInput.isInitialized) personNameInput.text.toString().trim() else ""
+        pendingSecondaryPersonName = if (::secondaryPersonInput.isInitialized) {
+            secondaryPersonInput.text.toString().trim()
+        } else {
+            ""
+        }
+        pendingRelationship = if (::relationshipInput.isInitialized) relationshipInput.text.toString().trim() else ""
+        pendingOriginalYear = if (::originalYearInput.isInitialized) {
+            originalYearInput.text.toString().trim().toIntOrNull() ?: 0
+        } else {
+            0
+        }
+        pendingAgeDisplay = ::ageDisplaySwitch.isInitialized && ageDisplaySwitch.isChecked
+        if (YaazhEventCategoryIcons.requiresPersonName(selectedEventTypeId) && pendingPersonName.isEmpty()) {
+            toast(
+                YaazhLabels.pickCompact(
+                    this, "தயவுசெய்து பெயரை உள்ளிடவும்", "Please enter the name"
+                )
+            )
+            if (::personNameInput.isInitialized) {
+                personNameInput.requestFocus()
+            }
+            return true
+        }
+        return false
+    }
+
     private fun applyYaazhFormPalette() {
         val palette = YaazhThemeHelper.getPalette(this)
         binding.eventCoordinator.setBackgroundColor(palette.backgroundColor)
@@ -867,6 +1039,7 @@ class EventActivity : SimpleActivity() {
             section.addView(row)
         }
         section.addView(buildCustomTypeSection(palette))
+        section.addView(buildStructuredFieldsSection(palette))
         val sectionParams = RelativeLayout.LayoutParams(
             RelativeLayout.LayoutParams.MATCH_PARENT,
             RelativeLayout.LayoutParams.WRAP_CONTENT
@@ -879,12 +1052,16 @@ class EventActivity : SimpleActivity() {
         binding.eventOccasionBanner.layoutParams = bannerParams
         val initialOption = initialEventTypeOption()
         selectEventType(initialOption, palette, isInitial = true)
+        restoreStructuredFields()
     }
 
     @Suppress("CyclomaticComplexMethod")
     private fun initialEventTypeOption(): YaazhEventTypeOption {
         val byId = YAAZH_EVENT_TYPES.associateBy { it.id }
         if (mIsNewEvent) return byId["personal"] ?: YAAZH_EVENT_TYPES.first()
+        if (::mEvent.isInitialized && byId.containsKey(mEvent.yaazhEventType)) {
+            return byId[mEvent.yaazhEventType]!!
+        }
         val title = binding.eventTitle.value.lowercase()
         return when {
             title.contains("birthday") || title.contains("பிறந்தநாள்") -> byId["birthday"]
@@ -961,6 +1138,9 @@ class EventActivity : SimpleActivity() {
         refreshEventTypeChips(palette)
         if (::customTypeContainer.isInitialized) {
             customTypeContainer.visibility = if (option.id == CUSTOM_EVENT_TYPE_ID) View.VISIBLE else View.GONE
+        }
+        if (::structuredContainer.isInitialized) {
+            updateStructuredVisibility(option)
         }
         if (!isInitial) {
             mEventColor = Color.parseColor(option.colorHex)
@@ -1147,7 +1327,15 @@ class EventActivity : SimpleActivity() {
         }
 
         val reminders = getReminders()
-        return binding.eventTitle.text.toString() != mEvent.title ||
+        val structuredChanged = ::personNameInput.isInitialized && (
+            personNameInput.text.toString().trim() != mEvent.personName ||
+                secondaryPersonInput.text.toString().trim() != mEvent.secondaryPersonName ||
+                relationshipInput.text.toString().trim() != mEvent.relationship ||
+                (originalYearInput.text.toString().trim().toIntOrNull() ?: 0) != mEvent.originalYear ||
+                ageDisplaySwitch.isChecked != (mEvent.ageDisplayEnabled == 1)
+            )
+        return structuredChanged ||
+                binding.eventTitle.text.toString() != mEvent.title ||
                 binding.eventLocation.text.toString() != mEvent.location ||
                 binding.eventDescription.text.toString() != mEvent.description ||
                 binding.eventTimeZone.text != mEvent.getTimeZoneString() ||
@@ -2098,6 +2286,10 @@ class EventActivity : SimpleActivity() {
         } else {
             selectedOption?.iconRes ?: 0
         }
+        if (captureStructuredFields()) {
+            lastSaveClickTS = 0L
+            return
+        }
         if (config.wasAlarmWarningShown || (mReminder1Minutes == REMINDER_OFF && mReminder2Minutes == REMINDER_OFF && mReminder3Minutes == REMINDER_OFF)) {
             ensureBackgroundThread {
                 saveEvent()
@@ -2114,7 +2306,8 @@ class EventActivity : SimpleActivity() {
 
     private fun saveEvent() {
         val newTitle = binding.eventTitle.value
-        if (newTitle.isEmpty()) {
+        val needsPerson = YaazhEventCategoryIcons.requiresPersonName(selectedEventTypeId)
+        if (newTitle.isEmpty() && !(needsPerson && pendingPersonName.isNotBlank())) {
             toast(R.string.title_empty)
             runOnUiThread {
                 binding.eventTitle.requestFocus()
@@ -2137,7 +2330,18 @@ class EventActivity : SimpleActivity() {
         if (selectedEventTypeId == CUSTOM_EVENT_TYPE_ID) {
             YaazhEventIconPrefs.saveCustomType(applicationContext, pendingCustomTypeName)
         }
-        YaazhEventIconPrefs.saveIconForTitle(applicationContext, newTitle, pendingIconRes)
+        val structuredEvent = mEvent.copy(
+            yaazhEventType = selectedEventTypeId,
+            personName = pendingPersonName,
+            secondaryPersonName = pendingSecondaryPersonName,
+            relationship = pendingRelationship,
+            originalYear = pendingOriginalYear,
+            ageDisplayEnabled = if (pendingAgeDisplay) 1 else 0,
+            startTS = newStartTS
+        )
+        val effectiveTitle = YaazhEventTitleFormatter.displayTitle(this, structuredEvent)
+            .ifBlank { newTitle }
+        YaazhEventIconPrefs.saveIconForTitle(applicationContext, effectiveTitle, pendingIconRes)
 
         val wasRepeatable = mEvent.repeatInterval > 0
         val oldSource = mEvent.source
@@ -2203,7 +2407,13 @@ class EventActivity : SimpleActivity() {
         mEvent.apply {
             startTS = newStartTS
             endTS = newEndTS
-            title = newTitle
+            title = effectiveTitle
+            yaazhEventType = selectedEventTypeId
+            personName = pendingPersonName
+            secondaryPersonName = pendingSecondaryPersonName
+            relationship = pendingRelationship
+            originalYear = pendingOriginalYear
+            ageDisplayEnabled = if (pendingAgeDisplay) 1 else 0
             description = binding.eventDescription.value
             reminder1Minutes = reminder1.minutes
             reminder2Minutes = reminder2.minutes

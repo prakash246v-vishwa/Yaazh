@@ -296,6 +296,48 @@
                 android:resource="@xml/widget_date_info" />
         </receiver>
 
+        <receiver
+            android:name=".helpers.MyWidgetPanchangamProvider"
+            android:exported="true"
+            android:icon="@drawable/img_widget_date_preview"
+            android:label="@string/widget_panchangam">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_panchangam_info" />
+        </receiver>
+
+        <receiver
+            android:name=".helpers.MyWidgetNextFestivalProvider"
+            android:exported="true"
+            android:icon="@drawable/img_widget_monthly_preview"
+            android:label="@string/widget_next_festival">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_festival_info" />
+        </receiver>
+
+        <receiver
+            android:name=".helpers.MyWidgetUpcomingProvider"
+            android:exported="true"
+            android:icon="@drawable/img_widget_list_preview"
+            android:label="@string/widget_upcoming_reminders">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_upcoming_reminders_info" />
+        </receiver>
+
         <service
             android:name=".services.WidgetService"
             android:exported="true"

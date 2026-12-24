@@ -514,20 +514,24 @@ class PanchangamFragment : Fragment() {
             Formatter.getTimeFromTS(ctx, first.startTS)
         }
         val extra = if (sorted.size > 1) " (+${sorted.size - 1})" else ""
-        binding.panchangamHeroEventsLine.text = "📅 ${first.title} • $timeStr$extra"
+        val displayTitle = YaazhEventTitleFormatter.displayTitle(ctx, first)
+        binding.panchangamHeroEventsLine.text = "📅 $displayTitle • $timeStr$extra"
         binding.panchangamHeroEventsLine.visibility = View.VISIBLE
         if (binding.panchangamHeroSpecialIcons.childCount == 0) {
+            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(first.yaazhEventType)
             val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, first.title)
-            val iconRes = if (prefIconRes != 0) {
-                prefIconRes
-            } else {
-                YaazhOccasionArtworkRegistry.resolveForEventOrNull(first.title, first.importId)?.illustrationRes ?: 0
+            val iconRes = when {
+                categoryIconRes != 0 -> categoryIconRes
+                prefIconRes != 0 -> prefIconRes
+                else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                    first.title, first.importId
+                )?.illustrationRes ?: 0
             }
             if (iconRes != 0) {
                 val density = resources.displayMetrics.density
                 binding.panchangamHeroSpecialIcons.addView(ImageView(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
-                    contentDescription = first.title
+                    contentDescription = YaazhEventTitleFormatter.displayTitle(ctx, first)
                     YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
                 })
                 binding.panchangamHeroSpecialIcons.visibility = View.VISIBLE
@@ -644,7 +648,7 @@ class PanchangamFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(
                     ZERO_DIMENSION, LinearLayout.LayoutParams.WRAP_CONTENT, EVENT_TITLE_WEIGHT
                 )
-                text = event.title
+                text = YaazhEventTitleFormatter.displayTitle(ctx, event)
                 textSize = EVENT_TITLE_TEXT_SP
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textColor)

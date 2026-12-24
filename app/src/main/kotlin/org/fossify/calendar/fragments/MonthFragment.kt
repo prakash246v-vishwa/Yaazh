@@ -40,7 +40,9 @@ import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhEventCategoryIcons
 import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
+import org.fossify.calendar.tamil.ui.YaazhEventTitleFormatter
 import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
@@ -323,12 +325,14 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 )
                 contentDescription = event.title
             }
+            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
             val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
-            val iconRes = if (prefIconRes != 0) {
-                prefIconRes
-            } else {
-                YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
-                    ?: R.drawable.art_yaazh_bell
+            val iconRes = when {
+                categoryIconRes != 0 -> categoryIconRes
+                prefIconRes != 0 -> prefIconRes
+                else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                    event.title, event.importId
+                )?.illustrationRes ?: R.drawable.art_yaazh_bell
             }
             YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
             val textColumn = LinearLayout(ctx).apply {
@@ -338,7 +342,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 }
             }
             textColumn.addView(TextView(ctx).apply {
-                text = event.title
+                text = YaazhEventTitleFormatter.displayTitle(ctx, event)
                 textSize = 12f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END

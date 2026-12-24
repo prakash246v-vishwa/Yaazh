@@ -356,6 +356,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     }
 
     private fun personalIconRes(event: org.fossify.calendar.models.Event): Int {
+        val categoryIconRes = org.fossify.calendar.tamil.ui.YaazhEventCategoryIcons
+            .iconResForType(event.yaazhEventType)
+        if (categoryIconRes != 0) return categoryIconRes
         val prefIconRes = org.fossify.calendar.tamil.ui.YaazhEventIconPrefs.iconForTitle(context, event.title)
         if (prefIconRes != 0) return prefIconRes
         return YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
