@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.tamil.ui
 
 import android.graphics.Color
