@@ -43,7 +43,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.LocalDate
 import kotlin.math.abs
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class PanchangamFragment : Fragment() {
     private var _binding: FragmentYaazhPanchangamBinding? = null
     private val binding get() = _binding!!

@@ -40,6 +40,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         refresh(context)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun refresh(context: Context) {
         val pendingResult = goAsync()
         ensureBackgroundThread {
