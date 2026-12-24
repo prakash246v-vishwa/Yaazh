@@ -1,5 +1,6 @@
 package org.fossify.calendar.tamil.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.graphics.drawable.GradientDrawable
@@ -96,6 +97,8 @@ class PanchangamFragment : Fragment() {
      * Vertical scrolling is untouched: the detector only claims flings that are
      * clearly horizontal-dominant, everything else falls through to the ScrollView.
      */
+    // Previous/next buttons built into the hero header provide the touch-free equivalent.
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupDaySwipe() {
         val density = resources.displayMetrics.density
         val minDistancePx = SWIPE_MIN_DISTANCE_DP * density
