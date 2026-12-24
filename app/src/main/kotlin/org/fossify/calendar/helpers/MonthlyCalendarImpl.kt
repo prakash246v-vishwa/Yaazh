@@ -1,6 +1,7 @@
 package org.fossify.calendar.helpers
 
 import android.content.Context
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.getProperDayIndexInWeek
 import org.fossify.calendar.extensions.isWeekendIndex
@@ -85,12 +86,50 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
         }
 
         val neededDays = ((firstDayIndex + currMonthDays + DAYS_PER_WEEK - 1) / DAYS_PER_WEEK) * DAYS_PER_WEEK
-        val displayDays = ArrayList(days.subList(0, min(neededDays, days.size)))
+        var displayDays = ArrayList(days.subList(0, min(neededDays, days.size)))
+        if (neededDays == 42 && context.config.calendarRowMode != ROW_MODE_STANDARD) {
+            displayDays = applySmartFiveRowMeasure(displayDays, firstDayIndex, currMonthDays)
+        }
         if (markDaysWithEvents) {
             markDaysWithEvents(displayDays)
         } else {
             callback.updateMonthlyCalendar(context, monthName, displayDays, false, mTargetDate)
         }
+    }
+
+    /**
+     * Smart five-row measure: when the month needs a sixth row only because of
+     * one or two trailing dates whose weekday columns are empty in the first
+     * row, those dates are shown in their empty first-row cells instead of a
+     * whole extra row. Weekday alignment, dates and events stay correct;
+     * tapping a wrapped date opens that date. Falls back to six rows otherwise.
+     */
+    private fun applySmartFiveRowMeasure(
+        displayDays: ArrayList<DayMonthly>,
+        firstDayIndex: Int,
+        currMonthDays: Int,
+    ): ArrayList<DayMonthly> {
+        val totalCells = firstDayIndex + currMonthDays
+        val overflowCount = totalCells - 35
+        if (overflowCount <= 0 || firstDayIndex == 0) return displayDays
+
+        val overflowDays = (currMonthDays - overflowCount + 1..currMonthDays).toList()
+        val overflowCols = overflowDays.map { day -> (firstDayIndex + day - 1) % DAYS_PER_WEEK }
+        if (overflowCols.any { it >= firstDayIndex }) {
+            return displayDays
+        }
+
+        val result = ArrayList(displayDays.subList(0, 35))
+        overflowDays.forEachIndexed { index, dayOfMonth ->
+            val sourceIndex = firstDayIndex + dayOfMonth - 1
+            val source = displayDays.getOrNull(sourceIndex) ?: return displayDays
+            val col = overflowCols[index]
+            result[col] = source.copy(
+                indexOnMonthView = col,
+                isWeekend = context.isWeekendIndex(col)
+            )
+        }
+        return result
     }
 
     // it works more often than not, don't touch

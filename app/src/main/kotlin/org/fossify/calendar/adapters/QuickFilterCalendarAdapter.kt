@@ -89,6 +89,12 @@ class QuickFilterCalendarAdapter(
         fun bindView(calendar: CalendarEntity) {
             val isSelected = activeKeys.contains(calendar.id)
             binding.apply {
+                val compact = activity.config.accountBarMode == ACCOUNT_BAR_COMPACT
+                val compactHeight = (36 * root.resources.displayMetrics.density).toInt()
+                root.layoutParams = root.layoutParams.apply {
+                    height = if (compact) compactHeight else root.resources.getDimensionPixelSize(R.dimen.quick_filter_height)
+                }
+                quickFilterCalendar.maxLines = if (compact) 1 else 2
                 quickFilterCalendar.text = calendar.title
                 val textColor = if (isSelected) textColorActive else textColorInactive
                 quickFilterCalendar.setTextColor(textColor)

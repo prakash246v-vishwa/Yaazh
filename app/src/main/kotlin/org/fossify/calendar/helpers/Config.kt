@@ -433,4 +433,55 @@ class Config(context: Context) : BaseConfig(context) {
     var lastGoogleSyncTs: Long
         get() = prefs.getLong(YAAZH_LAST_GOOGLE_SYNC_TS, 0L)
         set(value) = prefs.edit().putLong(YAAZH_LAST_GOOGLE_SYNC_TS, value).apply()
+
+    var calendarRowMode: Int
+        get() = prefs.getInt(YAAZH_CALENDAR_ROW_MODE, ROW_MODE_ADAPTIVE)
+        set(value) = prefs.edit().putInt(YAAZH_CALENDAR_ROW_MODE, value).apply()
+
+    var accountBarMode: Int
+        get() = prefs.getInt(YAAZH_ACCOUNT_BAR_MODE, ACCOUNT_BAR_COMPACT)
+        set(value) = prefs.edit().putInt(YAAZH_ACCOUNT_BAR_MODE, value).apply()
+
+    var showFestivalNames: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_FESTIVAL_NAMES, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_FESTIVAL_NAMES, value).apply()
+
+    var showPersonalSection: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_PERSONAL_SECTION, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_PERSONAL_SECTION, value).apply()
+
+    var personalSectionMaxItems: Int
+        get() = prefs.getInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, 4)
+        set(value) = prefs.edit().putInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, value).apply()
+
+    var animationStyle: Int
+        get() = prefs.getInt(YAAZH_ANIMATION_STYLE, ANIMATION_SLIDE)
+        set(value) = prefs.edit().putInt(YAAZH_ANIMATION_STYLE, value).apply()
+
+    var animationDurationMode: Int
+        get() = prefs.getInt(YAAZH_ANIMATION_DURATION, ANIMATION_DURATION_NORMAL)
+        set(value) = prefs.edit().putInt(YAAZH_ANIMATION_DURATION, value).apply()
+
+    /** 0 = built-in default for this slot; non-zero is an ARGB color chosen by the user. */
+    fun customColor(prefKey: String): Int = prefs.getInt(prefKey, 0)
+
+    fun setCustomColor(prefKey: String, color: Int) =
+        prefs.edit().putInt(prefKey, color).apply()
+
+    fun scalePercent(prefKey: String): Int = prefs.getInt(prefKey, 100)
+
+    fun setScalePercent(prefKey: String, value: Int) =
+        prefs.edit().putInt(prefKey, value).apply()
+
+    var widgetUpcomingCount: Int
+        get() = prefs.getInt(YAAZH_WIDGET_UPCOMING_COUNT, 5)
+        set(value) = prefs.edit().putInt(YAAZH_WIDGET_UPCOMING_COUNT, value).apply()
+
+    var widgetUpcomingCategories: String
+        get() = prefs.getString(YAAZH_WIDGET_UPCOMING_CATEGORIES, "") ?: ""
+        set(value) = prefs.edit().putString(YAAZH_WIDGET_UPCOMING_CATEGORIES, value).apply()
+
+    var customThemesJson: String
+        get() = prefs.getString(YAAZH_CUSTOM_THEMES_JSON, "") ?: ""
+        set(value) = prefs.edit().putString(YAAZH_CUSTOM_THEMES_JSON, value).apply()
 }

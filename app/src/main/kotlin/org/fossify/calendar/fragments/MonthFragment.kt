@@ -36,6 +36,11 @@ import org.fossify.calendar.helpers.MONTH
 import org.fossify.calendar.helpers.WEEK
 import org.fossify.calendar.helpers.YEAR
 import org.fossify.calendar.helpers.Formatter
+import org.fossify.calendar.helpers.ANIMATION_NONE
+import org.fossify.calendar.helpers.ANIMATION_FADE
+import org.fossify.calendar.helpers.ANIMATION_DURATION_SLOW
+import org.fossify.calendar.helpers.ANIMATION_DURATION_FAST
+import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
 import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.interfaces.NavigationListener
@@ -238,7 +243,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         val width = wrapper.width
         if (width <= 0) return
         val rows = ((days.size + 6) / 7).coerceIn(5, 6)
-        val targetHeight = (width * (GRID_HEADER_RATIO + rows * GRID_ROW_RATIO)).toInt()
+        val cellScale = requireContext().config.scalePercent(YAAZH_SCALE_CELL_HEIGHT) / 100f
+        val rowRatio = GRID_ROW_RATIO * cellScale.coerceIn(0.7f, 1.6f)
+        val targetHeight = (width * (GRID_HEADER_RATIO + rows * rowRatio)).toInt()
         if (wrapper.layoutParams.height != targetHeight) {
             wrapper.layoutParams = wrapper.layoutParams.apply { height = targetHeight }
             wrapper.requestLayout()
@@ -248,15 +255,29 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     private fun animateMonthPage(direction: Int) {
         val wrapper = binding.monthViewWrapper
         if (!animationsEnabled()) return
-        val offset = wrapper.width * PAGE_TURN_OFFSET_RATIO * direction
+        val cfg = requireContext().config
+        if (cfg.animationStyle == ANIMATION_NONE) return
+        val duration = animationDurationMs(cfg.animationDurationMode)
         wrapper.animate().cancel()
+        if (cfg.animationStyle == ANIMATION_FADE) {
+            wrapper.alpha = 0f
+            wrapper.animate().alpha(1f).setDuration(duration).start()
+            return
+        }
+        val offset = wrapper.width * PAGE_TURN_OFFSET_RATIO * direction
         wrapper.translationX = offset
         wrapper.alpha = 0f
         wrapper.animate()
             .translationX(0f)
             .alpha(1f)
-            .setDuration(PAGE_TURN_DURATION_MS)
+            .setDuration(duration)
             .start()
+    }
+
+    private fun animationDurationMs(mode: Int): Long = when (mode) {
+        ANIMATION_DURATION_FAST -> 180L
+        ANIMATION_DURATION_SLOW -> 450L
+        else -> PAGE_TURN_DURATION_MS
     }
 
     private fun animationsEnabled(): Boolean {
@@ -466,7 +487,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 }
             }
         }
-        if (items.isEmpty()) {
+        if (items.isEmpty() || !ctx.config.showPersonalSection) {
             binding.monthPersonalCard.beGone()
             return
         }
@@ -476,7 +497,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         binding.monthPersonalHeader.setTextColor(palette.primaryColor)
         val density = resources.displayMetrics.density
         val today = org.joda.time.LocalDate.now()
-        items.take(MAX_PERSONAL_SECTION_ITEMS).forEach { (day, event) ->
+        val maxItems = ctx.config.personalSectionMaxItems.coerceIn(1, 10)
+        items.take(maxItems).forEach { (day, event) ->
             val date = TamilFormatter.parseDayCode(day.code)
             val dateLabel = if (date != null) {
                 val monthLabel = YaazhLabels.gregorianMonth(ctx, date.monthOfYear)

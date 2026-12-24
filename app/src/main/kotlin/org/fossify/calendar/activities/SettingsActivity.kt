@@ -56,6 +56,47 @@ import org.fossify.calendar.helpers.YAAZH_SHOW_VIRATHAM_BADGES
 import org.fossify.calendar.helpers.YAAZH_TAMIL_LANGUAGE_MODE
 import org.fossify.calendar.helpers.YAAZH_TILE_ACCENT_COLOR
 import org.fossify.calendar.helpers.YAAZH_YEAR_VIEW_MODE
+import org.fossify.calendar.helpers.YAAZH_ACCOUNT_BAR_MODE
+import org.fossify.calendar.helpers.YAAZH_ANIMATION_DURATION
+import org.fossify.calendar.helpers.YAAZH_ANIMATION_STYLE
+import org.fossify.calendar.helpers.YAAZH_CALENDAR_ROW_MODE
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_HOLIDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_GOVT
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_PERSONAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SATURDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SUNDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_VIRATHAM
+import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_PERSONAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_SELECTED_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_TODAY_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_HEADER_TEXT
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_PILL
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKEND_PILL
+import org.fossify.calendar.helpers.YAAZH_CUSTOM_THEMES_JSON
+import org.fossify.calendar.helpers.YAAZH_PERSONAL_SECTION_MAX_ITEMS
+import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
+import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
+import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
+import org.fossify.calendar.helpers.YAAZH_SHOW_FESTIVAL_NAMES
+import org.fossify.calendar.helpers.YAAZH_SHOW_PERSONAL_SECTION
+import org.fossify.calendar.helpers.YAAZH_WIDGET_UPCOMING_CATEGORIES
+import org.fossify.calendar.helpers.YAAZH_WIDGET_UPCOMING_COUNT
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS_COLOR
@@ -1200,6 +1241,31 @@ class SettingsActivity : SimpleActivity() {
                 put(YAAZH_HERITAGE_BG_PRESET, config.heritageBgPreset)
                 put(YAAZH_TILE_ACCENT_COLOR, config.yaazhTileAccentColor)
                 put(YAAZH_YEAR_VIEW_MODE, config.yaazhYearViewMode)
+                put(YAAZH_CALENDAR_ROW_MODE, config.calendarRowMode)
+                put(YAAZH_ACCOUNT_BAR_MODE, config.accountBarMode)
+                put(YAAZH_SHOW_FESTIVAL_NAMES, config.showFestivalNames)
+                put(YAAZH_SHOW_PERSONAL_SECTION, config.showPersonalSection)
+                put(YAAZH_PERSONAL_SECTION_MAX_ITEMS, config.personalSectionMaxItems)
+                put(YAAZH_ANIMATION_STYLE, config.animationStyle)
+                put(YAAZH_ANIMATION_DURATION, config.animationDurationMode)
+                put(YAAZH_WIDGET_UPCOMING_COUNT, config.widgetUpcomingCount)
+                put(YAAZH_WIDGET_UPCOMING_CATEGORIES, config.widgetUpcomingCategories)
+                put(YAAZH_CUSTOM_THEMES_JSON, config.customThemesJson)
+                listOf(
+                    YAAZH_COLOR_GOVT_DATE, YAAZH_COLOR_FESTIVAL_DATE, YAAZH_COLOR_VIRATHAM_DATE,
+                    YAAZH_COLOR_MUHURTHAM_DATE, YAAZH_COLOR_PERSONAL_DATE, YAAZH_COLOR_TODAY_DATE,
+                    YAAZH_COLOR_SELECTED_DATE, YAAZH_COLOR_TAMIL_NORMAL, YAAZH_COLOR_TAMIL_FESTIVAL,
+                    YAAZH_COLOR_WEEKDAY_PILL, YAAZH_COLOR_WEEKEND_PILL, YAAZH_COLOR_WEEKDAY_HEADER_TEXT,
+                    YAAZH_COLOR_CELL_BG_NORMAL, YAAZH_COLOR_CELL_BG_SUNDAY, YAAZH_COLOR_CELL_BG_SATURDAY,
+                    YAAZH_COLOR_CELL_BG_GOVT, YAAZH_COLOR_CELL_BG_FESTIVAL, YAAZH_COLOR_CELL_BG_VIRATHAM,
+                    YAAZH_COLOR_CELL_BG_PERSONAL, YAAZH_COLOR_BORDER_NORMAL, YAAZH_COLOR_BORDER_FESTIVAL,
+                    YAAZH_COLOR_BORDER_HOLIDAY
+                ).forEach { key -> put(key, config.customColor(key)) }
+                listOf(
+                    YAAZH_SCALE_GREGORIAN_TEXT, YAAZH_SCALE_TAMIL_TEXT, YAAZH_SCALE_WEEKDAY_TEXT,
+                    YAAZH_SCALE_FESTIVAL_ICON, YAAZH_SCALE_PERSONAL_ICON, YAAZH_SCALE_FESTIVAL_NAME,
+                    YAAZH_SCALE_CELL_HEIGHT, YAAZH_SCALE_BORDER_THICKNESS, YAAZH_SCALE_CORNER_RADIUS
+                ).forEach { key -> put(key, config.scalePercent(key)) }
             }
 
             exportSettings(configItems)

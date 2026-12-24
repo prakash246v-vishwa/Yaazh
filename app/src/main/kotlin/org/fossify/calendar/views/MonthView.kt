@@ -10,6 +10,14 @@ import android.view.View
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.*
 import org.fossify.calendar.helpers.COLUMN_COUNT
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_TODAY_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_SELECTED_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_PERSONAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
 import org.fossify.calendar.helpers.DATE_BOX_MINIMAL
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.ROW_COUNT
@@ -248,8 +256,11 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                             textPaint.textSize * 0.8f,
                             circleStrokePaint
                         )
+                        val selectedColor = config.customColor(YAAZH_COLOR_SELECTED_DATE)
                         if (day.isToday) {
                             textPaint.color = textColor
+                        } else if (selectedColor != 0) {
+                            textPaint.color = selectedColor
                         }
                     } else if (day.isToday && !isPrintVersion && !useHeritageTodayTile) {
                         canvas.drawCircle(
@@ -449,7 +460,8 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         textPaint: Paint,
         hasEventVisual: Boolean,
     ) {
-        val origDayTextSize = textPaint.textSize
+        val origDayTextSize = textPaint.textSize *
+            (context.config.scalePercent(YAAZH_SCALE_GREGORIAN_TEXT) / 100f)
         textPaint.textSize = if (hasEventVisual) {
             origDayTextSize * FESTIVAL_NUMBER_SCALE
         } else {
@@ -458,14 +470,33 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         val baselineRatio = if (hasEventVisual) EVENT_BASELINE_RATIO else NORMAL_BASELINE_RATIO
         val drawY = cellTopY + dayHeight * baselineRatio
         canvas.drawText(dayNumber, xPosCenter, drawY, textPaint)
-        textPaint.textSize = origDayTextSize
+        textPaint.textSize = origDayTextSize /
+            (context.config.scalePercent(YAAZH_SCALE_GREGORIAN_TEXT) / 100f)
     }
 
     private fun resolveDayNumberColor(startDay: DayMonthly, creamTile: Boolean): Int {
+        val info = if (startDay.isThisMonth) tamilInfoMap[startDay.code] else null
+        val govtColor = config.customColor(YAAZH_COLOR_GOVT_DATE)
+        val festivalColor = config.customColor(YAAZH_COLOR_FESTIVAL_DATE)
+        val virathamColor = config.customColor(YAAZH_COLOR_VIRATHAM_DATE)
+        val muhurthamColor = config.customColor(YAAZH_COLOR_MUHURTHAM_DATE)
+        val personalColor = config.customColor(YAAZH_COLOR_PERSONAL_DATE)
+        val todayColor = config.customColor(YAAZH_COLOR_TODAY_DATE)
+        val isGovt = info?.observances?.any { it.isGovtHoliday } == true
+        val isFestival = info?.observances?.any {
+            it.category == org.fossify.calendar.tamil.models.ObservanceCategory.FESTIVAL
+        } == true
+        val isViratham = info?.observances?.any { it.virathamType != null } == true
         return when {
+            !isPrintVersion && startDay.isToday && todayColor != 0 -> todayColor
             !isPrintVersion && startDay.isToday && creamTile ->
                 context.getColor(R.color.yaazh_emerald_dark)
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
+            isGovt && govtColor != 0 -> govtColor
+            isFestival && festivalColor != 0 -> festivalColor
+            isViratham && virathamColor != 0 -> virathamColor
+            info?.isSubhaMuhurtham == true && muhurthamColor != 0 -> muhurthamColor
+            startDay.isThisMonth && startDay.dayEvents.isNotEmpty() && personalColor != 0 -> personalColor
             creamTile && highlightWeekends && startDay.isWeekend -> weekendsTextColor
             creamTile -> context.getColor(R.color.yaazh_text_primary)
             highlightWeekends && startDay.isWeekend -> weekendsTextColor

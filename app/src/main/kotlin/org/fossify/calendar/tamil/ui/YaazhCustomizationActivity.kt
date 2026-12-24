@@ -7,9 +7,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
+import android.app.AlertDialog
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.WindowCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
@@ -30,9 +34,55 @@ import org.fossify.calendar.helpers.HERITAGE_BG_CREAM
 import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.HERITAGE_BG_EMERALD_MIST
 import org.fossify.calendar.helpers.HERITAGE_BG_TEMPLE_GOLD
+import org.fossify.calendar.helpers.ACCOUNT_BAR_COMPACT
+import org.fossify.calendar.helpers.ACCOUNT_BAR_HIDDEN
+import org.fossify.calendar.helpers.ACCOUNT_BAR_STANDARD
+import org.fossify.calendar.helpers.ROW_MODE_ADAPTIVE
+import org.fossify.calendar.helpers.ROW_MODE_SMART
+import org.fossify.calendar.helpers.ROW_MODE_STANDARD
+import org.fossify.calendar.helpers.ANIMATION_DURATION_FAST
+import org.fossify.calendar.helpers.ANIMATION_DURATION_NORMAL
+import org.fossify.calendar.helpers.ANIMATION_DURATION_SLOW
+import org.fossify.calendar.helpers.ANIMATION_FADE
+import org.fossify.calendar.helpers.ANIMATION_NONE
+import org.fossify.calendar.helpers.ANIMATION_SLIDE
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_HOLIDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_GOVT
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_PERSONAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SATURDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SUNDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_VIRATHAM
+import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_PERSONAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_SELECTED_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_TODAY_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_HEADER_TEXT
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_PILL
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKEND_PILL
+import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
+import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
+import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
+import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.extensions.toast
+import org.json.JSONObject
 import org.fossify.commons.extensions.viewBinding
 
+@Suppress("LargeClass", "TooManyFunctions")
 class YaazhCustomizationActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityYaazhCustomizationBinding::inflate)
     private var selectedAccentColor: Int = 0
@@ -40,6 +90,22 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private var selectedBorderStyle: Int = BORDER_STYLE_SOLID
     private var selectedFontStyle: Int = FONT_STYLE_CLASSIC
     private var selectedThemePreset: Int = HERITAGE_BG_CREAM
+    private var selRowMode = ROW_MODE_ADAPTIVE
+    private var selAccountMode = ACCOUNT_BAR_COMPACT
+    private var selAnimStyle = ANIMATION_SLIDE
+    private var selAnimDuration = ANIMATION_DURATION_NORMAL
+    private var selShowFestivalNames = true
+    private var selShowPersonalSection = true
+    private var selPersonalMax = 4
+    private var selWidgetCount = 5
+    private var selWidgetCategories = ""
+    private val colorTemps = mutableMapOf<String, Int>()
+    private val scaleTemps = mutableMapOf<String, Int>()
+    private val cycleValueViews = mutableMapOf<String, TextView>()
+    private val colorSwatchViews = mutableMapOf<String, View>()
+    private val sampleCells = mutableListOf<LinearLayout>()
+    private val sampleNumberViews = mutableListOf<TextView>()
+    private val sampleTamilViews = mutableListOf<TextView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +115,18 @@ class YaazhCustomizationActivity : SimpleActivity() {
             padTopSystem = listOf(binding.customHeaderBar),
             padBottomImeAndSystem = listOf(binding.customRoot),
         )
+
+        selRowMode = config.calendarRowMode
+        selAccountMode = config.accountBarMode
+        selAnimStyle = config.animationStyle
+        selAnimDuration = config.animationDurationMode
+        selShowFestivalNames = config.showFestivalNames
+        selShowPersonalSection = config.showPersonalSection
+        selPersonalMax = config.personalSectionMaxItems
+        selWidgetCount = config.widgetUpcomingCount
+        selWidgetCategories = config.widgetUpcomingCategories
+        colorSlots.forEach { slot -> colorTemps[slot.key] = config.customColor(slot.key) }
+        scaleSlots.forEach { slot -> scaleTemps[slot.key] = config.scalePercent(slot.key) }
 
         selectedAccentColor = config.yaazhTileAccentColor
         selectedBoxStyle = config.dateBoxStyle
@@ -87,7 +165,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
         setupVisualOptionClicks()
         renderColorSwatches()
+        buildPreviewSamples()
+        buildAdvancedSections()
         refreshPreview()
+        refreshAdvancedValues()
     }
 
     private fun setupVisualOptionClicks() {
@@ -143,6 +224,17 @@ class YaazhCustomizationActivity : SimpleActivity() {
             config.yaazhFontStyle = selectedFontStyle
             config.heritageBgPreset = selectedThemePreset
             config.yaazhTileAccentColor = selectedAccentColor
+            config.calendarRowMode = selRowMode
+            config.accountBarMode = selAccountMode
+            config.animationStyle = selAnimStyle
+            config.animationDurationMode = selAnimDuration
+            config.showFestivalNames = selShowFestivalNames
+            config.showPersonalSection = selShowPersonalSection
+            config.personalSectionMaxItems = selPersonalMax
+            config.widgetUpcomingCount = selWidgetCount
+            config.widgetUpcomingCategories = selWidgetCategories
+            colorTemps.forEach { (key, value) -> config.setCustomColor(key, value) }
+            scaleTemps.forEach { (key, value) -> config.setScalePercent(key, value) }
             YaazhThemeHelper.applyPresetToFossifyTheme(this, selectedThemePreset)
             updateWidgets()
             toast(R.string.yaazh_customization_saved)
@@ -225,6 +317,17 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
         binding.customPreviewTamil.typeface = tf
         binding.customPreviewGregorian.typeface = tf
+        binding.customPreviewTamil.textSize = 13f * ((scaleTemps[YAAZH_SCALE_TAMIL_TEXT] ?: 100) / 100f)
+        binding.customPreviewGregorian.textSize = 15f * ((scaleTemps[YAAZH_SCALE_GREGORIAN_TEXT] ?: 100) / 100f)
+        binding.customPreviewCard.background = GradientDrawable().apply {
+            setColor(colorTemps[YAAZH_COLOR_CELL_BG_NORMAL]?.takeIf { it != 0 } ?: palette.cardColor)
+            cornerRadius = radiusPx
+            if (selectedBorderStyle != BORDER_STYLE_NONE) {
+                val borderColor = colorTemps[YAAZH_COLOR_BORDER_NORMAL]?.takeIf { it != 0 } ?: selectedAccentColor
+                setStroke((PREVIEW_STROKE_DP * density).toInt(), borderColor)
+            }
+        }
+        refreshPreviewSamples()
 
         listOf(
             binding.customDateBoxLabel,
@@ -254,6 +357,636 @@ class YaazhCustomizationActivity : SimpleActivity() {
             paint.strokeWidth = PREVIEW_STROKE_DP * density
             paint.pathEffect = DashPathEffect(floatArrayOf(DASH_LEN, DASH_LEN), 0f)
         }
+    }
+
+
+    private data class ColorSlot(val key: String, val labelTa: String, val labelEn: String, val defaultColor: Int)
+
+    private data class ScaleSlot(val key: String, val labelTa: String, val labelEn: String)
+
+    private val colorSlots: List<ColorSlot> = listOf(
+        ColorSlot(YAAZH_COLOR_GOVT_DATE, "அரசு விடுமுறை தேதி", "Govt Holiday Date", 0xFFC0392B.toInt()),
+        ColorSlot(YAAZH_COLOR_FESTIVAL_DATE, "பண்டிகை தேதி", "Festival Date", 0xFF2F2A26.toInt()),
+        ColorSlot(YAAZH_COLOR_VIRATHAM_DATE, "விரத தேதி", "Viratham Date", 0xFF6D28D9.toInt()),
+        ColorSlot(YAAZH_COLOR_TODAY_DATE, "இன்று தேதி", "Today Date", 0xFF093020.toInt()),
+        ColorSlot(YAAZH_COLOR_SELECTED_DATE, "தேர்ந்த தேதி", "Selected Date", 0xFF0F5132.toInt()),
+        ColorSlot(YAAZH_COLOR_TAMIL_NORMAL, "தமிழ் தேதி", "Tamil Date", 0xFF8E6411.toInt()),
+        ColorSlot(YAAZH_COLOR_TAMIL_FESTIVAL, "பண்டிகை தமிழ் தேதி", "Festival Tamil Date", 0xFF8E6411.toInt()),
+        ColorSlot(YAAZH_COLOR_WEEKDAY_PILL, "வார நாள் தலைப்பு", "Weekday Header", 0xFF0F5132.toInt()),
+        ColorSlot(YAAZH_COLOR_WEEKEND_PILL, "வார இறுதி தலைப்பு", "Weekend Header", 0xFFC0392B.toInt()),
+        ColorSlot(YAAZH_COLOR_CELL_BG_NORMAL, "சாதாரண பெட்டி பின்னணி", "Normal Cell", 0xFFFFFDF7.toInt()),
+        ColorSlot(YAAZH_COLOR_CELL_BG_GOVT, "அரசு விடுமுறை பின்னணி", "Govt Cell", 0xFFFBF0C8.toInt()),
+        ColorSlot(YAAZH_COLOR_CELL_BG_FESTIVAL, "பண்டிகை பின்னணி", "Festival Cell", 0xFFFFFDF7.toInt()),
+        ColorSlot(YAAZH_COLOR_BORDER_NORMAL, "விளிம்பு நிறம்", "Border Color", 0xFFD9C08A.toInt())
+    )
+
+    private val scaleSlots: List<ScaleSlot> = listOf(
+        ScaleSlot(YAAZH_SCALE_GREGORIAN_TEXT, "ஆங்கில தேதி அளவு", "English Date Size"),
+        ScaleSlot(YAAZH_SCALE_TAMIL_TEXT, "தமிழ் தேதி அளவு", "Tamil Date Size"),
+        ScaleSlot(YAAZH_SCALE_WEEKDAY_TEXT, "வார தலைப்பு அளவு", "Weekday Header Size"),
+        ScaleSlot(YAAZH_SCALE_FESTIVAL_ICON, "பண்டிகை ஐகான் அளவு", "Festival Icon Size"),
+        ScaleSlot(YAAZH_SCALE_PERSONAL_ICON, "தனிப்பட்ட ஐகான் அளவு", "Personal Icon Size"),
+        ScaleSlot(YAAZH_SCALE_CELL_HEIGHT, "பெட்டி உயரம்", "Cell Height"),
+        ScaleSlot(YAAZH_SCALE_BORDER_THICKNESS, "விளிம்பு தடிமன்", "Border Thickness"),
+        ScaleSlot(YAAZH_SCALE_CORNER_RADIUS, "மூலை வளைவு", "Corner Radius")
+    )
+
+    private fun sectionTitle(parent: LinearLayout, ta: String, en: String) {
+        val density = resources.displayMetrics.density
+        parent.addView(TextView(this).apply {
+            text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, ta, en)
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(getColor(R.color.yaazh_emerald_dark))
+            setPadding(0, (18 * density).toInt(), 0, (6 * density).toInt())
+        })
+    }
+
+    private fun cycleRow(
+        parent: LinearLayout,
+        id: String,
+        ta: String,
+        en: String,
+        valueProvider: () -> String,
+        onTap: () -> Unit,
+    ) {
+        val density = resources.displayMetrics.density
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
+            setOnClickListener {
+                onTap()
+                refreshAdvancedValues()
+                refreshPreview()
+            }
+        }
+        row.addView(TextView(this).apply {
+            text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, ta, en)
+            textSize = 13f
+            setTextColor(getColor(R.color.yaazh_text_primary))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val valueView = TextView(this).apply {
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(getColor(R.color.yaazh_antique_gold))
+        }
+        cycleValueViews[id] = valueView
+        row.addView(valueView)
+        parent.addView(row)
+    }
+
+    private fun colorRow(parent: LinearLayout, slot: ColorSlot) {
+        val density = resources.displayMetrics.density
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (7 * density).toInt(), 0, (7 * density).toInt())
+            setOnClickListener {
+                val current = colorTemps[slot.key]?.takeIf { it != 0 } ?: slot.defaultColor
+                ColorPickerDialog(this@YaazhCustomizationActivity, current, true) { wasPositive, newColor ->
+                    if (wasPositive) {
+                        colorTemps[slot.key] = newColor
+                        refreshAdvancedValues()
+                        refreshPreview()
+                    }
+                }
+            }
+        }
+        row.addView(TextView(this).apply {
+            text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, slot.labelTa, slot.labelEn)
+            textSize = 13f
+            setTextColor(getColor(R.color.yaazh_text_primary))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val swatch = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams((30 * density).toInt(), (30 * density).toInt())
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(slot.defaultColor)
+                setStroke((1 * density).toInt(), Color.LTGRAY)
+            }
+        }
+        colorSwatchViews[slot.key] = swatch
+        row.addView(swatch)
+        parent.addView(row)
+    }
+
+    private fun buildPreviewSamples() {
+        val parent = binding.customScroll.getChildAt(0) as LinearLayout
+        val density = resources.displayMetrics.density
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (10 * density).toInt(), 0, 0)
+        }
+        val sampleNumbers = listOf("15", "3", "25", "24")
+        val sampleTamils = listOf("2", "19", "10", "9")
+        sampleNumbers.forEachIndexed { index, number ->
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (6 * density).toInt()
+                }
+                setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
+            }
+            val tamilView = TextView(this).apply {
+                text = sampleTamils[index]
+                textSize = 9f
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val numberView = TextView(this).apply {
+                text = number
+                textSize = 18f
+                setTypeface(typeface, Typeface.BOLD)
+                gravity = Gravity.CENTER
+            }
+            cell.addView(tamilView)
+            cell.addView(numberView)
+            sampleCells.add(cell)
+            sampleNumberViews.add(numberView)
+            sampleTamilViews.add(tamilView)
+            row.addView(cell)
+        }
+        parent.addView(row, 1)
+    }
+
+    private fun refreshPreviewSamples() {
+        fun effective(key: String, fallback: Int) = colorTemps[key]?.takeIf { it != 0 } ?: fallback
+        val density = resources.displayMetrics.density
+        val radius = 8 * density
+        val gregScale = (scaleTemps[YAAZH_SCALE_GREGORIAN_TEXT] ?: 100) / 100f
+        val tamilScale = (scaleTemps[YAAZH_SCALE_TAMIL_TEXT] ?: 100) / 100f
+        val bgs = intArrayOf(
+            effective(YAAZH_COLOR_CELL_BG_NORMAL, Color.parseColor("#FFFDF7")),
+            effective(YAAZH_COLOR_CELL_BG_SUNDAY, Color.parseColor("#FFFDF7")),
+            effective(YAAZH_COLOR_CELL_BG_FESTIVAL, Color.parseColor("#FFFDF7")),
+            Color.parseColor("#FFE8A3")
+        )
+        val numbers = intArrayOf(
+            getColor(R.color.yaazh_text_primary),
+            effective(YAAZH_COLOR_GOVT_DATE, Color.parseColor("#C0392B")),
+            effective(YAAZH_COLOR_FESTIVAL_DATE, getColor(R.color.yaazh_text_primary)),
+            effective(YAAZH_COLOR_TODAY_DATE, getColor(R.color.yaazh_emerald_dark))
+        )
+        val tamils = intArrayOf(
+            effective(YAAZH_COLOR_TAMIL_NORMAL, getColor(R.color.yaazh_text_gold)),
+            effective(YAAZH_COLOR_TAMIL_NORMAL, getColor(R.color.yaazh_text_gold)),
+            effective(YAAZH_COLOR_TAMIL_FESTIVAL, getColor(R.color.yaazh_text_gold)),
+            getColor(R.color.yaazh_emerald_dark)
+        )
+        sampleCells.forEachIndexed { index, cell ->
+            cell.background = GradientDrawable().apply {
+                setColor(bgs[index])
+                cornerRadius = radius
+                if (index == 3) {
+                    setStroke((2 * density).toInt(), selectedAccentColor)
+                }
+            }
+        }
+        sampleNumberViews.forEachIndexed { index, view ->
+            view.setTextColor(numbers[index])
+            view.textSize = 18f * gregScale
+        }
+        sampleTamilViews.forEachIndexed { index, view ->
+            view.setTextColor(tamils[index])
+            view.textSize = 9f * tamilScale
+        }
+    }
+
+    private fun buildAdvancedSections() {
+        val parent = binding.customScroll.getChildAt(0) as LinearLayout
+        val density = resources.displayMetrics.density
+
+        sectionTitle(parent, "நாட்காட்டி அமைப்புகள்", "Calendar Settings")
+        cycleRow(parent, "rowMode", "வரிசை முறை", "Calendar Row Mode", {
+            when (selRowMode) {
+                ROW_MODE_SMART -> "Smart 5"
+                ROW_MODE_STANDARD -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Standard")
+                else -> "Adaptive"
+            }
+        }) {
+            selRowMode = when (selRowMode) {
+                ROW_MODE_ADAPTIVE -> ROW_MODE_SMART
+                ROW_MODE_SMART -> ROW_MODE_STANDARD
+                else -> ROW_MODE_ADAPTIVE
+            }
+        }
+        cycleRow(parent, "accountBar", "கணக்கு பட்டை", "Account Bar", {
+            when (selAccountMode) {
+                ACCOUNT_BAR_HIDDEN -> YaazhLabels.pickCompact(this, "மறை", "Hidden")
+                ACCOUNT_BAR_STANDARD -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Standard")
+                else -> YaazhLabels.pickCompact(this, "சுருக்கம்", "Compact")
+            }
+        }) {
+            selAccountMode = when (selAccountMode) {
+                ACCOUNT_BAR_COMPACT -> ACCOUNT_BAR_STANDARD
+                ACCOUNT_BAR_STANDARD -> ACCOUNT_BAR_HIDDEN
+                else -> ACCOUNT_BAR_COMPACT
+            }
+        }
+        cycleRow(parent, "festivalNames", "பண்டிகை பெயர்கள்", "Festival Names", {
+            if (selShowFestivalNames) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+        }) { selShowFestivalNames = !selShowFestivalNames }
+        cycleRow(parent, "personalSection", "தனிப்பட்ட பிரிவு", "Personal Section", {
+            if (selShowPersonalSection) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+        }) { selShowPersonalSection = !selShowPersonalSection }
+        cycleRow(parent, "personalMax", "அதிகபட்ச உருப்படிகள்", "Max Items Shown", { selPersonalMax.toString() }) {
+            selPersonalMax = when (selPersonalMax) {
+                2 -> 4
+                4 -> 6
+                6 -> 10
+                else -> 2
+            }
+        }
+
+        sectionTitle(parent, "அனிமேஷன்", "Animation")
+        cycleRow(parent, "animStyle", "பாணி", "Style", {
+            when (selAnimStyle) {
+                ANIMATION_FADE -> YaazhLabels.pickCompact(this, "மங்கல்", "Fade")
+                ANIMATION_NONE -> YaazhLabels.pickCompact(this, "இல்லை", "None")
+                else -> YaazhLabels.pickCompact(this, "வழுக்கல்", "Slide")
+            }
+        }) {
+            selAnimStyle = when (selAnimStyle) {
+                ANIMATION_SLIDE -> ANIMATION_FADE
+                ANIMATION_FADE -> ANIMATION_NONE
+                else -> ANIMATION_SLIDE
+            }
+        }
+        cycleRow(parent, "animDuration", "வேகம்", "Speed", {
+            when (selAnimDuration) {
+                ANIMATION_DURATION_FAST -> YaazhLabels.pickCompact(this, "வேகம்", "Fast")
+                ANIMATION_DURATION_SLOW -> YaazhLabels.pickCompact(this, "மெதுவாக", "Slow")
+                else -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Normal")
+            }
+        }) {
+            selAnimDuration = when (selAnimDuration) {
+                ANIMATION_DURATION_NORMAL -> ANIMATION_DURATION_FAST
+                ANIMATION_DURATION_FAST -> ANIMATION_DURATION_SLOW
+                else -> ANIMATION_DURATION_NORMAL
+            }
+        }
+
+        sectionTitle(parent, "அளவுகள்", "Sizes")
+        scaleSlots.forEach { slot ->
+            cycleRow(parent, "scale_${slot.key}", slot.labelTa, slot.labelEn, {
+                "${scaleTemps[slot.key] ?: 100}%"
+            }) {
+                val options = intArrayOf(70, 85, 100, 115, 130, 150)
+                val current = scaleTemps[slot.key] ?: 100
+                val nextIndex = (options.indexOf(current) + 1).mod(options.size)
+                scaleTemps[slot.key] = options[nextIndex]
+            }
+        }
+
+        sectionTitle(parent, "நிறங்கள்", "Colors")
+        colorSlots.forEach { slot -> colorRow(parent, slot) }
+
+        sectionTitle(parent, "விட்ஜெட் நினைவூட்டல்கள்", "Reminder Widget")
+        cycleRow(parent, "widgetCount", "உருப்படிகள் எண்ணிக்கை", "Visible Events", { selWidgetCount.toString() }) {
+            selWidgetCount = if (selWidgetCount >= 5) 1 else selWidgetCount + 1
+        }
+        cycleRow(parent, "widgetCats", "பிரிவுகள்", "Categories", { widgetCategoryLabel() }) {
+            selWidgetCategories = when (selWidgetCategories) {
+                "" -> "birthday,wedding_anniversary,anniversary"
+                "birthday,wedding_anniversary,anniversary" -> "medical,appointment,meeting,work,travel,education"
+                else -> ""
+            }
+        }
+
+        sectionTitle(parent, "தீம் முன்னமைவுகள்", "Theme Presets")
+        val presetNames = listOf(
+            "YAAZH Original" to "original",
+            "Emerald Temple" to "emerald",
+            "Antique Gold" to "gold",
+            "Warm Cream" to "cream",
+            "Traditional Dark" to "dark",
+            "Deep Green Night" to "deepgreen",
+            "Minimal Light" to "minlight",
+            "Minimal Dark" to "mindark",
+            "High Contrast" to "contrast"
+        )
+        val presetRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
+        }
+        presetNames.forEach { (label, id) ->
+            presetRow.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(getColor(R.color.yaazh_emerald_dark))
+                background = GradientDrawable().apply {
+                    setColor(getColor(R.color.yaazh_antique_gold_soft))
+                    cornerRadius = 14 * density
+                    setStroke((1 * density).toInt(), getColor(R.color.yaazh_antique_gold))
+                }
+                setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * density).toInt() }
+                setOnClickListener {
+                    applyThemePreset(id)
+                    refreshAdvancedValues()
+                    refreshPreview()
+                }
+            })
+        }
+        val presetScroll = android.widget.HorizontalScrollView(this).apply { addView(presetRow) }
+        parent.addView(presetScroll)
+
+        cycleRow(parent, "customThemes", "தனிப்பயன் தீம்கள்", "Custom Themes", {
+            YaazhLabels.pickCompact(this, "நிர்வகி", "Manage")
+        }) { showCustomThemesDialog() }
+
+        cycleRow(parent, "resetColors", "நிறங்கள் & அளவுகள் மீட்டு", "Reset Colors & Sizes", {
+            YaazhLabels.pickCompact(this, "மீட்டு", "Reset")
+        }) { resetColorAndSizeTemps() }
+
+        cycleRow(parent, "resetAll", "அனைத்து தோற்றத்தையும் மீட்டு", "Reset All Appearance", {
+            YaazhLabels.pickCompact(this, "மீட்டு", "Reset")
+        }) { resetAllAppearanceTemps() }
+    }
+
+    private fun widgetCategoryLabel(): String = when (selWidgetCategories) {
+        "birthday,wedding_anniversary,anniversary" ->
+            YaazhLabels.pickCompact(this, "பிறந்தநாள் & ஆண்டுவிழா", "Birthdays & Anniversaries")
+        "medical,appointment,meeting,work,travel,education" ->
+            YaazhLabels.pickCompact(this, "சந்திப்பு & வேலை", "Appointments & Work")
+        else -> YaazhLabels.pickCompact(this, "அனைத்தும்", "All")
+    }
+
+    private fun refreshAdvancedValues() {
+        cycleValueViews.forEach { (_, view) ->
+            val parentRow = view.parent as? LinearLayout
+            val callback = parentRow?.getTag() as? (() -> String)
+            if (callback != null) {
+                view.text = callback()
+            }
+        }
+        // Recompute cycle labels from their registries (ids are stable)
+        cycleValueViews["rowMode"]?.text = when (selRowMode) {
+            ROW_MODE_SMART -> "Smart 5"
+            ROW_MODE_STANDARD -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Standard")
+            else -> "Adaptive"
+        }
+        cycleValueViews["accountBar"]?.text = when (selAccountMode) {
+            ACCOUNT_BAR_HIDDEN -> YaazhLabels.pickCompact(this, "மறை", "Hidden")
+            ACCOUNT_BAR_STANDARD -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Standard")
+            else -> YaazhLabels.pickCompact(this, "சுருக்கம்", "Compact")
+        }
+        cycleValueViews["festivalNames"]?.text =
+            if (selShowFestivalNames) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+        cycleValueViews["personalSection"]?.text =
+            if (selShowPersonalSection) YaazhLabels.pickCompact(this, "காட்டு", "Visible") else YaazhLabels.pickCompact(this, "மறை", "Hidden")
+        cycleValueViews["personalMax"]?.text = selPersonalMax.toString()
+        cycleValueViews["animStyle"]?.text = when (selAnimStyle) {
+            ANIMATION_FADE -> YaazhLabels.pickCompact(this, "மங்கல்", "Fade")
+            ANIMATION_NONE -> YaazhLabels.pickCompact(this, "இல்லை", "None")
+            else -> YaazhLabels.pickCompact(this, "வழுக்கல்", "Slide")
+        }
+        cycleValueViews["animDuration"]?.text = when (selAnimDuration) {
+            ANIMATION_DURATION_FAST -> YaazhLabels.pickCompact(this, "வேகம்", "Fast")
+            ANIMATION_DURATION_SLOW -> YaazhLabels.pickCompact(this, "மெதுவாக", "Slow")
+            else -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Normal")
+        }
+        cycleValueViews["widgetCount"]?.text = selWidgetCount.toString()
+        cycleValueViews["widgetCats"]?.text = widgetCategoryLabel()
+        scaleSlots.forEach { slot ->
+            cycleValueViews["scale_${slot.key}"]?.text = "${scaleTemps[slot.key] ?: 100}%"
+        }
+        colorSlots.forEach { slot ->
+            val swatch = colorSwatchViews[slot.key] ?: return@forEach
+            val colorValue = colorTemps[slot.key]?.takeIf { it != 0 } ?: slot.defaultColor
+            (swatch.background as? GradientDrawable)?.setColor(colorValue)
+        }
+        refreshPreviewSamples()
+    }
+
+    private fun resetColorAndSizeTemps() {
+        colorTemps.keys.forEach { colorTemps[it] = 0 }
+        scaleTemps.keys.forEach { scaleTemps[it] = 100 }
+        refreshAdvancedValues()
+        refreshPreview()
+    }
+
+    private fun resetAllAppearanceTemps() {
+        resetColorAndSizeTemps()
+        selectedAccentColor = getColor(R.color.yaazh_antique_gold)
+        selectedBoxStyle = DATE_BOX_GOLD_FRAME
+        selectedBorderStyle = BORDER_STYLE_SOLID
+        selectedFontStyle = FONT_STYLE_CLASSIC
+        selectedThemePreset = HERITAGE_BG_CREAM
+        selRowMode = ROW_MODE_ADAPTIVE
+        selAccountMode = ACCOUNT_BAR_COMPACT
+        selAnimStyle = ANIMATION_SLIDE
+        selAnimDuration = ANIMATION_DURATION_NORMAL
+        selShowFestivalNames = true
+        selShowPersonalSection = true
+        selPersonalMax = 4
+        selWidgetCount = 5
+        selWidgetCategories = ""
+        renderColorSwatches()
+        refreshAdvancedValues()
+        refreshPreview()
+    }
+
+    private fun applyThemePreset(id: String) {
+        fun clearColors() {
+            colorTemps.keys.forEach { colorTemps[it] = 0 }
+        }
+        when (id) {
+            "emerald" -> {
+                selectedThemePreset = HERITAGE_BG_EMERALD_MIST
+                selectedAccentColor = getColor(R.color.yaazh_emerald_primary)
+            }
+            "gold" -> {
+                selectedThemePreset = HERITAGE_BG_TEMPLE_GOLD
+                selectedAccentColor = getColor(R.color.yaazh_antique_gold)
+            }
+            "cream" -> {
+                selectedThemePreset = HERITAGE_BG_CREAM
+                selectedAccentColor = getColor(R.color.yaazh_rahu_amber)
+            }
+            "dark" -> {
+                selectedThemePreset = HERITAGE_BG_DARK_FOREST
+                selectedAccentColor = getColor(R.color.yaazh_antique_gold)
+            }
+            "deepgreen" -> {
+                selectedThemePreset = HERITAGE_BG_DARK_FOREST
+                selectedAccentColor = getColor(R.color.yaazh_emerald_primary)
+            }
+            "minlight" -> {
+                selectedThemePreset = HERITAGE_BG_CREAM
+                selectedBoxStyle = DATE_BOX_MINIMAL
+                selectedBorderStyle = BORDER_STYLE_NONE
+            }
+            "mindark" -> {
+                selectedThemePreset = HERITAGE_BG_DARK_FOREST
+                selectedBoxStyle = DATE_BOX_MINIMAL
+                selectedBorderStyle = BORDER_STYLE_NONE
+            }
+            "contrast" -> {
+                selectedThemePreset = HERITAGE_BG_DARK_FOREST
+                selectedAccentColor = getColor(R.color.yaazh_antique_gold_bright)
+                scaleTemps[YAAZH_SCALE_GREGORIAN_TEXT] = 115
+                scaleTemps[YAAZH_SCALE_TAMIL_TEXT] = 115
+            }
+            else -> {
+                clearColors()
+                scaleTemps.keys.forEach { scaleTemps[it] = 100 }
+                selectedThemePreset = HERITAGE_BG_CREAM
+                selectedAccentColor = getColor(R.color.yaazh_antique_gold)
+                selectedBoxStyle = DATE_BOX_GOLD_FRAME
+                selectedBorderStyle = BORDER_STYLE_SOLID
+                selectedFontStyle = FONT_STYLE_CLASSIC
+            }
+        }
+        renderColorSwatches()
+    }
+
+    private fun customThemesRoot(): JSONObject {
+        val raw = config.customThemesJson
+        return if (raw.isBlank()) JSONObject() else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+    }
+
+    private fun themeBundleToJson(): JSONObject {
+        val bundle = JSONObject()
+        bundle.put("accent", selectedAccentColor)
+        bundle.put("box", selectedBoxStyle)
+        bundle.put("border", selectedBorderStyle)
+        bundle.put("font", selectedFontStyle)
+        bundle.put("theme", selectedThemePreset)
+        bundle.put("rowMode", selRowMode)
+        bundle.put("accountMode", selAccountMode)
+        bundle.put("animStyle", selAnimStyle)
+        bundle.put("animDuration", selAnimDuration)
+        bundle.put("showFestivalNames", selShowFestivalNames)
+        bundle.put("showPersonalSection", selShowPersonalSection)
+        bundle.put("personalMax", selPersonalMax)
+        bundle.put("widgetCount", selWidgetCount)
+        bundle.put("widgetCategories", selWidgetCategories)
+        val colors = JSONObject()
+        colorTemps.forEach { (k, v) -> colors.put(k, v) }
+        bundle.put("colors", colors)
+        val scales = JSONObject()
+        scaleTemps.forEach { (k, v) -> scales.put(k, v) }
+        bundle.put("scales", scales)
+        return bundle
+    }
+
+    private fun applyThemeBundle(bundle: JSONObject) {
+        selectedAccentColor = bundle.optInt("accent", selectedAccentColor)
+        selectedBoxStyle = bundle.optInt("box", selectedBoxStyle)
+        selectedBorderStyle = bundle.optInt("border", selectedBorderStyle)
+        selectedFontStyle = bundle.optInt("font", selectedFontStyle)
+        selectedThemePreset = bundle.optInt("theme", selectedThemePreset)
+        selRowMode = bundle.optInt("rowMode", selRowMode)
+        selAccountMode = bundle.optInt("accountMode", selAccountMode)
+        selAnimStyle = bundle.optInt("animStyle", selAnimStyle)
+        selAnimDuration = bundle.optInt("animDuration", selAnimDuration)
+        selShowFestivalNames = bundle.optBoolean("showFestivalNames", selShowFestivalNames)
+        selShowPersonalSection = bundle.optBoolean("showPersonalSection", selShowPersonalSection)
+        selPersonalMax = bundle.optInt("personalMax", selPersonalMax)
+        selWidgetCount = bundle.optInt("widgetCount", selWidgetCount)
+        selWidgetCategories = bundle.optString("widgetCategories", selWidgetCategories)
+        val colors = bundle.optJSONObject("colors")
+        if (colors != null) {
+            colorSlots.forEach { slot -> colorTemps[slot.key] = colors.optInt(slot.key, 0) }
+        }
+        val scales = bundle.optJSONObject("scales")
+        if (scales != null) {
+            scaleSlots.forEach { slot -> scaleTemps[slot.key] = scales.optInt(slot.key, 100) }
+        }
+        renderColorSwatches()
+        refreshAdvancedValues()
+        refreshPreview()
+    }
+
+    private fun showCustomThemesDialog() {
+        val root = customThemesRoot()
+        val names = root.keys().asSequence().toList().sorted()
+        val options = ArrayList<String>()
+        options.add(YaazhLabels.pickCompact(this, "புதிய தீமை சேமி", "Save current as new theme"))
+        options.addAll(names)
+        AlertDialog.Builder(this)
+            .setTitle(YaazhLabels.pickCompact(this, "தனிப்பயன் தீம்கள்", "Custom Themes"))
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    promptThemeName(null) { name ->
+                        val updated = customThemesRoot()
+                        updated.put(name, themeBundleToJson())
+                        config.customThemesJson = updated.toString()
+                        toast(R.string.yaazh_customization_saved)
+                    }
+                } else {
+                    val name = names[which - 1]
+                    val bundle = root.optJSONObject(name)
+                    if (bundle != null) {
+                        applyThemeBundle(bundle)
+                    }
+                    showThemeActionsDialog(name)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showThemeActionsDialog(name: String) {
+        AlertDialog.Builder(this)
+            .setTitle(name)
+            .setItems(
+                arrayOf(
+                    YaazhLabels.pickCompact(this, "மறுபெயரிடு", "Rename"),
+                    YaazhLabels.pickCompact(this, "நீக்கு", "Delete")
+                )
+            ) { _, which ->
+                if (which == 0) {
+                    promptThemeName(name) { newName ->
+                        val updated = customThemesRoot()
+                        val bundle = updated.optJSONObject(name)
+                        updated.remove(name)
+                        if (bundle != null) updated.put(newName, bundle)
+                        config.customThemesJson = updated.toString()
+                    }
+                } else {
+                    val updated = customThemesRoot()
+                    updated.remove(name)
+                    config.customThemesJson = updated.toString()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun promptThemeName(existingName: String?, callback: (String) -> Unit) {
+        val input = EditText(this).apply {
+            if (existingName != null) setText(existingName)
+            hint = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, "தீம் பெயர்", "Theme name")
+        }
+        AlertDialog.Builder(this)
+            .setTitle(
+                if (existingName == null) {
+                    YaazhLabels.pickCompact(this, "புதிய தீம்", "New Theme")
+                } else {
+                    YaazhLabels.pickCompact(this, "மறுபெயரிடு", "Rename")
+                }
+            )
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    callback(name)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     companion object {

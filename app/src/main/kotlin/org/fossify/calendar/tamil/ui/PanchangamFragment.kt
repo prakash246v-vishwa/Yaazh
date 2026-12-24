@@ -169,14 +169,26 @@ class PanchangamFragment : Fragment() {
         )
         if (scale <= 0f) return
         val scroll = binding.panchangamScroll
-        val density = resources.displayMetrics.density
+        val cfg = requireContext().config
+        if (cfg.animationStyle == org.fossify.calendar.helpers.ANIMATION_NONE) return
+        val duration = when (cfg.animationDurationMode) {
+            org.fossify.calendar.helpers.ANIMATION_DURATION_FAST -> 180L
+            org.fossify.calendar.helpers.ANIMATION_DURATION_SLOW -> 450L
+            else -> PAGE_TURN_DURATION_MS
+        }
         scroll.animate().cancel()
+        if (cfg.animationStyle == org.fossify.calendar.helpers.ANIMATION_FADE) {
+            scroll.alpha = 0f
+            scroll.animate().alpha(1f).setDuration(duration).start()
+            return
+        }
+        val density = resources.displayMetrics.density
         scroll.translationX = direction * PAGE_TURN_OFFSET_DP * density
         scroll.alpha = 0f
         scroll.animate()
             .translationX(0f)
             .alpha(1f)
-            .setDuration(PAGE_TURN_DURATION_MS)
+            .setDuration(duration)
             .start()
     }
 

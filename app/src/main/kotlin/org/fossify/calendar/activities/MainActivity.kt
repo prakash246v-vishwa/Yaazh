@@ -41,6 +41,15 @@ import org.fossify.calendar.fragments.MonthFragmentsHolder
 import org.fossify.calendar.fragments.MyFragmentHolder
 import org.fossify.calendar.fragments.WeekFragmentsHolder
 import org.fossify.calendar.fragments.YearFragmentsHolder
+import org.fossify.calendar.helpers.ACCOUNT_BAR_HIDDEN
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.ANNIVERSARY_EVENT
 import org.fossify.calendar.helpers.BIRTHDAY_EVENT
 import org.fossify.calendar.helpers.DAILY_VIEW
@@ -283,6 +292,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onResume() {
         super.onResume()
         if (hasAppearanceOrDayChanged()) {
+            setupQuickFilter()
             updateViewPager()
         }
 
@@ -484,7 +494,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun buildYaazhAppearanceKey(): String = config.run {
         "$dateBoxStyle:$borderStyle:$yaazhFontStyle:$yaazhTileAccentColor:" +
-            "$showTamilInMonth:$showVirathamBadges:$tamilLanguageMode:$panchangamCityId:$heritageBgPreset"
+            "$showTamilInMonth:$showVirathamBadges:$tamilLanguageMode:$panchangamCityId:$heritageBgPreset:" +
+            "$calendarRowMode:$accountBarMode:$showFestivalNames:$showPersonalSection:" +
+            "$personalSectionMaxItems:$animationStyle:$animationDurationMode:" +
+            "${customColor(YAAZH_COLOR_GOVT_DATE)}:${customColor(YAAZH_COLOR_FESTIVAL_DATE)}:" +
+            "${customColor(YAAZH_COLOR_VIRATHAM_DATE)}:${customColor(YAAZH_COLOR_CELL_BG_NORMAL)}:" +
+            "${customColor(YAAZH_COLOR_BORDER_NORMAL)}:${scalePercent(YAAZH_SCALE_GREGORIAN_TEXT)}:" +
+            "${scalePercent(YAAZH_SCALE_CELL_HEIGHT)}:${scalePercent(YAAZH_SCALE_TAMIL_TEXT)}"
     }
 
     private fun setupQuickFilter() {
@@ -1669,7 +1685,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             binding.mainMenu.closeSearch()
         }
         binding.swipeRefreshLayout.beVisibleIf(isCalendar)
-        binding.quickCalendarFilter.beVisibleIf(isCalendar)
+        binding.quickCalendarFilter.beVisibleIf(isCalendar && config.accountBarMode != ACCOUNT_BAR_HIDDEN)
         binding.yaazhTabContainer.beVisibleIf(!isCalendar)
         binding.calendarFab.beVisibleIf(isCalendar && shouldShowCalendarFab(config.storedView))
         syncHeaderChrome()

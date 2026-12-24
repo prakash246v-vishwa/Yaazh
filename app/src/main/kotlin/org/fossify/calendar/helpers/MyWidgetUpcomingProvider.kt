@@ -61,14 +61,18 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         val hiddenIds = GoogleHolidayCalendarClassifier.hiddenCalendarIds(
             context.eventsHelper.getCalendarsSync()
         )
+        val categoryFilter = context.config.widgetUpcomingCategories
+            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        val maxRows = context.config.widgetUpcomingCount.coerceIn(1, MAX_ROWS)
         var upcoming: List<org.fossify.calendar.models.Event> = emptyList()
         context.eventsHelper.getEventsSync(nowSec, toSec, -1L, true, "") { events ->
             upcoming = events
                 .asSequence()
                 .filter { !it.isTask() && it.calendarId !in hiddenIds }
+                .filter { categoryFilter.isEmpty() || it.yaazhEventType in categoryFilter }
                 .sortedBy { it.startTS }
                 .distinctBy { it.id to it.startTS }
-                .take(MAX_ROWS)
+                .take(maxRows)
                 .toList()
         }
         val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
@@ -181,7 +185,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         private const val TAG = "YaazhWidgetUpcoming"
         private const val OPEN_INTENT_ID_VALUE = 73
         private const val MAX_ROWS = 5
-        private const val UPCOMING_WINDOW_DAYS = 180
+        private const val UPCOMING_WINDOW_DAYS = 400
         private const val SECONDS_PER_DAY = 86400L
     }
 }
