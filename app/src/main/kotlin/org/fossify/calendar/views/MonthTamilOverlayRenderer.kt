@@ -297,16 +297,22 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     ) {
         val rowIndex = (day.indexOnMonthView / COLUMN_COUNT).coerceAtLeast(0)
         val inset = geom.smallPadding * TILE_INSET_FACTOR
+        val tileTop = rowIndex * geom.dayHeight + geom.weekDaysLetterHeight + inset
         val tileBottom = (rowIndex + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
         illustrationPaint.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
 
         val festivalPick = pickFestivalIcon(tInfo)
         val secondaryPick = pickSecondaryIcon(tInfo)
         val personalEvents = eligiblePersonalEvents(day, geom)
-        val totalItems = (if (festivalPick != null) 1 else 0) + personalEvents.size +
-            (if (secondaryPick != null) 1 else 0)
         var displayed = 0
 
+        // Top-left: minor viratham / muhurtham indicator (never moves the date number).
+        if (secondaryPick != null) {
+            drawTopLeftIcon(canvas, geom, bitmapFor(secondaryPick.res), xPos, tileTop)
+            displayed++
+        }
+
+        // Bottom-centre: major festival illustration + name.
         if (festivalPick != null) {
             val bitmap = bitmapFor(festivalPick.res)
             if (bitmap != null) {
@@ -321,30 +327,50 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             }
         }
 
+        // Bottom-left: up to two personal icons (never generic text labels).
         val bottomReserve = if (festivalPick != null) {
             density * FESTIVAL_LABEL_STRIP_DP
         } else {
             density * CELL_BOTTOM_PAD_DP
         }
         val bottom = tileBottom - bottomReserve
-        val overflowCount = totalItems - displayed - personalEvents.take(MAX_PERSONAL_ICONS).size -
-            (if (personalEvents.size < MAX_PERSONAL_ICONS && secondaryPick != null) 1 else 0)
+        val shownPersonal = personalEvents.take(MAX_PERSONAL_ICONS)
+        shownPersonal.forEachIndexed { index, event ->
+            val iconSize = personalIconSize(geom)
+            val left = xPos + density * CORNER_PAD_DP + index * (iconSize + density * PERSONAL_ICON_GAP_DP)
+            drawBitmapAt(canvas, geom, bitmapFor(personalIconRes(event)), left, bottom, iconSize)
+            displayed++
+        }
 
-        if (personalEvents.isNotEmpty()) {
-            drawCornerBitmap(canvas, geom, bitmapFor(personalIconRes(personalEvents[0])), xPos, bottom, leftSide = true)
-            displayed++
-        }
-        val secondPersonal = personalEvents.getOrNull(1)
-        if (secondPersonal != null) {
-            drawCornerBitmap(canvas, geom, bitmapFor(personalIconRes(secondPersonal)), xPos, bottom, leftSide = false)
-            displayed++
-        } else if (secondaryPick != null) {
-            drawCornerIcon(canvas, geom, bitmapFor(secondaryPick.res), xPos, bottom)
-            displayed++
-        }
+        // Bottom-right: overflow for everything not displayed.
+        val festivalCount = tInfo.observances.count { it.isGovtHoliday || it.category == ObservanceCategory.FESTIVAL }
+        val minorCount = tInfo.observances.filter { it.virathamType != null }.distinctBy { it.virathamType }.size
+        val muhurthamOnly = if (festivalCount == 0 && minorCount == 0 && tInfo.isSubhaMuhurtham) 1 else 0
+        val totalMeaningful = festivalCount + minorCount + personalEvents.size + muhurthamOnly
+        val overflowCount = totalMeaningful - displayed
         if (overflowCount > 0) {
             drawOverflowMarker(canvas, geom, xPos, tileBottom, overflowCount)
         }
+    }
+
+    private fun drawTopLeftIcon(canvas: Canvas, geom: MonthGridGeometry, bitmap: Bitmap?, xPos: Float, tileTop: Float) {
+        if (bitmap == null) return
+        val iconSize = minOf(density * TILE_ICON_DP, geom.dayWidth * TILE_ICON_MAX_RATIO).toInt().coerceAtLeast(1)
+        val left = xPos + density * CORNER_PAD_DP
+        val top = tileTop + density * TILE_ICON_TOP_DP
+        geom.bgRectF.set(left, top, left + iconSize, top + iconSize)
+        canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
+    }
+
+    private fun personalIconSize(geom: MonthGridGeometry): Float {
+        return minOf(density * PERSONAL_ICON_DP, geom.dayWidth * PERSONAL_ICON_MAX_RATIO)
+    }
+
+    private fun drawBitmapAt(canvas: Canvas, geom: MonthGridGeometry, bitmap: Bitmap?, left: Float, bottom: Float, size: Float) {
+        if (bitmap == null) return
+        val iconSize = size.toInt().coerceAtLeast(1)
+        geom.bgRectF.set(left, bottom - iconSize, left + iconSize, bottom)
+        canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
 
     private fun eligiblePersonalEvents(
@@ -367,28 +393,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
 
     private fun bitmapFor(resId: Int): Bitmap? {
         return bitmapCache.getOrPut(resId) { YaazhArtworkHelper.getOccasionBitmap(context, resId) }
-    }
-
-    private fun drawCornerBitmap(
-        canvas: Canvas,
-        geom: MonthGridGeometry,
-        bitmap: Bitmap?,
-        xPos: Float,
-        bottom: Float,
-        leftSide: Boolean,
-    ) {
-        if (bitmap == null) return
-        val iconSize = minOf(
-            density * PERSONAL_ICON_DP,
-            geom.dayWidth * PERSONAL_ICON_MAX_RATIO
-        ).toInt().coerceAtLeast(1)
-        val left = if (leftSide) {
-            xPos + density * CORNER_PAD_DP
-        } else {
-            xPos + geom.dayWidth - density * CORNER_PAD_DP - iconSize
-        }
-        geom.bgRectF.set(left, bottom - iconSize, left + iconSize, bottom)
-        canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
 
     private fun drawOverflowMarker(
@@ -447,14 +451,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val left = xPos + (geom.dayWidth - iconSize) / 2f
         val bottom = tileBottom - density * FESTIVAL_LABEL_STRIP_DP
         geom.bgRectF.set(left, bottom - iconSize, left + iconSize, bottom)
-        canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
-    }
-
-    private fun drawCornerIcon(canvas: Canvas, geom: MonthGridGeometry, bitmap: Bitmap?, xPos: Float, bottom: Float) {
-        if (bitmap == null) return
-        val iconSize = minOf(density * TILE_ICON_DP, geom.dayWidth * TILE_ICON_MAX_RATIO).toInt().coerceAtLeast(1)
-        val rightEdge = xPos + geom.dayWidth - density * CORNER_PAD_DP
-        geom.bgRectF.set(rightEdge - iconSize, bottom - iconSize, rightEdge, bottom)
         canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
 
@@ -564,6 +560,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val TAMIL_CORNER_PAD_DP = 4f
         private const val TAMIL_TOP_BASELINE_FACTOR = 1.2f
         private const val PERSONAL_ICON_DP = 18f
+        private const val PERSONAL_ICON_GAP_DP = 2f
+        private const val TILE_ICON_TOP_DP = 3f
         private const val PERSONAL_ICON_MAX_RATIO = 0.34f
         private const val CELL_BOTTOM_PAD_DP = 3f
         private const val MAX_PERSONAL_ICONS = 2

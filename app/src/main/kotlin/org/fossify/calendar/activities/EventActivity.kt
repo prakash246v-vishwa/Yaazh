@@ -194,6 +194,8 @@ private const val EVENT_CARD_CORNER_DP = 16f
 
 private const val CUSTOM_EVENT_TYPE_ID = "custom"
 private const val SAVE_DOUBLE_TAP_GUARD_MS = 2000L
+private val EXTENDED_FIELD_TYPES = setOf("meeting", "appointment", "work", "education", "travel", "family")
+private val YEAR_FIELD_TYPES = setOf("birthday", "wedding_anniversary", "memorial", "anniversary")
 
 private const val REMINDER_CUSTOM_ID = -2
 private const val REMINDER_DURING_DAY_ID = -3
@@ -307,15 +309,15 @@ private data class YaazhEventTypeOption(
 )
 
 private val YAAZH_EVENT_TYPES = listOf(
-    YaazhEventTypeOption("birthday", "பிறந்தநாள்", "Birthday", R.drawable.ic_occ_childrens_day, "#C2185B", true, listOf(1440, 0), "பிறந்தநாள்", "Birthday"),
-    YaazhEventTypeOption("wedding_anniversary", "திருமண நாள்", "Wedding Anniversary", R.drawable.ic_occ_valentines_day, "#8E24AA", true, listOf(10080, 1440, 0), "திருமண நாள்", "Wedding Anniversary"),
+    YaazhEventTypeOption("birthday", "பிறந்தநாள்", "Birthday", R.drawable.ic_yaazh_birthday_cake, "#C2185B", true, listOf(1440, 0), "பிறந்தநாள்", "Birthday"),
+    YaazhEventTypeOption("wedding_anniversary", "திருமண நாள்", "Wedding Anniversary", R.drawable.ic_yaazh_wedding_rings, "#8E24AA", true, listOf(10080, 1440, 0), "திருமண நாள்", "Wedding Anniversary"),
     YaazhEventTypeOption("anniversary", "ஆண்டுவிழா", "Anniversary", R.drawable.ic_occ_friendship_day, "#B45309", true, listOf(1440, 0), "ஆண்டுவிழா", "Anniversary"),
-    YaazhEventTypeOption("engagement", "நிச்சயதார்த்தம்", "Engagement", R.drawable.ic_occ_raksha_bandhan, "#0E7490", false, listOf(1440, 0), "நிச்சயதார்த்தம்", "Engagement"),
-    YaazhEventTypeOption("wedding", "திருமணம்", "Wedding", R.drawable.ic_heritage_kalash, "#9D174D", false, listOf(1440, 0), "திருமணம்", "Wedding"),
+    YaazhEventTypeOption("engagement", "நிச்சயதார்த்தம்", "Engagement", R.drawable.ic_yaazh_engagement_ring, "#0E7490", false, listOf(1440, 0), "நிச்சயதார்த்தம்", "Engagement"),
+    YaazhEventTypeOption("wedding", "திருமணம்", "Wedding", R.drawable.ic_yaazh_wedding_couple, "#9D174D", false, listOf(1440, 0), "திருமணம்", "Wedding"),
     YaazhEventTypeOption("memorial", "நினைவு நாள்", "Memorial", R.drawable.ic_heritage_lamp, "#57534E", true, listOf(1440), "நினைவு நாள்", "Memorial"),
-    YaazhEventTypeOption("housewarming", "கிரகப்பிரவேசம்", "Housewarming", R.drawable.ic_heritage_lotus, "#B45309", false, listOf(10080, 1440), "கிரகப்பிரவேசம்", "Housewarming"),
-    YaazhEventTypeOption("medical", "மருத்துவம்", "Medical", R.drawable.ic_event_available_vector, "#0F766E", false, listOf(1440, 30), "மருத்துவ சந்திப்பு", "Medical Appointment"),
-    YaazhEventTypeOption("temple_visit", "கோவில் தரிசனம்", "Temple Visit", R.drawable.art_yaazh_night_temple, "#92400E", false, listOf(1440), "கோவில் தரிசனம்", "Temple Visit"),
+    YaazhEventTypeOption("housewarming", "கிரகப்பிரவேசம்", "Housewarming", R.drawable.ic_yaazh_house, "#B45309", false, listOf(10080, 1440), "கிரகப்பிரவேசம்", "Housewarming"),
+    YaazhEventTypeOption("medical", "மருத்துவம்", "Medical", R.drawable.ic_yaazh_medical, "#0F766E", false, listOf(1440, 30), "மருத்துவ சந்திப்பு", "Medical Appointment"),
+    YaazhEventTypeOption("temple_visit", "கோவில் தரிசனம்", "Temple Visit", R.drawable.ic_yaazh_temple, "#92400E", false, listOf(1440), "கோவில் தரிசனம்", "Temple Visit"),
     YaazhEventTypeOption("family", "குடும்ப நிகழ்வு", "Family Event", R.drawable.ic_people_outline_vector, "#0F5132", false, listOf(1440), "குடும்ப நிகழ்வு", "Family Event"),
     YaazhEventTypeOption("personal", "தனிப்பட்ட நிகழ்வு", "Personal Event", R.drawable.ic_yaazh_harp_vector, "#1A6B45", false, emptyList(), "தனிப்பட்ட நிகழ்வு", "Personal Event"),
     YaazhEventTypeOption("meeting", "கூட்டம்", "Meeting", R.drawable.ic_event_available_vector, "#2563EB", false, listOf(30), "கூட்டம்", "Meeting"),
@@ -899,24 +901,30 @@ class EventActivity : SimpleActivity() {
     @Suppress("CyclomaticComplexMethod", "DestructuringDeclarationWithTooManyEntries", "ComplexCondition")
     private fun updateStructuredVisibility(option: YaazhEventTypeOption) {
         val structured = YaazhEventCategoryIcons.isStructuredType(option.id)
-        structuredContainer.visibility = if (structured) View.VISIBLE else View.GONE
-        if (!structured) return
+        val extended = option.id in EXTENDED_FIELD_TYPES
+        structuredContainer.visibility = if (structured || extended) View.VISIBLE else View.GONE
+        if (!structured && !extended) return
         val (personTa, personEn, secondaryTa, secondaryEn) = when (option.id) {
             "wedding" -> arrayOf("மணப்பெண் பெயர்", "Bride Name", "மணமகன் பெயர்", "Groom Name")
             "wedding_anniversary", "engagement" -> arrayOf("பெயர் 1", "Name 1", "பெயர் 2", "Name 2")
             "medical" -> arrayOf("நோயாளி பெயர்", "Patient Name", "மருத்துவர் / மருத்துவமனை", "Doctor / Hospital")
             "temple_visit" -> arrayOf("கோவில் பெயர்", "Temple Name", "", "")
             "housewarming" -> arrayOf("குடும்பம் / பெயர்", "Family / Name", "", "")
+            "travel" -> arrayOf("சேரிடம்", "Destination", "", "")
+            "meeting", "appointment" -> arrayOf("நபர் / அமைப்பு (விருப்பம்)", "Person / Organization (optional)", "", "")
+            "work" -> arrayOf("அமைப்பு (விருப்பம்)", "Organization (optional)", "", "")
+            "education" -> arrayOf("நிறுவனம் / பாடம் (விருப்பம்)", "Institution / Subject (optional)", "", "")
+            "family" -> arrayOf("குடும்ப உறுப்பினர் (விருப்பம்)", "Family Member (optional)", "", "")
             else -> arrayOf("பெயர் *", "Person Name *", "இரண்டாம் பெயர்", "Second Person")
         }
         personLabelView.text = YaazhLabels.pickCompact(this, personTa, personEn)
         personNameInput.hint = YaazhLabels.pickCompact(this, personTa, personEn)
         secondaryLabelView.text = YaazhLabels.pickCompact(this, secondaryTa, secondaryEn)
         secondaryPersonInput.hint = YaazhLabels.pickCompact(this, secondaryTa, secondaryEn)
-        secondaryRow.visibility = if (secondaryTa.isNotEmpty()) View.VISIBLE else View.GONE
+        secondaryRow.visibility = if (structured && secondaryTa.isNotEmpty()) View.VISIBLE else View.GONE
         relationshipRow.visibility = if (option.id == "birthday" || option.id == "memorial") View.VISIBLE else View.GONE
-        yearRow.visibility = if (option.id == "birthday" || option.id == "wedding_anniversary" ||
-            option.id == "memorial" || option.id == "anniversary") View.VISIBLE else View.GONE
+        val showYear = option.id in YEAR_FIELD_TYPES
+        yearRow.visibility = if (structured && showYear) View.VISIBLE else View.GONE
         ageRow.visibility = yearRow.visibility
     }
 

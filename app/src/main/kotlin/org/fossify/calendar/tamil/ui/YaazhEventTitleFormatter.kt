@@ -25,7 +25,7 @@ object YaazhEventTitleFormatter {
         }
         val person = event.personName.trim()
         val secondary = event.secondaryPersonName.trim()
-        val names = listOf(person, secondary).filter { it.isNotEmpty() }.joinToString(" – ")
+        val names = listOf(person, secondary).filter { it.isNotEmpty() }.joinToString(" & ")
         return when (type) {
             "birthday" -> birthdayTitle(event, person, isTamil, occurrenceStartTS)
             "wedding_anniversary", "anniversary" -> anniversaryTitle(event, names, isTamil, occurrenceStartTS)
@@ -46,7 +46,7 @@ object YaazhEventTitleFormatter {
         if (person.isEmpty()) return event.title
         val age = ageFor(event, startTS)
         return when {
-            age != null && event.ageDisplayEnabled == 1 && isTamil -> "$person ${age}வது பிறந்தநாள்"
+            age != null && event.ageDisplayEnabled == 1 && isTamil -> "${tamilGenitive(person)} ${age}வது பிறந்தநாள்"
             age != null && event.ageDisplayEnabled == 1 -> "$person's ${ordinal(age)} Birthday"
             isTamil -> "$person பிறந்தநாள்"
             else -> "$person Birthday"
@@ -61,6 +61,16 @@ object YaazhEventTitleFormatter {
             age != null && event.ageDisplayEnabled == 1 -> "$names ${ordinal(age)} Wedding Anniversary"
             isTamil -> "$names திருமண நாள்"
             else -> "$names Wedding Anniversary"
+        }
+    }
+
+    private fun tamilGenitive(name: String): String {
+        val vowelEndings = setOf('அ', 'ஆ', 'இ', 'ஈ', 'உ', 'ஊ', 'எ', 'ஏ', 'ஐ', 'ஒ', 'ஓ', 'ஔ')
+        val lastChar = name.lastOrNull()
+        return if (lastChar != null && lastChar in vowelEndings) {
+            name + "யின்"
+        } else {
+            name + "இன்"
         }
     }
 

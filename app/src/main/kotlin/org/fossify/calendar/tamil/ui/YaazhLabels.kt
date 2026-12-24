@@ -54,6 +54,13 @@ internal object YaazhLabels {
 
     fun isEnglishOnly(context: Context): Boolean = context.config.tamilLanguageMode == TAMIL_LANG_ENGLISH_ONLY
 
+    fun countdownLabel(context: Context, daysLeft: Int): String = when {
+        daysLeft <= 0 -> pickCompact(context, "இன்று", "Today")
+        daysLeft == 1 -> pickCompact(context, "நாளை", "Tomorrow")
+        daysLeft == 2 -> pickCompact(context, "நாளை மறுநாள்", "Day after tomorrow")
+        else -> pickCompact(context, "இன்னும் $daysLeft நாட்கள்", "$daysLeft days left")
+    }
+
     fun reminderBefore(context: Context, minutes: Int): String {
         if (minutes < 0) {
             return pick(context, "நினைவூட்டல் இல்லை", "No reminder")

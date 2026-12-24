@@ -11,7 +11,13 @@ import org.fossify.calendar.R
 import org.fossify.calendar.activities.SplashActivity
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.data.CityRepository
+import android.view.View
 import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.TamilFormatter
+import org.fossify.calendar.tamil.models.ObservanceCategory
+import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.getLaunchIntent
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -44,6 +50,33 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                         setTextViewText(R.id.widget_date, today.dayOfMonth.toString())
                         setTextViewText(R.id.widget_month, monthShort)
                         setTextViewText(R.id.widget_tamil_date, tamilLabel)
+                        val specialObs = info.observances.firstOrNull { it.isGovtHoliday }
+                            ?: info.observances.firstOrNull { it.category == ObservanceCategory.FESTIVAL }
+                            ?: info.observances.firstOrNull { it.virathamType != null }
+                        if (specialObs != null) {
+                            setImageViewResource(
+                                R.id.widget_special_icon,
+                                YaazhOccasionArtworkRegistry.resolve(specialObs).illustrationRes
+                            )
+                            setTextViewText(
+                                R.id.widget_special_name,
+                                YaazhThemeHelper.formatBilingual(context, specialObs.title)
+                            )
+                            setViewVisibility(R.id.widget_special_row, View.VISIBLE)
+                        } else {
+                            setViewVisibility(R.id.widget_special_row, View.GONE)
+                        }
+                        val pInfo = info.panchangam
+                        val tithiName = YaazhThemeHelper.formatBilingual(context, pInfo.tithi.name)
+                        val nakName = YaazhThemeHelper.formatBilingual(context, pInfo.nakshatra.name)
+                        val rahuTime = TamilFormatter.formatWindow(pInfo.rahuKalam, context.config.use24HourFormat)
+                        setTextColor(R.id.widget_panchangam_line, context.config.widgetTextColor)
+                        setTextViewText(
+                            R.id.widget_panchangam_line,
+                            "${YaazhLabels.pickCompact(context, "திதி", "Tithi")} $tithiName • " +
+                                "${YaazhLabels.pickCompact(context, "நட்சத்திரம்", "Nakshatra")} $nakName • " +
+                                "${YaazhLabels.pickCompact(context, "ராகு", "Rahu")} $rahuTime"
+                        )
 
                         setupAppOpenIntent(context, this)
                         appWidgetManager.updateAppWidget(widgetId, this)

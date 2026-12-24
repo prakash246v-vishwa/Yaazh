@@ -232,41 +232,14 @@ class PanchangamFragment : Fragment() {
 
     private fun renderHeroSpecialLine(info: TamilDayInfo) {
         val ctx = requireContext()
+        val container = binding.panchangamHeroSpecialsContainer
+        container.removeAllViews()
+        binding.panchangamHeroEventsContainer.visibility = View.GONE
+
         val primary = info.observances.firstOrNull { it.isGovtHoliday }
             ?: info.observances.firstOrNull { it.category == ObservanceCategory.FESTIVAL }
             ?: info.observances.firstOrNull { it.virathamType != null }
             ?: info.observances.firstOrNull()
-        val line = when {
-            primary != null -> {
-                val symbol = primary.virathamType?.badgeSymbol ?: "★"
-                val govtTag = if (primary.isGovtHoliday) {
-                    " • " + YaazhLabels.pickCompact(ctx, "அரசு விடுமுறை", "Govt Holiday")
-                } else {
-                    ""
-                }
-                val second = info.observances.getOrNull(1)
-                val extra = if (second != null) {
-                    " • " + YaazhThemeHelper.formatBilingual(ctx, second.title)
-                } else {
-                    ""
-                }
-                "$symbol ${YaazhThemeHelper.formatBilingual(ctx, primary.title)}$govtTag$extra"
-            }
-            info.isSubhaMuhurtham -> "✦ " + YaazhLabels.pickCompact(ctx, "சுப முகூர்த்தம்", "Subha Muhurtham")
-            else -> ""
-        }
-        binding.panchangamHeroSpecialLine.text = line
-        binding.panchangamHeroSpecialLine.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE
-        binding.panchangamHeroEventsLine.visibility = View.GONE
-        renderHeroSpecialIcon(primary, info)
-    }
-
-    @Suppress("CyclomaticComplexMethod")
-    private fun renderHeroSpecialIcon(primary: org.fossify.calendar.tamil.models.DayObservance?, info: TamilDayInfo) {
-        val container = binding.panchangamHeroSpecialIcons
-        container.removeAllViews()
-        val ctx = requireContext()
-        val density = resources.displayMetrics.density
 
         val ordered = ArrayList<org.fossify.calendar.tamil.models.DayObservance>()
         primary?.let { ordered.add(it) }
@@ -290,42 +263,67 @@ class PanchangamFragment : Fragment() {
         info.observances.filter { it.category == ObservanceCategory.FESTIVAL }.forEach { obs ->
             if (obs !in ordered) ordered.add(obs)
         }
-
-        val iconResList = ordered.map { YaazhOccasionArtworkRegistry.resolve(it).illustrationRes }.distinct()
-        val shown = iconResList.take(MAX_HERO_SPECIAL_ICONS)
-        shown.forEachIndexed { index, iconRes ->
-            val obs = ordered.firstOrNull { YaazhOccasionArtworkRegistry.resolve(it).illustrationRes == iconRes }
-            container.addView(ImageView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt()).apply {
-                    marginStart = if (index > 0) (6 * density).toInt() else 0
-                }
-                contentDescription = obs?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) }
-                YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
-            })
+        info.observances.forEach { obs ->
+            if (obs !in ordered) ordered.add(obs)
         }
-        val overflow = iconResList.size - shown.size
+
+        val density = resources.displayMetrics.density
+        ordered.take(MAX_HERO_SPECIAL_ROWS).forEach { obs ->
+            val iconRes = YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
+            var name = YaazhThemeHelper.formatBilingual(ctx, obs.title)
+            if (obs.isGovtHoliday) {
+                name += " • " + YaazhLabels.pickCompact(ctx, "அரசு விடுமுறை", "Govt Holiday")
+            }
+            container.addView(buildHeroIconRow(iconRes, name, density, primary = obs == primary))
+        }
+        val overflow = ordered.size - minOf(ordered.size, MAX_HERO_SPECIAL_ROWS)
         if (overflow > 0) {
             container.addView(TextView(ctx).apply {
                 text = "+$overflow"
-                textSize = 12f
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ctx.getColor(R.color.yaazh_antique_gold_soft))
+            })
+        }
+        if (ordered.isEmpty() && info.isSubhaMuhurtham) {
+            container.addView(
+                buildHeroIconRow(
+                    YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes,
+                    YaazhLabels.pickCompact(ctx, "சுப முகூர்த்தம்", "Subha Muhurtham"),
+                    density,
+                    primary = true
+                )
+            )
+        }
+        container.visibility = if (container.childCount > 0) View.VISIBLE else View.GONE
+    }
+
+    private fun buildHeroIconRow(iconRes: Int, label: String, density: Float, primary: Boolean): LinearLayout {
+        val ctx = requireContext()
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * density).toInt() }
+            addView(ImageView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams((20 * density).toInt(), (20 * density).toInt())
+                contentDescription = label
+                YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+            })
+            addView(TextView(ctx).apply {
+                text = label
+                textSize = if (primary) 14f else 12f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(ctx.getColor(R.color.yaazh_antique_gold_bright))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = (4 * density).toInt() }
+                ).apply { marginStart = (6 * density).toInt() }
             })
         }
-        if (shown.isEmpty() && overflow == 0 && info.isSubhaMuhurtham) {
-            container.addView(ImageView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
-                contentDescription = YaazhLabels.pickCompact(ctx, "சுப முகூர்த்தம்", "Subha Muhurtham")
-                YaazhArtworkHelper.applyOccasionArtwork(
-                    this, YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
-                )
-            })
-        }
-        container.visibility = if (container.childCount > 0) View.VISIBLE else View.GONE
     }
 
     private fun renderLimbsSection(
@@ -502,41 +500,66 @@ class PanchangamFragment : Fragment() {
 
     private fun renderHeroEventsLine(events: List<Event>) {
         val ctx = requireContext()
+        val container = binding.panchangamHeroEventsContainer
+        container.removeAllViews()
         val sorted = events.sortedBy { it.startTS }
-        val first = sorted.firstOrNull()
-        if (first == null) {
-            binding.panchangamHeroEventsLine.visibility = View.GONE
+        if (sorted.isEmpty()) {
+            container.visibility = View.GONE
             return
         }
-        val timeStr = if (first.getIsAllDay()) {
-            YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
-        } else {
-            Formatter.getTimeFromTS(ctx, first.startTS)
-        }
-        val extra = if (sorted.size > 1) " (+${sorted.size - 1})" else ""
-        val displayTitle = YaazhEventTitleFormatter.displayTitle(ctx, first)
-        binding.panchangamHeroEventsLine.text = "📅 $displayTitle • $timeStr$extra"
-        binding.panchangamHeroEventsLine.visibility = View.VISIBLE
-        if (binding.panchangamHeroSpecialIcons.childCount == 0) {
-            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(first.yaazhEventType)
-            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, first.title)
+        val density = resources.displayMetrics.density
+        sorted.take(MAX_HERO_EVENT_ROWS).forEach { event ->
+            val timeStr = if (event.getIsAllDay()) {
+                YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
+            } else {
+                Formatter.getTimeFromTS(ctx, event.startTS)
+            }
+            val displayTitle = YaazhEventTitleFormatter.displayTitle(ctx, event)
+            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
+            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
             val iconRes = when {
                 categoryIconRes != 0 -> categoryIconRes
                 prefIconRes != 0 -> prefIconRes
                 else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
-                    first.title, first.importId
-                )?.illustrationRes ?: 0
+                    event.title, event.importId
+                )?.illustrationRes ?: R.drawable.art_yaazh_bell
             }
-            if (iconRes != 0) {
-                val density = resources.displayMetrics.density
-                binding.panchangamHeroSpecialIcons.addView(ImageView(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
-                    contentDescription = YaazhEventTitleFormatter.displayTitle(ctx, first)
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (2 * density).toInt() }
+                addView(ImageView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams((18 * density).toInt(), (18 * density).toInt())
+                    contentDescription = displayTitle
                     YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
                 })
-                binding.panchangamHeroSpecialIcons.visibility = View.VISIBLE
+                addView(TextView(ctx).apply {
+                    text = "$displayTitle · $timeStr"
+                    textSize = 12f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(ctx.getColor(R.color.yaazh_antique_gold_soft))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = (6 * density).toInt() }
+                })
             }
+            container.addView(row)
         }
+        val overflow = sorted.size - minOf(sorted.size, MAX_HERO_EVENT_ROWS)
+        if (overflow > 0) {
+            container.addView(TextView(ctx).apply {
+                text = "+$overflow"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ctx.getColor(R.color.yaazh_antique_gold_soft))
+            })
+        }
+        container.visibility = View.VISIBLE
     }
 
     private fun renderDaySection(
@@ -686,6 +709,7 @@ class PanchangamFragment : Fragment() {
         private const val SWIPE_MIN_VELOCITY_DP_PER_SEC = 120f
         private const val SWIPE_DOMINANCE_FACTOR = 2f
         private const val SWIPE_DEBOUNCE_MS = 350L
-        private const val MAX_HERO_SPECIAL_ICONS = 3
+        private const val MAX_HERO_SPECIAL_ROWS = 3
+        private const val MAX_HERO_EVENT_ROWS = 3
     }
 }

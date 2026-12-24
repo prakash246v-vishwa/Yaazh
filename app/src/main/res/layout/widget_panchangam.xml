@@ -23,10 +23,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
+            android:text="பஞ்சாங்கம்"
             android:textColor="@color/yaazh_antique_gold_bright"
             android:textSize="12sp"
-            android:textStyle="bold"
-            tools:text="பஞ்சாங்கம்" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_panchangam_tithi"

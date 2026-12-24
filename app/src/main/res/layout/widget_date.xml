@@ -69,6 +69,45 @@
             android:textSize="11sp"
             android:textStyle="bold"
             tools:text="தை 1" />
+        <LinearLayout
+            android:id="@+id/widget_special_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/tiny_margin">
+
+            <ImageView
+                android:id="@+id/widget_special_icon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/widget_special_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/yaazh_text_gold"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="பௌர்ணமி" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_panchangam_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingTop="2dp"
+            android:textColor="@color/md_grey_white"
+            android:textSize="10sp"
+            tools:text="திதி • நட்சத்திரம் • ராகு" />
 
     </LinearLayout>
 </RelativeLayout>

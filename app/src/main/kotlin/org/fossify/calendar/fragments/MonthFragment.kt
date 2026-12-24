@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.fragment.app.Fragment
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.EventActivity
@@ -20,13 +21,20 @@ import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.databinding.FragmentMonthBinding
 import org.fossify.calendar.databinding.TopNavigationBinding
+import org.fossify.calendar.dialogs.DeleteEventDialog
 import org.fossify.calendar.extensions.config
+import org.fossify.calendar.extensions.eventsHelper
+import org.fossify.calendar.extensions.updateWidgets
 import org.fossify.calendar.extensions.getViewBitmap
 import org.fossify.calendar.extensions.printBitmap
 import org.fossify.calendar.helpers.Config
 import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.helpers.EVENT_ID
+import org.fossify.calendar.helpers.DAY
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
+import org.fossify.calendar.helpers.MONTH
+import org.fossify.calendar.helpers.WEEK
+import org.fossify.calendar.helpers.YEAR
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
 import org.fossify.calendar.interfaces.MonthlyCalendar
@@ -49,6 +57,7 @@ import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.getFormattedMinutes
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
 
@@ -261,6 +270,126 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     }
 
     @Suppress("CyclomaticComplexMethod")
+    private fun showEventDetailSheet(
+        event: org.fossify.calendar.models.Event,
+        day: DayMonthly,
+        info: TamilDayInfo?,
+        iconRes: Int,
+        dateLabel: String,
+    ) {
+        val ctx = requireContext()
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        val density = resources.displayMetrics.density
+        val title = YaazhEventTitleFormatter.displayTitle(ctx, event)
+        val dialog = BottomSheetDialog(ctx)
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                (20 * density).toInt(), (16 * density).toInt(),
+                (20 * density).toInt(), (24 * density).toInt()
+            )
+            setBackgroundColor(palette.backgroundColor)
+        }
+
+        fun addLine(text: String, bold: Boolean = false, size: Float = 13f) {
+            if (text.isBlank()) return
+            content.addView(TextView(ctx).apply {
+                this.text = text
+                textSize = size
+                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (bold) palette.textColor else palette.mutedTextColor)
+                setPadding(0, (3 * density).toInt(), 0, 0)
+            })
+        }
+
+        val header = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(ImageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt())
+            contentDescription = title
+            YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+        })
+        header.addView(TextView(ctx).apply {
+            text = title
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textColor)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (12 * density).toInt()
+            }
+        })
+        content.addView(header)
+
+        addLine(dateLabel)
+        info?.let { addLine("${it.tamilDate.month.ta} ${it.tamilDate.dayOfMonth}") }
+        addLine(repeatLabel(ctx, event.repeatInterval))
+        val remindersText = event.getReminders()
+            .filter { it.minutes != org.fossify.calendar.helpers.REMINDER_OFF }
+            .joinToString(" • ") { ctx.getFormattedMinutes(it.minutes, true) }
+        if (remindersText.isNotBlank()) {
+            addLine(
+                YaazhLabels.pickCompact(ctx, "நினைவூட்டல்", "Reminders") + ": " + remindersText
+            )
+        }
+        addLine(event.location)
+        addLine(event.description)
+
+        val actions = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, (14 * density).toInt(), 0, 0)
+        }
+        actions.addView(android.widget.Button(ctx).apply {
+            text = YaazhLabels.pickCompact(ctx, "திருத்து", "Edit")
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener {
+                dialog.dismiss()
+                Intent(ctx, EventActivity::class.java).apply {
+                    putExtra(EVENT_ID, event.id)
+                    putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                    ctx.startActivity(this)
+                }
+            }
+        })
+        actions.addView(android.widget.Button(ctx).apply {
+            text = YaazhLabels.pickCompact(ctx, "நீக்கு", "Delete")
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (10 * density).toInt()
+            }
+            setOnClickListener {
+                val eventId = event.id ?: return@setOnClickListener
+                DeleteEventDialog(ctx, arrayListOf(eventId), event.repeatInterval > 0) {
+                    ensureBackgroundThread {
+                        ctx.eventsHelper.deleteEvent(eventId, true)
+                        activity?.runOnUiThread {
+                            dialog.dismiss()
+                            ctx.updateWidgets()
+                            updateCalendar()
+                        }
+                    }
+                }
+            }
+        })
+        content.addView(actions)
+
+        dialog.setContentView(content)
+        dialog.show()
+    }
+
+    private fun repeatLabel(ctx: Context, interval: Int): String {
+        val taEn = when {
+            interval == 0 -> "மீண்டும் இல்லை" to "Does not repeat"
+            YEAR != 0 && interval % YEAR == 0 -> "ஆண்டுதோறும்" to "Yearly"
+            MONTH != 0 && interval % MONTH == 0 -> "மாதந்தோறும்" to "Monthly"
+            WEEK != 0 && interval % WEEK == 0 -> "வாரந்தோறும்" to "Weekly"
+            DAY != 0 && interval % DAY == 0 -> "தினமும்" to "Daily"
+            else -> "தனிப்பயன் மீள்நிகழ்வு" to "Custom repeat"
+        }
+        return YaazhLabels.pickCompact(ctx, taEn.first, taEn.second)
+    }
+
+    @Suppress("CyclomaticComplexMethod")
     private fun populatePersonalSection(days: List<DayMonthly>, infoMap: Map<String, TamilDayInfo>) {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
@@ -296,11 +425,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     YaazhThemeHelper.formatBilingual(ctx, it.tamilDate.weekday)
                 } ?: ""
                 val daysLeft = org.joda.time.Days.daysBetween(today, date).days
-                val remaining = when {
-                    daysLeft == 0 -> YaazhLabels.pickCompact(ctx, "இன்று", "Today")
-                    daysLeft > 0 -> YaazhLabels.pickCompact(ctx, "இன்னும் $daysLeft நாள்", "$daysLeft days left")
-                    else -> ""
-                }
+                val remaining = if (daysLeft >= 0) YaazhLabels.countdownLabel(ctx, daysLeft) else ""
                 val timeLabel = if (event.getIsAllDay()) "" else " • " + Formatter.getTimeFromTS(ctx, event.startTS)
                 "$monthLabel ${date.dayOfMonth} • $weekdayLabel$timeLabel" +
                     if (remaining.isNotEmpty()) " • $remaining" else ""
@@ -312,11 +437,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, (3 * density).toInt(), 0, (3 * density).toInt())
                 setOnClickListener {
-                    Intent(ctx, EventActivity::class.java).apply {
-                        putExtra(EVENT_ID, event.id)
-                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
-                        ctx.startActivity(this)
-                    }
+                    showEventDetailSheet(event, day, infoMap[day.code], iconRes, dateLabel)
                 }
             }
             val iconView = ImageView(ctx).apply {

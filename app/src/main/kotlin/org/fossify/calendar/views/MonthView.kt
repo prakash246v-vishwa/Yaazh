@@ -305,8 +305,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
 
                     if (day.isThisMonth) {
                         val dayInfo = tamilInfoMap[day.code]
-                        val hasEventVisual = day.dayEvents.isNotEmpty() ||
-                            (dayInfo != null && tamilRenderer.hasOccasionIcon(dayInfo))
+                        // Only major festival artwork shrinks/raises the number;
+                        // minor icons and personal reminders never move it.
+                        val hasEventVisual = dayInfo != null && tamilRenderer.isFestivalIconDay(dayInfo)
                         drawDayNumber(canvas, dayNumber, xPosCenter, yPos, textPaint, hasEventVisual)
                     }
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(

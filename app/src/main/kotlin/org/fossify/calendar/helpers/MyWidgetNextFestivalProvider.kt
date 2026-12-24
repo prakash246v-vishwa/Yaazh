@@ -96,10 +96,8 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
         }
     }
 
-    private fun countdownLabel(context: Context, daysLeft: Int): String = when {
-        daysLeft <= 0 -> YaazhLabels.pickCompact(context, "இன்று", "Today")
-        daysLeft == 1 -> YaazhLabels.pickCompact(context, "நாளை", "Tomorrow")
-        else -> YaazhLabels.pickCompact(context, "இன்னும் $daysLeft நாள்", "$daysLeft days left")
+    private fun countdownLabel(context: Context, daysLeft: Int): String {
+        return YaazhLabels.countdownLabel(context, daysLeft)
     }
 
     private fun getComponentName(context: Context) = ComponentName(context, MyWidgetNextFestivalProvider::class.java)

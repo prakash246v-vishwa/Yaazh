@@ -54,7 +54,7 @@ class YaazhEventTitleFormatterTest {
     @Test
     fun `birthday age display tamil and english`() {
         val ev = event(type = "birthday", person = "அருண்", year = 2002, ageDisplay = 1)
-        assertEquals("அருண் 25வது பிறந்தநாள்", YaazhEventTitleFormatter.displayTitle(ev, isTamil = true))
+        assertEquals("அருணின் 25வது பிறந்தநாள்", YaazhEventTitleFormatter.displayTitle(ev, isTamil = true))
         assertEquals("அருண்'s 25th Birthday", YaazhEventTitleFormatter.displayTitle(ev, isTamil = false))
     }
 
@@ -70,11 +70,11 @@ class YaazhEventTitleFormatterTest {
             type = "wedding_anniversary", person = "கார்த்திக்", secondary = "மீனா", year = 2017, ageDisplay = 1
         )
         assertEquals(
-            "கார்த்திக் – மீனா 10வது திருமண நாள்",
+            "கார்த்திக் & மீனா 10வது திருமண நாள்",
             YaazhEventTitleFormatter.displayTitle(ev, isTamil = true)
         )
         assertEquals(
-            "கார்த்திக் – மீனா 10th Wedding Anniversary",
+            "கார்த்திக் & மீனா 10th Wedding Anniversary",
             YaazhEventTitleFormatter.displayTitle(ev, isTamil = false)
         )
     }
@@ -90,6 +90,12 @@ class YaazhEventTitleFormatterTest {
     fun `structured type without person falls back to title`() {
         val ev = event(type = "birthday", title = "Mom Birthday")
         assertEquals("Mom Birthday", YaazhEventTitleFormatter.displayTitle(ev, isTamil = true))
+    }
+
+    @Test
+    fun `birthday age tamil vowel-final name uses glide`() {
+        val ev = event(type = "birthday", person = "முரளி", year = 2002, ageDisplay = 1)
+        assertEquals("முரளியின் 25வது பிறந்தநாள்", YaazhEventTitleFormatter.displayTitle(ev, isTamil = true))
     }
 
     @Test

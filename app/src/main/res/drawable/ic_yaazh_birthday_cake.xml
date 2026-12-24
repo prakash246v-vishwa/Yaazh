@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Birthday cake: emerald tiers, gold candles and plate -->
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M22,4h4v7h-4z" />
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M12,10h24v3H12z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M10,13h28v9H10z" />
+    <path
+        android:fillColor="#FFF7E0"
+        android:pathData="M10,17h28v2.5H10z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M7,22h34v10H7z" />
+    <path
+        android:fillColor="#FFF7E0"
+        android:pathData="M7,26.5h34V29H7z" />
+    <path
+        android:fillColor="#8E6411"
+        android:pathData="M4,32h40v4H4z" />
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M14,15.5m-1.8,0a1.8,1.8 0,1 1,3.6 0a1.8,1.8 0,1 1,-3.6 0" />
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M24,15.5m-1.8,0a1.8,1.8 0,1 1,3.6 0a1.8,1.8 0,1 1,-3.6 0" />
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M34,15.5m-1.8,0a1.8,1.8 0,1 1,3.6 0a1.8,1.8 0,1 1,-3.6 0" />
+</vector>

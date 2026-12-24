@@ -75,13 +75,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
                                 } else {
                                     val eventDate = Formatter.getDateTimeFromTS(event.startTS).toLocalDate()
                                     val daysLeft = Days.daysBetween(today, eventDate).days
-                                    val whenLabel = when {
-                                        daysLeft <= 0 -> YaazhLabels.pickCompact(context, "இன்று", "Today")
-                                        daysLeft == 1 -> YaazhLabels.pickCompact(context, "நாளை", "Tomorrow")
-                                        else -> YaazhLabels.pickCompact(
-                                            context, "இன்னும் $daysLeft நாள்", "$daysLeft days left"
-                                        )
-                                    }
+                                    val whenLabel = YaazhLabels.countdownLabel(context, daysLeft)
                                     val title = YaazhEventTitleFormatter.displayTitle(context, event)
                                     setTextColor(rowId, textColor)
                                     setTextViewText(rowId, "$title • $whenLabel")

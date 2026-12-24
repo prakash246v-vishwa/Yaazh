@@ -12,15 +12,15 @@ import org.fossify.calendar.R
 object YaazhEventCategoryIcons {
 
     private val TYPE_ICONS = mapOf(
-        "birthday" to R.drawable.ic_occ_childrens_day,
-        "wedding_anniversary" to R.drawable.ic_occ_valentines_day,
+        "birthday" to R.drawable.ic_yaazh_birthday_cake,
+        "wedding_anniversary" to R.drawable.ic_yaazh_wedding_rings,
         "anniversary" to R.drawable.ic_occ_friendship_day,
-        "wedding" to R.drawable.ic_heritage_kalash,
-        "engagement" to R.drawable.ic_occ_raksha_bandhan,
+        "wedding" to R.drawable.ic_yaazh_wedding_couple,
+        "engagement" to R.drawable.ic_yaazh_engagement_ring,
         "memorial" to R.drawable.ic_heritage_lamp,
-        "housewarming" to R.drawable.ic_heritage_lotus,
-        "medical" to R.drawable.ic_event_available_vector,
-        "temple_visit" to R.drawable.art_yaazh_night_temple,
+        "housewarming" to R.drawable.ic_yaazh_house,
+        "medical" to R.drawable.ic_yaazh_medical,
+        "temple_visit" to R.drawable.ic_yaazh_temple,
         "family" to R.drawable.ic_people_outline_vector,
         "personal" to R.drawable.ic_yaazh_harp_vector,
         "meeting" to R.drawable.ic_event_available_vector,
