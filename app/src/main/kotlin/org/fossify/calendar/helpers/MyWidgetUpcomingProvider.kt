@@ -27,7 +27,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
-        val nowSec = Formatter.getNowSeconds()
+        val nowSec = getNowSeconds()
         val toSec = nowSec + UPCOMING_WINDOW_DAYS * SECONDS_PER_DAY
         context.eventsHelper.getEvents(nowSec.toLong(), toSec.toLong()) { events ->
             ensureBackgroundThread {
