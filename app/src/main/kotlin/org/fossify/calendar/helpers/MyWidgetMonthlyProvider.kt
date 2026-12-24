@@ -118,10 +118,8 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 }
                 setTextColor(id, textColor)
                 setTextSize(id, smallerFontSize)
-                setViewVisibility(
-                    id,
-                    if (displayWeekNumbers && weekDay != null && i < weekCount) View.VISIBLE else View.GONE
-                )
+                val showWeekNumber = displayWeekNumbers && weekDay != null && i < weekCount
+                setViewVisibility(id, if (showWeekNumber) View.VISIBLE else View.GONE)
             }
         }
 
