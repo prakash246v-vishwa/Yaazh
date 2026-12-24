@@ -108,13 +108,20 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
             setViewVisibility(R.id.week_num, if (displayWeekNumbers) View.VISIBLE else View.GONE)
         }
 
+        val weekCount = (days.size + COLUMN_COUNT - 1) / COLUMN_COUNT
         for (i in 0..5) {
             val id = res.getIdentifier("week_num_$i", "id", packageName)
+            val weekDay = days.getOrNull(i * COLUMN_COUNT + 3)
             views.apply {
-                setText(id, "${days[i * 7 + 3].weekOfYear}:")    // fourth day of the week matters at determining week of the year
+                if (weekDay != null && i < weekCount) {
+                    setText(id, "${weekDay.weekOfYear}:")    // fourth day of the week matters at determining week of the year
+                }
                 setTextColor(id, textColor)
                 setTextSize(id, smallerFontSize)
-                setViewVisibility(id, if (displayWeekNumbers) View.VISIBLE else View.GONE)
+                setViewVisibility(
+                    id,
+                    if (displayWeekNumbers && weekDay != null && i < weekCount) View.VISIBLE else View.GONE
+                )
             }
         }
 
@@ -144,6 +151,13 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         val weekRowHeights = days.chunked(COLUMN_COUNT).map { week ->
             val events = week.flatMap { it.dayEvents }.distinctBy { it.id to it.startTS }
             getEventRowHeight(context, eventFontSize, events)
+        }
+
+        for (i in days.size until 42) {
+            val id = res.getIdentifier("day_$i", "id", packageName)
+            if (id != 0) {
+                views.setViewVisibility(id, View.GONE)
+            }
         }
 
         for (i in days.indices) {

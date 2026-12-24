@@ -46,6 +46,16 @@ import org.fossify.calendar.helpers.DIM_PAST_EVENTS
 import org.fossify.calendar.helpers.DISPLAY_DESCRIPTION
 import org.fossify.calendar.helpers.DISPLAY_PAST_EVENTS
 import org.fossify.calendar.helpers.EVENTS_LIST_VIEW
+import org.fossify.calendar.helpers.YAAZH_BORDER_STYLE
+import org.fossify.calendar.helpers.YAAZH_DATE_BOX_STYLE
+import org.fossify.calendar.helpers.YAAZH_FONT_STYLE
+import org.fossify.calendar.helpers.YAAZH_HERITAGE_BG_PRESET
+import org.fossify.calendar.helpers.YAAZH_PANCHANGAM_CITY_ID
+import org.fossify.calendar.helpers.YAAZH_SHOW_TAMIL_IN_MONTH
+import org.fossify.calendar.helpers.YAAZH_SHOW_VIRATHAM_BADGES
+import org.fossify.calendar.helpers.YAAZH_TAMIL_LANGUAGE_MODE
+import org.fossify.calendar.helpers.YAAZH_TILE_ACCENT_COLOR
+import org.fossify.calendar.helpers.YAAZH_YEAR_VIEW_MODE
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS_COLOR
@@ -1179,6 +1189,17 @@ class SettingsActivity : SimpleActivity() {
                 put(HIGHLIGHT_WEEKENDS, config.highlightWeekends)
                 put(HIGHLIGHT_WEEKENDS_COLOR, config.highlightWeekendsColor)
                 put(ALLOW_CREATING_TASKS, config.allowCreatingTasks)
+                // YAAZH heritage & Tamil preferences (keys are the actual SharedPreferences keys)
+                put(YAAZH_SHOW_TAMIL_IN_MONTH, config.showTamilInMonth)
+                put(YAAZH_SHOW_VIRATHAM_BADGES, config.showVirathamBadges)
+                put(YAAZH_TAMIL_LANGUAGE_MODE, config.tamilLanguageMode)
+                put(YAAZH_PANCHANGAM_CITY_ID, config.panchangamCityId)
+                put(YAAZH_DATE_BOX_STYLE, config.dateBoxStyle)
+                put(YAAZH_BORDER_STYLE, config.borderStyle)
+                put(YAAZH_FONT_STYLE, config.yaazhFontStyle)
+                put(YAAZH_HERITAGE_BG_PRESET, config.heritageBgPreset)
+                put(YAAZH_TILE_ACCENT_COLOR, config.yaazhTileAccentColor)
+                put(YAAZH_YEAR_VIEW_MODE, config.yaazhYearViewMode)
             }
 
             exportSettings(configItems)

@@ -6,7 +6,9 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
@@ -35,6 +37,7 @@ import org.fossify.calendar.tamil.models.PanchangamInfo
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.LocalDate
+import kotlin.math.abs
 
 @Suppress("TooManyFunctions")
 class PanchangamFragment : Fragment() {
@@ -42,6 +45,7 @@ class PanchangamFragment : Fragment() {
     private val binding get() = _binding!!
     private var currentDate: LocalDate = LocalDate.now()
     private var lastInfo: TamilDayInfo? = null
+    private var lastSwipeNavTS = 0L
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -84,6 +88,38 @@ class PanchangamFragment : Fragment() {
         binding.panchangamAddEventBtn.setOnClickListener {
             requireContext().launchNewEventIntent(VirathamOccurrencePlanner.dateCode(currentDate))
         }
+        setupDaySwipe()
+    }
+
+    /**
+     * Single horizontal-fling detector on the scroll container.
+     * Vertical scrolling is untouched: the detector only claims flings that are
+     * clearly horizontal-dominant, everything else falls through to the ScrollView.
+     */
+    private fun setupDaySwipe() {
+        val density = resources.displayMetrics.density
+        val minDistancePx = SWIPE_MIN_DISTANCE_DP * density
+        val minVelocityPx = SWIPE_MIN_VELOCITY_DP_PER_SEC * density
+        val detector = GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                val horizontal = abs(dx) >= minDistancePx &&
+                    abs(dx) > abs(dy) * SWIPE_DOMINANCE_FACTOR &&
+                    abs(velocityX) >= minVelocityPx
+                if (!horizontal) return false
+                val now = System.currentTimeMillis()
+                if (now - lastSwipeNavTS < SWIPE_DEBOUNCE_MS) return true
+                lastSwipeNavTS = now
+                currentDate = if (dx < 0) currentDate.plusDays(1) else currentDate.minusDays(1)
+                loadPanchangam()
+                return true
+            }
+        })
+        binding.panchangamScroll.setOnTouchListener { _, event ->
+            detector.onTouchEvent(event)
+        }
     }
 
     override fun onResume() {
@@ -105,7 +141,7 @@ class PanchangamFragment : Fragment() {
         ensureBackgroundThread {
             val info = TamilPackRepository(ctx).getDayInfo(dateToLoad, city)
             activity?.runOnUiThread {
-                if (_binding != null) {
+                if (_binding != null && dateToLoad == currentDate) {
                     renderInfo(info, city, city.timeZoneId)
                 }
             }
@@ -216,6 +252,24 @@ class PanchangamFragment : Fragment() {
         binding.panchangamHeroSpecialLine.text = line
         binding.panchangamHeroSpecialLine.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE
         binding.panchangamHeroEventsLine.visibility = View.GONE
+        renderHeroSpecialIcon(primary, info)
+    }
+
+    private fun renderHeroSpecialIcon(primary: org.fossify.calendar.tamil.models.DayObservance?, info: TamilDayInfo) {
+        val iconView = binding.panchangamHeroSpecialIcon
+        val iconRes = when {
+            primary != null -> YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
+            info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+            else -> 0
+        }
+        if (iconRes == 0) {
+            iconView.visibility = View.GONE
+            iconView.contentDescription = null
+            return
+        }
+        YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
+        iconView.contentDescription = primary?.let { YaazhThemeHelper.formatBilingual(requireContext(), it.title) }
+        iconView.visibility = View.VISIBLE
     }
 
     private fun renderLimbsSection(
@@ -382,7 +436,7 @@ class PanchangamFragment : Fragment() {
                 val overrides = db.virathamOccurrenceDao().getAll()
                     .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
                 activity?.runOnUiThread {
-                    if (_binding != null) {
+                    if (_binding != null && TamilFormatter.parseDayCode(info.dayCode) == currentDate) {
                         renderDaySection(info, palette, events, configs, overrides)
                     }
                 }
@@ -406,6 +460,19 @@ class PanchangamFragment : Fragment() {
         val extra = if (sorted.size > 1) " (+${sorted.size - 1})" else ""
         binding.panchangamHeroEventsLine.text = "📅 ${first.title} • $timeStr$extra"
         binding.panchangamHeroEventsLine.visibility = View.VISIBLE
+        if (binding.panchangamHeroSpecialIcon.visibility != View.VISIBLE) {
+            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, first.title)
+            val iconRes = if (prefIconRes != 0) {
+                prefIconRes
+            } else {
+                YaazhOccasionArtworkRegistry.resolveForEventOrNull(first.title, first.importId)?.illustrationRes ?: 0
+            }
+            if (iconRes != 0) {
+                YaazhArtworkHelper.applyOccasionArtwork(binding.panchangamHeroSpecialIcon, iconRes)
+                binding.panchangamHeroSpecialIcon.contentDescription = first.title
+                binding.panchangamHeroSpecialIcon.visibility = View.VISIBLE
+            }
+        }
     }
 
     private fun renderDaySection(
@@ -551,5 +618,9 @@ class PanchangamFragment : Fragment() {
         private const val SPECIAL_CORNER_DP = 14f
         private const val SPECIAL_LIGHT_FILL_HEX = "#FBF0C8"
         private const val SPECIAL_DARK_FILL_HEX = "#2B2514"
+        private const val SWIPE_MIN_DISTANCE_DP = 48f
+        private const val SWIPE_MIN_VELOCITY_DP_PER_SEC = 120f
+        private const val SWIPE_DOMINANCE_FACTOR = 2f
+        private const val SWIPE_DEBOUNCE_MS = 350L
     }
 }
