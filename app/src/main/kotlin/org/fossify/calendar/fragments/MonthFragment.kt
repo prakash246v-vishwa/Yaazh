@@ -272,7 +272,6 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     @Suppress("CyclomaticComplexMethod")
     private fun showEventDetailSheet(
         event: org.fossify.calendar.models.Event,
-        day: DayMonthly,
         info: TamilDayInfo?,
         iconRes: Int,
         dateLabel: String,
@@ -437,7 +436,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, (3 * density).toInt(), 0, (3 * density).toInt())
                 setOnClickListener {
-                    showEventDetailSheet(event, day, infoMap[day.code], iconRes, dateLabel)
+                    showEventDetailSheet(event, infoMap[day.code], iconRes, dateLabel)
                 }
             }
             val iconView = ImageView(ctx).apply {

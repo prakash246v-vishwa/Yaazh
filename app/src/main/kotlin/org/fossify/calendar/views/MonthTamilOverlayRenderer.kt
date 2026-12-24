@@ -366,7 +366,14 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         return minOf(density * PERSONAL_ICON_DP, geom.dayWidth * PERSONAL_ICON_MAX_RATIO)
     }
 
-    private fun drawBitmapAt(canvas: Canvas, geom: MonthGridGeometry, bitmap: Bitmap?, left: Float, bottom: Float, size: Float) {
+    private fun drawBitmapAt(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        bitmap: Bitmap?,
+        left: Float,
+        bottom: Float,
+        size: Float,
+    ) {
         if (bitmap == null) return
         val iconSize = size.toInt().coerceAtLeast(1)
         geom.bgRectF.set(left, bottom - iconSize, left + iconSize, bottom)

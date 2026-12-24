@@ -230,6 +230,7 @@ class PanchangamFragment : Fragment() {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun renderHeroSpecialLine(info: TamilDayInfo) {
         val ctx = requireContext()
         val container = binding.panchangamHeroSpecialsContainer
@@ -498,6 +499,7 @@ class PanchangamFragment : Fragment() {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun renderHeroEventsLine(events: List<Event>) {
         val ctx = requireContext()
         val container = binding.panchangamHeroEventsContainer
