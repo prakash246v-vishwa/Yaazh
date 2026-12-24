@@ -4,11 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import org.fossify.calendar.R
+import org.fossify.calendar.activities.EventActivity
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.databinding.FragmentMonthBinding
@@ -18,6 +23,8 @@ import org.fossify.calendar.extensions.getViewBitmap
 import org.fossify.calendar.extensions.printBitmap
 import org.fossify.calendar.helpers.Config
 import org.fossify.calendar.helpers.DAY_CODE
+import org.fossify.calendar.helpers.EVENT_ID
+import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
 import org.fossify.calendar.interfaces.MonthlyCalendar
@@ -31,6 +38,7 @@ import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
 import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
@@ -241,9 +249,109 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     } else {
                         highlights.joinToString("  •  ")
                     }
+                    populatePersonalSection(days, infoMap)
                 }
             }
         }
+    }
+
+    private fun populatePersonalSection(days: List<DayMonthly>, infoMap: Map<String, TamilDayInfo>) {
+        val ctx = context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        val container = binding.monthPersonalContainer
+        container.removeAllViews()
+
+        val seen = HashSet<Pair<Long, Long>>()
+        val items = ArrayList<Pair<DayMonthly, org.fossify.calendar.models.Event>>()
+        for (day in days) {
+            if (!day.isThisMonth) continue
+            for (event in day.dayEvents.sortedBy { it.startTS }) {
+                val key = (event.id ?: 0L) to event.startTS
+                if (seen.add(key)) {
+                    items.add(day to event)
+                }
+            }
+        }
+        if (items.isEmpty()) {
+            binding.monthPersonalCard.beGone()
+            return
+        }
+        binding.monthPersonalHeader.text = YaazhLabels.pickCompact(
+            ctx, "இந்த மாத தனிப்பட்ட நிகழ்வுகள்", getString(R.string.yaazh_this_month_personal_events)
+        )
+        binding.monthPersonalHeader.setTextColor(palette.primaryColor)
+        val density = resources.displayMetrics.density
+        val today = org.joda.time.LocalDate.now()
+        items.take(MAX_PERSONAL_SECTION_ITEMS).forEach { (day, event) ->
+            val date = TamilFormatter.parseDayCode(day.code)
+            val dateLabel = if (date != null) {
+                val monthLabel = YaazhLabels.gregorianMonth(ctx, date.monthOfYear)
+                val weekdayLabel = infoMap[day.code]?.let {
+                    YaazhThemeHelper.formatBilingual(ctx, it.tamilDate.weekday)
+                } ?: ""
+                val daysLeft = org.joda.time.Days.daysBetween(today, date).days
+                val remaining = when {
+                    daysLeft == 0 -> YaazhLabels.pickCompact(ctx, "இன்று", "Today")
+                    daysLeft > 0 -> YaazhLabels.pickCompact(ctx, "இன்னும் $daysLeft நாள்", "$daysLeft days left")
+                    else -> ""
+                }
+                val timeLabel = if (event.getIsAllDay()) "" else " • " + Formatter.getTimeFromTS(ctx, event.startTS)
+                "$monthLabel ${date.dayOfMonth} • $weekdayLabel$timeLabel" +
+                    if (remaining.isNotEmpty()) " • $remaining" else ""
+            } else {
+                ""
+            }
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (3 * density).toInt(), 0, (3 * density).toInt())
+                setOnClickListener {
+                    Intent(ctx, EventActivity::class.java).apply {
+                        putExtra(EVENT_ID, event.id)
+                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                        ctx.startActivity(this)
+                    }
+                }
+            }
+            val iconView = ImageView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    (24 * density).toInt(), (24 * density).toInt()
+                )
+                contentDescription = event.title
+            }
+            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
+            val iconRes = if (prefIconRes != 0) {
+                prefIconRes
+            } else {
+                YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
+                    ?: R.drawable.art_yaazh_bell
+            }
+            YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
+            val textColumn = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = (8 * density).toInt()
+                }
+            }
+            textColumn.addView(TextView(ctx).apply {
+                text = event.title
+                textSize = 12f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(palette.textColor)
+            })
+            textColumn.addView(TextView(ctx).apply {
+                text = dateLabel
+                textSize = 10f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(palette.mutedTextColor)
+            })
+            row.addView(iconView)
+            row.addView(textColumn)
+            container.addView(row)
+        }
+        binding.monthPersonalCard.beVisible()
     }
 
     fun printCurrentView() {
@@ -253,6 +361,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             binding.monthHeritageBanner.beGone()
             binding.monthReminderStrip.beGone()
             binding.monthImportantDaysCard.beGone()
+            binding.monthPersonalCard.beGone()
             topValue.setTextColor(resources.getColor(org.fossify.commons.R.color.theme_light_text_color))
             binding.monthViewWrapper.togglePrintMode()
 
@@ -263,6 +372,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             binding.monthHeritageBanner.beVisible()
             binding.monthReminderStrip.beVisible()
             binding.monthImportantDaysCard.beVisible()
+            // Personal card visibility is restored by populatePersonalSection on next refresh;
+            // keep it hidden after print to avoid covering the printed area.
             topValue.setTextColor(requireContext().getProperTextColor())
             binding.monthViewWrapper.togglePrintMode()
         }
@@ -270,6 +381,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
     companion object {
         private const val MAX_MONTH_HIGHLIGHTS = 4
+        private const val MAX_PERSONAL_SECTION_ITEMS = 4
         private const val REMINDER_STRIP_CORNER_DP = 10f
     }
 }
@@ -364,6 +476,7 @@ private object MonthTamilChrome {
         topNavigationBinding.topRightArrow.setBackgroundResource(R.drawable.bg_yaazh_header_arrow_pill)
         YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
         YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
+        YaazhThemeHelper.styleCard(binding.monthPersonalCard, palette)
         binding.monthReminderText.setTextColor(palette.primaryColor)
         binding.monthTodayPanchangamLine.setTextColor(palette.mutedTextColor)
         binding.monthReminderChevron.setTextColor(palette.accentColor)

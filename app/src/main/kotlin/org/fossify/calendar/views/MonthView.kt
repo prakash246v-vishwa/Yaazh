@@ -37,8 +37,8 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val DAY_NUMBER_SCALE = 1.18f
         private const val FESTIVAL_NUMBER_SCALE = 0.95f
         private const val NORMAL_NUMBER_SCALE = 1.18f
-        private const val NORMAL_BASELINE_RATIO = 0.42f
-        private const val FESTIVAL_BASELINE_RATIO = 0.32f
+        private const val NORMAL_BASELINE_RATIO = 0.52f
+        private const val EVENT_BASELINE_RATIO = 0.36f
     }
 
     private var textPaint: Paint
@@ -304,7 +304,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                     }
 
                     if (day.isThisMonth) {
-                        drawDayNumber(canvas, dayNumber, xPosCenter, yPos, textPaint, tamilInfoMap[day.code])
+                        val dayInfo = tamilInfoMap[day.code]
+                        val hasEventVisual = day.dayEvents.isNotEmpty() ||
+                            (dayInfo != null && tamilRenderer.hasOccasionIcon(dayInfo))
+                        drawDayNumber(canvas, dayNumber, xPosCenter, yPos, textPaint, hasEventVisual)
                     }
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
@@ -318,7 +321,9 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             }
         }
 
-        if (!isMonthDayView) {
+        // Heritage month grid renders personal events as compact icons (see
+        // MonthTamilOverlayRenderer); full-width title bars are print-only now.
+        if (!isMonthDayView && isPrintVersion) {
             for (event in allEvents) {
                 drawEvent(event, canvas)
             }
@@ -441,16 +446,15 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         xPosCenter: Float,
         cellTopY: Float,
         textPaint: Paint,
-        info: TamilDayInfo?,
+        hasEventVisual: Boolean,
     ) {
-        val isFestival = info != null && tamilRenderer.isFestivalIconDay(info)
         val origDayTextSize = textPaint.textSize
-        textPaint.textSize = if (isFestival) {
+        textPaint.textSize = if (hasEventVisual) {
             origDayTextSize * FESTIVAL_NUMBER_SCALE
         } else {
             origDayTextSize * NORMAL_NUMBER_SCALE
         }
-        val baselineRatio = if (isFestival) FESTIVAL_BASELINE_RATIO else NORMAL_BASELINE_RATIO
+        val baselineRatio = if (hasEventVisual) EVENT_BASELINE_RATIO else NORMAL_BASELINE_RATIO
         val drawY = cellTopY + dayHeight * baselineRatio
         canvas.drawText(dayNumber, xPosCenter, drawY, textPaint)
         textPaint.textSize = origDayTextSize

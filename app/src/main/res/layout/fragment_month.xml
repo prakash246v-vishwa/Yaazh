@@ -116,7 +116,7 @@
         android:id="@+id/month_reminder_strip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_above="@+id/month_important_days_card"
+        android:layout_above="@+id/month_personal_card"
         android:layout_marginHorizontal="10dp"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="4dp"
@@ -168,6 +168,36 @@
             android:text="›"
             android:textSize="18sp"
             android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- This Month Personal Events Card -->
+    <LinearLayout
+        android:id="@+id/month_personal_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_above="@+id/month_important_days_card"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="7dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/month_personal_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/yaazh_this_month_personal_events"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/month_personal_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:orientation="vertical" />
     </LinearLayout>
 
     <!-- This Month Important Days Card -->

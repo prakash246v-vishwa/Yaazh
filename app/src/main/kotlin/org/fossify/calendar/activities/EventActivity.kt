@@ -216,8 +216,10 @@ private fun Activity.showYaazhReminderDialog(
         add(900)
         add(1800)
         add(3600)
+        add(7200)
         add(86400)
         add(172800)
+        add(259200)
         add(604800)
         add(currentSeconds)
     }
@@ -262,8 +264,10 @@ private fun yaazhReminderLabel(context: Context, seconds: Int): String = when (s
     900 -> YaazhLabels.pickCompact(context, "15 நிமிடம் முன்", "15 minutes before")
     1800 -> YaazhLabels.pickCompact(context, "30 நிமிடம் முன்", "30 minutes before")
     3600 -> YaazhLabels.pickCompact(context, "1 மணிநேரம் முன்", "1 hour before")
+    7200 -> YaazhLabels.pickCompact(context, "2 மணிநேரம் முன்", "2 hours before")
     86400 -> YaazhLabels.pickCompact(context, "1 நாள் முன்", "1 day before")
     172800 -> YaazhLabels.pickCompact(context, "2 நாள் முன்", "2 days before")
+    259200 -> YaazhLabels.pickCompact(context, "3 நாள் முன்", "3 days before")
     604800 -> YaazhLabels.pickCompact(context, "1 வாரம் முன்", "1 week before")
     else -> yaazhCustomReminderLabel(context, seconds)
 }

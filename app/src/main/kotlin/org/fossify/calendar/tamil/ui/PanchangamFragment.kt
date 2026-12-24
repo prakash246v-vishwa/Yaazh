@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.view.GestureDetector
@@ -259,20 +260,69 @@ class PanchangamFragment : Fragment() {
     }
 
     private fun renderHeroSpecialIcon(primary: org.fossify.calendar.tamil.models.DayObservance?, info: TamilDayInfo) {
-        val iconView = binding.panchangamHeroSpecialIcon
-        val iconRes = when {
-            primary != null -> YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
-            info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
-            else -> 0
+        val container = binding.panchangamHeroSpecialIcons
+        container.removeAllViews()
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+
+        val ordered = ArrayList<org.fossify.calendar.tamil.models.DayObservance>()
+        primary?.let { ordered.add(it) }
+        val priorityTypes = listOf(
+            org.fossify.calendar.tamil.models.VirathamType.AMAVASAI,
+            org.fossify.calendar.tamil.models.VirathamType.POURNAMI,
+            org.fossify.calendar.tamil.models.VirathamType.EKADASHI,
+            org.fossify.calendar.tamil.models.VirathamType.PRADOSHAM,
+            org.fossify.calendar.tamil.models.VirathamType.SANKATAHARA_CHATURTHI,
+            org.fossify.calendar.tamil.models.VirathamType.SASHTI,
+            org.fossify.calendar.tamil.models.VirathamType.KRITHIGAI,
+            org.fossify.calendar.tamil.models.VirathamType.THIRUVONAM,
+            org.fossify.calendar.tamil.models.VirathamType.SHIVARATRI,
+            org.fossify.calendar.tamil.models.VirathamType.CHATURTHI
+        )
+        priorityTypes.forEach { type ->
+            info.observances.firstOrNull { it.virathamType == type }?.let { obs ->
+                if (obs !in ordered) ordered.add(obs)
+            }
         }
-        if (iconRes == 0) {
-            iconView.visibility = View.GONE
-            iconView.contentDescription = null
-            return
+        info.observances.filter { it.category == ObservanceCategory.FESTIVAL }.forEach { obs ->
+            if (obs !in ordered) ordered.add(obs)
         }
-        YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
-        iconView.contentDescription = primary?.let { YaazhThemeHelper.formatBilingual(requireContext(), it.title) }
-        iconView.visibility = View.VISIBLE
+
+        val iconResList = ordered.map { YaazhOccasionArtworkRegistry.resolve(it).illustrationRes }.distinct()
+        val shown = iconResList.take(MAX_HERO_SPECIAL_ICONS)
+        shown.forEachIndexed { index, iconRes ->
+            val obs = ordered.firstOrNull { YaazhOccasionArtworkRegistry.resolve(it).illustrationRes == iconRes }
+            container.addView(ImageView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt()).apply {
+                    marginStart = if (index > 0) (6 * density).toInt() else 0
+                }
+                contentDescription = obs?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) }
+                YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+            })
+        }
+        val overflow = iconResList.size - shown.size
+        if (overflow > 0) {
+            container.addView(TextView(ctx).apply {
+                text = "+$overflow"
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ctx.getColor(R.color.yaazh_antique_gold_bright))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = (4 * density).toInt() }
+            })
+        }
+        if (shown.isEmpty() && overflow == 0 && info.isSubhaMuhurtham) {
+            container.addView(ImageView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
+                contentDescription = YaazhLabels.pickCompact(ctx, "சுப முகூர்த்தம்", "Subha Muhurtham")
+                YaazhArtworkHelper.applyOccasionArtwork(
+                    this, YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+                )
+            })
+        }
+        container.visibility = if (container.childCount > 0) View.VISIBLE else View.GONE
     }
 
     private fun renderLimbsSection(
@@ -463,7 +513,7 @@ class PanchangamFragment : Fragment() {
         val extra = if (sorted.size > 1) " (+${sorted.size - 1})" else ""
         binding.panchangamHeroEventsLine.text = "📅 ${first.title} • $timeStr$extra"
         binding.panchangamHeroEventsLine.visibility = View.VISIBLE
-        if (binding.panchangamHeroSpecialIcon.visibility != View.VISIBLE) {
+        if (binding.panchangamHeroSpecialIcons.childCount == 0) {
             val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, first.title)
             val iconRes = if (prefIconRes != 0) {
                 prefIconRes
@@ -471,9 +521,13 @@ class PanchangamFragment : Fragment() {
                 YaazhOccasionArtworkRegistry.resolveForEventOrNull(first.title, first.importId)?.illustrationRes ?: 0
             }
             if (iconRes != 0) {
-                YaazhArtworkHelper.applyOccasionArtwork(binding.panchangamHeroSpecialIcon, iconRes)
-                binding.panchangamHeroSpecialIcon.contentDescription = first.title
-                binding.panchangamHeroSpecialIcon.visibility = View.VISIBLE
+                val density = resources.displayMetrics.density
+                binding.panchangamHeroSpecialIcons.addView(ImageView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (40 * density).toInt())
+                    contentDescription = first.title
+                    YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+                })
+                binding.panchangamHeroSpecialIcons.visibility = View.VISIBLE
             }
         }
     }
@@ -625,5 +679,6 @@ class PanchangamFragment : Fragment() {
         private const val SWIPE_MIN_VELOCITY_DP_PER_SEC = 120f
         private const val SWIPE_DOMINANCE_FACTOR = 2f
         private const val SWIPE_DEBOUNCE_MS = 350L
+        private const val MAX_HERO_SPECIAL_ICONS = 3
     }
 }

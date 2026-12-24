@@ -64,6 +64,7 @@
     <string name="yaazh_add_new_event">+ புதிய நிகழ்வு சேர்க்க</string>
     <string name="yaazh_save_button">சேமிக்க</string>
     <string name="yaazh_this_month_important_days">இந்த மாத முக்கிய நாட்கள்</string>
+    <string name="yaazh_this_month_personal_events">இந்த மாத தனிப்பட்ட நிகழ்வுகள்</string>
     <string name="yaazh_view_all">அனைத்தும்</string>
     <string name="yaazh_view_full_list">முழு பட்டியலை பார்க்க</string>
     <string name="yaazh_tithi">திதி</string>
