@@ -114,7 +114,8 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
             val weekDay = days.getOrNull(i * COLUMN_COUNT + 3)
             views.apply {
                 if (weekDay != null && i < weekCount) {
-                    setText(id, "${weekDay.weekOfYear}:")    // fourth day of the week matters at determining week of the year
+                    // Fourth day of a week determines its week-of-year number
+                    setText(id, "${weekDay.weekOfYear}:")
                 }
                 setTextColor(id, textColor)
                 setTextSize(id, smallerFontSize)
