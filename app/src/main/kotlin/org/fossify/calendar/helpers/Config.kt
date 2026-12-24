@@ -452,7 +452,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(value) = prefs.edit().putBoolean(YAAZH_SHOW_PERSONAL_SECTION, value).apply()
 
     var personalSectionMaxItems: Int
-        get() = prefs.getInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, 4)
+        get() = prefs.getInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, DEFAULT_PERSONAL_SECTION_MAX_ITEMS)
         set(value) = prefs.edit().putInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, value).apply()
 
     var animationStyle: Int
