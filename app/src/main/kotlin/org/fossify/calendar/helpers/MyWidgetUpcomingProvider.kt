@@ -23,7 +23,7 @@ import org.joda.time.Days
 import org.joda.time.LocalDate
 
 class MyWidgetUpcomingProvider : AppWidgetProvider() {
-        private val NEW_EVENT_ACTION = "org.fossify.calendar.widget.UPCOMING_NEW_EVENT"
+        private val newEventAction = "org.fossify.calendar.widget.UPCOMING_NEW_EVENT"
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
@@ -100,7 +100,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == NEW_EVENT_ACTION) {
+        if (intent.action == newEventAction) {
             context.launchNewEventOrTaskActivity()
         } else {
             super.onReceive(context, intent)
@@ -111,7 +111,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
 
     private fun setupNewEventIntent(context: Context, views: RemoteViews) {
         Intent(context, MyWidgetUpcomingProvider::class.java).apply {
-            action = NEW_EVENT_ACTION
+            action = newEventAction
             val pendingIntent = PendingIntent.getBroadcast(
                 context, 0, this, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
