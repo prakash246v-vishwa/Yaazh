@@ -213,6 +213,14 @@ def main(argv: list[str]) -> int:
         menu_root = dump_ui()
         assert tap_by_text(menu_root, view_label), f"Could not tap {view_label} in view chooser"
         root = capture(out_dir, fname)
+        if fname == "10_day_view.png":
+            # Swipe verifications: left swipe -> next day, right swipe -> back.
+            adb("shell", "input", "swipe", "900", "1200", "200", "1200", "300", check=False)
+            time.sleep(1.5)
+            capture(out_dir, "10b_day_view_swipe_next.png")
+            adb("shell", "input", "swipe", "200", "1200", "900", "1200", "300", check=False)
+            time.sleep(1.5)
+            root = capture(out_dir, "10c_day_view_swipe_prev.png")
 
     # Dark Forest theme verification (Month + Festivals & Viratham)
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_more"):
