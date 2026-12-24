@@ -358,7 +358,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             }
             setOnClickListener {
                 val eventId = event.id ?: return@setOnClickListener
-                DeleteEventDialog(ctx, arrayListOf(eventId), event.repeatInterval > 0) {
+                DeleteEventDialog(requireActivity(), arrayListOf(eventId), event.repeatInterval > 0) {
                     ensureBackgroundThread {
                         ctx.eventsHelper.deleteEvent(eventId, true)
                         activity?.runOnUiThread {
@@ -431,6 +431,15 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             } else {
                 ""
             }
+            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
+            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
+            val iconRes = when {
+                categoryIconRes != 0 -> categoryIconRes
+                prefIconRes != 0 -> prefIconRes
+                else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                    event.title, event.importId
+                )?.illustrationRes ?: R.drawable.art_yaazh_bell
+            }
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -444,15 +453,6 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     (24 * density).toInt(), (24 * density).toInt()
                 )
                 contentDescription = event.title
-            }
-            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
-            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
-            val iconRes = when {
-                categoryIconRes != 0 -> categoryIconRes
-                prefIconRes != 0 -> prefIconRes
-                else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
-                    event.title, event.importId
-                )?.illustrationRes ?: R.drawable.art_yaazh_bell
             }
             YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
             val textColumn = LinearLayout(ctx).apply {
