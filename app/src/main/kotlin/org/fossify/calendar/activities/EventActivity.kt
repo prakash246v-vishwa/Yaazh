@@ -896,6 +896,7 @@ class EventActivity : SimpleActivity() {
         return container
     }
 
+    @Suppress("CyclomaticComplexMethod", "DestructuringDeclarationWithTooManyEntries", "ComplexCondition")
     private fun updateStructuredVisibility(option: YaazhEventTypeOption) {
         val structured = YaazhEventCategoryIcons.isStructuredType(option.id)
         structuredContainer.visibility = if (structured) View.VISIBLE else View.GONE

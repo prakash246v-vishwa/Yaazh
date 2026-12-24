@@ -20,8 +20,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.LocalDate
 
 class MyWidgetPanchangamProvider : AppWidgetProvider() {
-    private val OPEN_INTENT_ID = 71
-
+    
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
         ensureBackgroundThread {
@@ -56,9 +55,10 @@ class MyWidgetPanchangamProvider : AppWidgetProvider() {
                             R.id.widget_panchangam_tithi,
                             "${YaazhLabels.pickCompact(context, "திதி", "Tithi")}: $paksha - $tithi"
                         )
+                        val nakshatraLabel = YaazhLabels.pickCompact(context, "நட்சத்திரம்", "Nakshatra")
                         setTextViewText(
                             R.id.widget_panchangam_nakshatra,
-                            "${YaazhLabels.pickCompact(context, "நட்சத்திரம்", "Nakshatra")}: $nakshatra (P${p.nakshatraPadam})"
+                            "$nakshatraLabel: $nakshatra (P${p.nakshatraPadam})"
                         )
                         setTextViewText(R.id.widget_panchangam_sun, "$sunrise – $sunset")
                         setTextViewText(
@@ -91,11 +91,14 @@ class MyWidgetPanchangamProvider : AppWidgetProvider() {
             putExtra(VIEW_TO_OPEN, DAILY_VIEW)
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                OPEN_INTENT_ID,
+                OPEN_INTENT_ID_VALUE,
                 this,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_panchangam_holder, pendingIntent)
         }
+    }
+    companion object {
+        private const val OPEN_INTENT_ID_VALUE = 71
     }
 }

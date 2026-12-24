@@ -23,8 +23,7 @@ import org.joda.time.Days
 import org.joda.time.LocalDate
 
 class MyWidgetUpcomingProvider : AppWidgetProvider() {
-    private val OPEN_INTENT_ID = 73
-    private val NEW_EVENT_ACTION = "org.fossify.calendar.widget.UPCOMING_NEW_EVENT"
+        private val NEW_EVENT_ACTION = "org.fossify.calendar.widget.UPCOMING_NEW_EVENT"
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
@@ -124,7 +123,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         Intent(context, SplashActivity::class.java).apply {
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                OPEN_INTENT_ID,
+                OPEN_INTENT_ID_VALUE,
                 this,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -133,6 +132,8 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val OPEN_INTENT_ID_VALUE = 73
+
         private const val MAX_ROWS = 5
         private const val UPCOMING_WINDOW_DAYS = 180
         private const val SECONDS_PER_DAY = 86400L

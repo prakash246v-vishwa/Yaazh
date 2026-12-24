@@ -185,6 +185,7 @@ abstract class EventsDatabase : RoomDatabase() {
                 }
             }
         }
+        @Suppress("MagicNumber")
         private val MIGRATION_11_12 = object : Migration(11, 12) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.apply {

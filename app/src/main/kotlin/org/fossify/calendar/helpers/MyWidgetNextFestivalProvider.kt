@@ -24,8 +24,7 @@ import org.joda.time.Days
 import org.joda.time.LocalDate
 
 class MyWidgetNextFestivalProvider : AppWidgetProvider() {
-    private val OPEN_INTENT_ID = 72
-
+    
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
         ensureBackgroundThread {
@@ -68,7 +67,8 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                                 R.id.widget_next_festival_name,
                                 YaazhThemeHelper.formatBilingual(context, obs.title)
                             )
-                            val gregorian = "${YaazhLabels.gregorianMonth(context, date.monthOfYear)} ${date.dayOfMonth}"
+                            val monthLabel = YaazhLabels.gregorianMonth(context, date.monthOfYear)
+                            val gregorian = "$monthLabel ${date.dayOfMonth}"
                             val tamil = "${info.tamilDate.month.ta} ${info.tamilDate.dayOfMonth}"
                             setTextViewText(R.id.widget_next_festival_date, "$gregorian • $tamil")
                             val daysLeft = Days.daysBetween(today, date).days
@@ -110,7 +110,7 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
             putExtra(VIEW_TO_OPEN, DAILY_VIEW)
             val pendingIntent = PendingIntent.getActivity(
                 context,
-                OPEN_INTENT_ID,
+                OPEN_INTENT_ID_VALUE,
                 this,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -119,6 +119,8 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val OPEN_INTENT_ID_VALUE = 72
+
         private const val MAX_SCAN_DAYS = 62
     }
 }

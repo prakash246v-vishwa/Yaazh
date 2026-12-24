@@ -71,6 +71,7 @@ object YaazhEventTitleFormatter {
         return if (age >= 0) age else null
     }
 
+    @Suppress("MagicNumber")
     fun ordinal(value: Int): String {
         val suffix = when {
             value % 100 in 11..13 -> "th"

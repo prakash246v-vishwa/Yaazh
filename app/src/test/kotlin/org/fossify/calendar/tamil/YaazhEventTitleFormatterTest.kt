@@ -66,7 +66,9 @@ class YaazhEventTitleFormatterTest {
 
     @Test
     fun `wedding anniversary both names`() {
-        val ev = event(type = "wedding_anniversary", person = "கார்த்திக்", secondary = "மீனா", year = 2017, ageDisplay = 1)
+        val ev = event(
+            type = "wedding_anniversary", person = "கார்த்திக்", secondary = "மீனா", year = 2017, ageDisplay = 1
+        )
         assertEquals(
             "கார்த்திக் – மீனா 10வது திருமண நாள்",
             YaazhEventTitleFormatter.displayTitle(ev, isTamil = true)
