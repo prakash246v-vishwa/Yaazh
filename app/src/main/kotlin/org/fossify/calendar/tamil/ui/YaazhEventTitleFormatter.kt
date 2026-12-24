@@ -65,12 +65,13 @@ object YaazhEventTitleFormatter {
     }
 
     private fun tamilGenitive(name: String): String {
-        val vowelEndings = setOf('அ', 'ஆ', 'இ', 'ஈ', 'உ', 'ஊ', 'எ', 'ஏ', 'ஐ', 'ஒ', 'ஓ', 'ஔ')
+        val independentVowels = setOf('அ', 'ஆ', 'இ', 'ஈ', 'உ', 'ஊ', 'எ', 'ஏ', 'ஐ', 'ஒ', 'ஓ', 'ஔ')
+        val dependentVowelSigns = setOf('ா', 'ி', 'ீ', 'ு', 'ூ', 'ெ', 'ே', 'ை', 'ொ', 'ோ', 'ௌ')
         val lastChar = name.lastOrNull()
-        return if (lastChar != null && lastChar in vowelEndings) {
-            name + "யின்"
-        } else {
-            name + "இன்"
+        return when {
+            lastChar == '்' -> name.dropLast(1) + "இன்"
+            lastChar != null && (lastChar in independentVowels || lastChar in dependentVowelSigns) -> name + "யின்"
+            else -> name + "இன்"
         }
     }
 
