@@ -69,9 +69,9 @@ object YaazhEventTitleFormatter {
         val dependentVowelSigns = setOf('ா', 'ி', 'ீ', 'ு', 'ூ', 'ெ', 'ே', 'ை', 'ொ', 'ோ', 'ௌ')
         val lastChar = name.lastOrNull()
         return when {
-            lastChar == '்' -> name.dropLast(1) + "இன்"
+            lastChar == '்' -> name.dropLast(1) + "ின்"
             lastChar != null && (lastChar in independentVowels || lastChar in dependentVowelSigns) -> name + "யின்"
-            else -> name + "இன்"
+            else -> name + "ின்"
         }
     }
 
