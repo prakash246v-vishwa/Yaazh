@@ -68,6 +68,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     private var mDayCode = ""
     private var mPackageName = ""
     private var mLastHash = 0L
+    private var lastMonthIndex = Int.MIN_VALUE
     private var mCalendar: MonthlyCalendarImpl? = null
 
     var listener: NavigationListener? = null
@@ -143,7 +144,14 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 contentDescription = text
                 setTextColor(resources.getColor(R.color.yaazh_warm_cream_card, null))
             }
-            updateDays(days)
+            val monthIndex = currTargetDate.year * 12 + currTargetDate.monthOfYear
+            val direction = when {
+                lastMonthIndex == Int.MIN_VALUE || monthIndex == lastMonthIndex -> 0
+                monthIndex > lastMonthIndex -> 1
+                else -> -1
+            }
+            lastMonthIndex = monthIndex
+            updateDays(days, direction)
         }
     }
 
@@ -199,13 +207,65 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         binding.monthReminderStrip.setOnClickListener {
             (activity as? MainActivity)?.openPanchangamForDay(org.joda.time.LocalDate.now())
         }
+        binding.monthViewWrapper.monthSwipeCallback = { direction ->
+            if (direction > 0) {
+                listener?.goRight()
+            } else {
+                listener?.goLeft()
+            }
+        }
     }
 
-    private fun updateDays(days: ArrayList<DayMonthly>) {
+    private fun updateDays(days: ArrayList<DayMonthly>, direction: Int = 0) {
         binding.monthViewWrapper.updateDays(days, true) {
             (activity as MainActivity).openDayFromMonthly(Formatter.getDateTimeFromCode(it.code))
         }
+        binding.monthViewWrapper.post {
+            applyStableGridHeight(days)
+            if (direction != 0) {
+                animateMonthPage(direction)
+            }
+        }
         loadTamilMonthOverlay(days)
+    }
+
+    /**
+     * The grid height depends only on the month's row count and the wrapper width,
+     * never on how many personal events the lower section contains.
+     */
+    private fun applyStableGridHeight(days: List<DayMonthly>) {
+        val wrapper = binding.monthViewWrapper
+        val width = wrapper.width
+        if (width <= 0) return
+        val rows = ((days.size + 6) / 7).coerceIn(5, 6)
+        val targetHeight = (width * (GRID_HEADER_RATIO + rows * GRID_ROW_RATIO)).toInt()
+        if (wrapper.layoutParams.height != targetHeight) {
+            wrapper.layoutParams = wrapper.layoutParams.apply { height = targetHeight }
+            wrapper.requestLayout()
+        }
+    }
+
+    private fun animateMonthPage(direction: Int) {
+        val wrapper = binding.monthViewWrapper
+        if (!animationsEnabled()) return
+        val offset = wrapper.width * PAGE_TURN_OFFSET_RATIO * direction
+        wrapper.animate().cancel()
+        wrapper.translationX = offset
+        wrapper.alpha = 0f
+        wrapper.animate()
+            .translationX(0f)
+            .alpha(1f)
+            .setDuration(PAGE_TURN_DURATION_MS)
+            .start()
+    }
+
+    private fun animationsEnabled(): Boolean {
+        val scale = android.provider.Settings.Global.getFloat(
+            requireContext().contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        return scale > 0f
     }
 
     private fun loadTamilMonthOverlay(days: ArrayList<DayMonthly>) {
@@ -490,6 +550,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             binding.monthReminderStrip.beGone()
             binding.monthImportantDaysCard.beGone()
             binding.monthPersonalCard.beGone()
+            binding.monthLowerScroll.beGone()
             topValue.setTextColor(resources.getColor(org.fossify.commons.R.color.theme_light_text_color))
             binding.monthViewWrapper.togglePrintMode()
 
@@ -500,8 +561,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             binding.monthHeritageBanner.beVisible()
             binding.monthReminderStrip.beVisible()
             binding.monthImportantDaysCard.beVisible()
-            // Personal card visibility is restored by populatePersonalSection on next refresh;
-            // keep it hidden after print to avoid covering the printed area.
+            binding.monthLowerScroll.beVisible()
             topValue.setTextColor(requireContext().getProperTextColor())
             binding.monthViewWrapper.togglePrintMode()
         }
@@ -510,6 +570,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     companion object {
         private const val MAX_MONTH_HIGHLIGHTS = 4
         private const val MAX_PERSONAL_SECTION_ITEMS = 4
+        private const val GRID_HEADER_RATIO = 0.05f
+        private const val GRID_ROW_RATIO = 0.192f
+        private const val PAGE_TURN_OFFSET_RATIO = 0.08f
+        private const val PAGE_TURN_DURATION_MS = 300L
         private const val REMINDER_STRIP_CORNER_DP = 10f
     }
 }

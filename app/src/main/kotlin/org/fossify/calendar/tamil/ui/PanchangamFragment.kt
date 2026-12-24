@@ -50,6 +50,7 @@ class PanchangamFragment : Fragment() {
     private var currentDate: LocalDate = LocalDate.now()
     private var lastInfo: TamilDayInfo? = null
     private var lastSwipeNavTS = 0L
+    private var pendingNavDirection = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -71,10 +72,12 @@ class PanchangamFragment : Fragment() {
         }
         binding.panchangamPrevDay.setOnClickListener {
             currentDate = currentDate.minusDays(1)
+            pendingNavDirection = -1
             loadPanchangam()
         }
         binding.panchangamNextDay.setOnClickListener {
             currentDate = currentDate.plusDays(1)
+            pendingNavDirection = 1
             loadPanchangam()
         }
         binding.panchangamTodayChip.setOnClickListener {
@@ -118,6 +121,7 @@ class PanchangamFragment : Fragment() {
                 val now = System.currentTimeMillis()
                 if (now - lastSwipeNavTS < SWIPE_DEBOUNCE_MS) return true
                 lastSwipeNavTS = now
+                pendingNavDirection = if (dx < 0) 1 else -1
                 currentDate = if (dx < 0) currentDate.plusDays(1) else currentDate.minusDays(1)
                 loadPanchangam()
                 return true
@@ -154,7 +158,30 @@ class PanchangamFragment : Fragment() {
         }
     }
 
+    private fun animateDayPageIn() {
+        val direction = pendingNavDirection
+        pendingNavDirection = 0
+        if (direction == 0 || _binding == null) return
+        val scale = android.provider.Settings.Global.getFloat(
+            requireContext().contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        if (scale <= 0f) return
+        val scroll = binding.panchangamScroll
+        val density = resources.displayMetrics.density
+        scroll.animate().cancel()
+        scroll.translationX = direction * PAGE_TURN_OFFSET_DP * density
+        scroll.alpha = 0f
+        scroll.animate()
+            .translationX(0f)
+            .alpha(1f)
+            .setDuration(PAGE_TURN_DURATION_MS)
+            .start()
+    }
+
     private fun renderInfo(info: TamilDayInfo, city: CityLocation, tzId: String) {
+        animateDayPageIn()
         val ctx = requireContext()
         val palette = YaazhThemeHelper.getPalette(ctx)
         val use24h = ctx.config.use24HourFormat
@@ -713,5 +740,7 @@ class PanchangamFragment : Fragment() {
         private const val SWIPE_DEBOUNCE_MS = 350L
         private const val MAX_HERO_SPECIAL_ROWS = 3
         private const val MAX_HERO_EVENT_ROWS = 3
+        private const val PAGE_TURN_OFFSET_DP = 36f
+        private const val PAGE_TURN_DURATION_MS = 300L
     }
 }

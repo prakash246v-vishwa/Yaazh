@@ -2,6 +2,8 @@ package org.fossify.calendar.views
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import org.fossify.calendar.R
@@ -16,6 +18,7 @@ import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.ROW_COUNT
 import org.fossify.calendar.helpers.TYPE_EVENT
 import org.fossify.calendar.helpers.TYPE_TASK
+import kotlin.math.abs
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.commons.compose.extensions.getActivity
@@ -40,6 +43,33 @@ class MonthViewWrapper(
     private var inflater: LayoutInflater
     private var binding: MonthViewBinding
     private var dayClickCallback: ((day: DayMonthly) -> Unit)? = null
+
+    /** Month swipe callback: +1 = next month (swipe left), -1 = previous month (swipe right). */
+    var monthSwipeCallback: ((direction: Int) -> Unit)? = null
+
+    private val monthGestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+            if (e1 == null || monthSwipeCallback == null) return false
+            val dx = e2.x - e1.x
+            val dy = e2.y - e1.y
+            val density = resources.displayMetrics.density
+            val horizontal = abs(dx) >= SWIPE_MIN_DISTANCE_DP * density &&
+                abs(dx) > abs(dy) * SWIPE_DOMINANCE_FACTOR &&
+                abs(velocityX) >= SWIPE_MIN_VELOCITY_DP_PER_SEC * density
+            if (!horizontal) return false
+            monthSwipeCallback?.invoke(if (dx < 0) 1 else -1)
+            return true
+        }
+    })
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (monthSwipeCallback == null) {
+            return super.onInterceptTouchEvent(ev)
+        }
+        // Only claim the UP of a horizontal fling; vertical scrolling and taps pass through.
+        val handled = monthGestureDetector.onTouchEvent(ev)
+        return handled && ev.actionMasked == MotionEvent.ACTION_UP
+    }
 
     constructor(context: Context, attrs: AttributeSet) : this(context, attrs, 0)
 
@@ -205,5 +235,11 @@ class MonthViewWrapper(
 
     fun togglePrintMode() {
         binding.monthView.togglePrintMode()
+    }
+
+    companion object {
+        private const val SWIPE_MIN_DISTANCE_DP = 48f
+        private const val SWIPE_MIN_VELOCITY_DP_PER_SEC = 120f
+        private const val SWIPE_DOMINANCE_FACTOR = 2f
     }
 }

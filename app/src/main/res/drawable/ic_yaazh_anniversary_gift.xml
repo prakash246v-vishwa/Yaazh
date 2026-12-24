@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Gift box with bow -->
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M24,14c-6,-1 -9,-4 -9,-7 0,-2.5 4,-4 6,-1.5C23,7 24,10 24,14zM24,14c6,-1 9,-4 9,-7 0,-2.5 -4,-4 -6,-1.5C25,7 24,10 24,14z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M8,14h32v7H8z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M11,21h26v21H11z" />
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M22,14h4v28h-4z" />
+</vector>

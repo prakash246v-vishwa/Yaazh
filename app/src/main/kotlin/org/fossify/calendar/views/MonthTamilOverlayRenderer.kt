@@ -399,7 +399,26 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     }
 
     private fun bitmapFor(resId: Int): Bitmap? {
-        return bitmapCache.getOrPut(resId) { YaazhArtworkHelper.getOccasionBitmap(context, resId) }
+        return bitmapCache.getOrPut(resId) {
+            YaazhArtworkHelper.getOccasionBitmap(context, resId) ?: renderDrawableBitmap(resId)
+        }
+    }
+
+    /** Vector drawables cannot be decoded by BitmapFactory; render them manually. */
+    private fun renderDrawableBitmap(resId: Int): Bitmap? {
+        val drawable = androidx.core.content.ContextCompat.getDrawable(context, resId)?.mutate() ?: return null
+        val targetPx = (PERSONAL_ICON_DP * density * BITMAP_RASTER_SCALE).toInt().coerceAtLeast(1)
+        val width = if (drawable.intrinsicWidth > 0) targetPx else targetPx
+        val height = if (drawable.intrinsicHeight > 0) {
+            (targetPx * drawable.intrinsicHeight / drawable.intrinsicWidth.coerceAtLeast(1)).coerceAtLeast(1)
+        } else {
+            targetPx
+        }
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, width, height)
+        drawable.draw(canvas)
+        return bitmap
     }
 
     private fun drawOverflowMarker(
@@ -567,6 +586,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val TAMIL_CORNER_PAD_DP = 4f
         private const val TAMIL_TOP_BASELINE_FACTOR = 1.2f
         private const val PERSONAL_ICON_DP = 18f
+        private const val BITMAP_RASTER_SCALE = 3f
         private const val PERSONAL_ICON_GAP_DP = 2f
         private const val TILE_ICON_TOP_DP = 3f
         private const val PERSONAL_ICON_MAX_RATIO = 0.34f
