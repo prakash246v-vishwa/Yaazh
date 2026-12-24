@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.fragments
 
 import android.content.Context
@@ -48,6 +50,7 @@ import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTime
 
+@Suppress("TooManyFunctions")
 class MonthFragment : Fragment(), MonthlyCalendar {
     private var mTextColor = 0
     private var mShowWeekNumbers = false
@@ -255,6 +258,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun populatePersonalSection(days: List<DayMonthly>, infoMap: Map<String, TamilDayInfo>) {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)

@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.tamil.ui
 
 import android.annotation.SuppressLint
@@ -259,6 +261,7 @@ class PanchangamFragment : Fragment() {
         renderHeroSpecialIcon(primary, info)
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun renderHeroSpecialIcon(primary: org.fossify.calendar.tamil.models.DayObservance?, info: TamilDayInfo) {
         val container = binding.panchangamHeroSpecialIcons
         container.removeAllViews()

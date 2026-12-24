@@ -232,8 +232,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         tInfo: TamilDayInfo?,
         y: Int,
         xPos: Float,
-        xPosCenter: Float,
-        textY: Float,
+        @Suppress("UNUSED_PARAMETER") xPosCenter: Float,
+        @Suppress("UNUSED_PARAMETER") textY: Float,
     ): Int {
         if (geom.isMonthDayView) return 0
         val cfg = context.config
@@ -347,7 +347,10 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         }
     }
 
-    private fun eligiblePersonalEvents(day: DayMonthly, geom: MonthGridGeometry): List<org.fossify.calendar.models.Event> {
+    private fun eligiblePersonalEvents(
+        day: DayMonthly,
+        geom: MonthGridGeometry,
+    ): List<org.fossify.calendar.models.Event> {
         if (!day.isThisMonth || geom.isPrintVersion) return emptyList()
         return day.dayEvents.sortedBy { it.startTS }
     }
@@ -363,7 +366,14 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         return bitmapCache.getOrPut(resId) { YaazhArtworkHelper.getOccasionBitmap(context, resId) }
     }
 
-    private fun drawCornerBitmap(canvas: Canvas, geom: MonthGridGeometry, bitmap: Bitmap?, xPos: Float, bottom: Float, leftSide: Boolean) {
+    private fun drawCornerBitmap(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        bitmap: Bitmap?,
+        xPos: Float,
+        bottom: Float,
+        leftSide: Boolean,
+    ) {
         if (bitmap == null) return
         val iconSize = minOf(
             density * PERSONAL_ICON_DP,
@@ -378,7 +388,13 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
 
-    private fun drawOverflowMarker(canvas: Canvas, geom: MonthGridGeometry, xPos: Float, tileBottom: Float, overflowCount: Int) {
+    private fun drawOverflowMarker(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        xPos: Float,
+        tileBottom: Float,
+        overflowCount: Int,
+    ) {
         festivalNamePaint.color = res.getColor(R.color.yaazh_emerald_dark, null)
         val label = "+$overflowCount"
         val rightEdge = xPos + geom.dayWidth - density * CORNER_PAD_DP
