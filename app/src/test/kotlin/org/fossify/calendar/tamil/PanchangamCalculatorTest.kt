@@ -19,7 +19,9 @@ class PanchangamCalculatorTest {
         assertThat(info.rahuKalam.endMinutes).isAtMost(info.sunsetMinutes)
         assertThat(info.yamagandam.startMinutes).isAtLeast(info.sunriseMinutes)
         assertThat(info.kuligai.startMinutes).isAtLeast(info.sunriseMinutes)
-        assertThat(info.rahuKalam.endMinutes - info.rahuKalam.startMinutes).isIn(60..90)
+        val aprilSlot = (info.sunsetMinutes - info.sunriseMinutes) / 8
+        assertThat(info.rahuKalam.endMinutes - info.rahuKalam.startMinutes)
+            .isWithin(1).of(aprilSlot)
     }
 
     @Test
