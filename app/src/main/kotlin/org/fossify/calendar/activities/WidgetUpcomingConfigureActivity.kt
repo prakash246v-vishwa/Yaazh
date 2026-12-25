@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.activities
 
 import android.app.Activity
