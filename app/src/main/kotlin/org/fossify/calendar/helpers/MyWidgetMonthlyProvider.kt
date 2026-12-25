@@ -18,6 +18,9 @@ import org.fossify.calendar.extensions.*
 import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.MEDIUM_ALPHA
 import org.joda.time.DateTime
@@ -276,6 +279,18 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private fun addDayNumber(context: Context, views: RemoteViews, day: DayMonthly, textColor: Int, id: Int) {
         val newRemoteView = RemoteViews(context.packageName, R.layout.day_monthly_number_view).apply {
             setText(R.id.day_monthly_number_id, day.value.toString())
+            val tamilDay = TamilFormatter.parseDayCode(day.code)?.let { date ->
+                runCatching {
+                    TamilPackRepository(context).getDayInfo(date, CityRepository.getSelectedCity(context))
+                        .tamilDate.dayOfMonth.toString()
+                }.getOrNull()
+            }
+            if (tamilDay != null) {
+                setText(R.id.widget_tamil_day_number, tamilDay)
+                setViewVisibility(R.id.widget_tamil_day_number, View.VISIBLE)
+            } else {
+                setViewVisibility(R.id.widget_tamil_day_number, View.GONE)
+            }
             setTextSize(R.id.day_monthly_number_id, context.getWidgetFontSize() - 3f)
 
             if (day.isToday) {

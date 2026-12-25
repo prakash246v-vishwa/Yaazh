@@ -29,4 +29,16 @@
         android:textSize="@dimen/normal_text_size"
         tools:text="1" />
 
+    <TextView
+        android:id="@+id/widget_tamil_day_number"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/day_monthly_number_id"
+        android:gravity="center_horizontal"
+        android:maxLines="1"
+        android:textColor="@color/yaazh_text_gold"
+        android:textSize="8sp"
+        android:textStyle="bold"
+        tools:text="17" />
+
 </RelativeLayout>

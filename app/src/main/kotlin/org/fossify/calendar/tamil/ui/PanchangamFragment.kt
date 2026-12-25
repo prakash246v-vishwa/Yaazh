@@ -25,6 +25,16 @@ import org.fossify.calendar.helpers.EVENT_ID
 import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NALLA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KULIGAI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YAMA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_RAHU
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_SUN
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KARANAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YOGAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NAKSHATRA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_TITHI
 import org.fossify.calendar.helpers.getActivityToOpen
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.data.VirathamOccurrenceEntity
@@ -183,7 +193,7 @@ class PanchangamFragment : Fragment() {
             return
         }
         val density = resources.displayMetrics.density
-        scroll.translationX = direction * PAGE_TURN_OFFSET_DP * density
+        scroll.translationX = direction * YaazhDesignTokens.PAGE_TURN_OFFSET_DP * density
         scroll.alpha = 0f
         scroll.animate()
             .translationX(0f)
@@ -247,6 +257,7 @@ class PanchangamFragment : Fragment() {
         )
 
         renderHeroSpecialLine(info)
+        applyPanchangamFieldVisibility()
         renderLimbsSection(p, palette, tzId, use24h)
         renderTimingsSection(p, palette, use24h)
         renderSpecialSection(info, palette)
@@ -349,7 +360,7 @@ class PanchangamFragment : Fragment() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (2 * density).toInt() }
             addView(ImageView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams((20 * density).toInt(), (20 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams((YaazhDesignTokens.ICON_SIZE_MEDIUM_DP * density).toInt(), (YaazhDesignTokens.ICON_SIZE_MEDIUM_DP * density).toInt())
                 contentDescription = label
                 YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
             })
@@ -364,6 +375,23 @@ class PanchangamFragment : Fragment() {
                 ).apply { marginStart = (6 * density).toInt() }
             })
         }
+    }
+
+    private fun applyPanchangamFieldVisibility() {
+        val cfg = requireContext().config
+        fun vis(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
+        binding.panchangamTithiBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_TITHI))
+        binding.panchangamNakshatraBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_NAKSHATRA))
+        binding.panchangamYogamBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_YOGAM))
+        binding.panchangamKaranamBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_KARANAM))
+        binding.panchangamSunBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_SUN))
+        binding.panchangamRahuBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_RAHU))
+        binding.panchangamYamaBox.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_YAMA))
+        val kuligaiVis = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_KULIGAI))
+        binding.panchangamKuligaiLabel.visibility = kuligaiVis
+        binding.panchangamKuligaiRow.visibility = kuligaiVis
+        binding.panchangamNallaNeramRow.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_NALLA))
+        binding.panchangamGowriRow.visibility = vis(cfg.panchangamFieldVisible(YAAZH_PANCH_SHOW_GOWRI))
     }
 
     private fun renderLimbsSection(
@@ -573,7 +601,7 @@ class PanchangamFragment : Fragment() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (2 * density).toInt() }
                 addView(ImageView(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams((18 * density).toInt(), (18 * density).toInt())
+                    layoutParams = LinearLayout.LayoutParams((YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt(), (YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt())
                     contentDescription = displayTitle
                     YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
                 })

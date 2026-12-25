@@ -234,6 +234,16 @@ const val DEFAULT_SCALE_PERCENT = 100
 const val SMART_ROW_CELLS = 35
 const val DEFAULT_WIDGET_UPCOMING_COUNT = 5
 const val DEFAULT_PERSONAL_SECTION_MAX_ITEMS = 4
+const val YAAZH_PANCH_SHOW_TITHI = "yaazh_panch_show_tithi"
+const val YAAZH_PANCH_SHOW_NAKSHATRA = "yaazh_panch_show_nakshatra"
+const val YAAZH_PANCH_SHOW_YOGAM = "yaazh_panch_show_yogam"
+const val YAAZH_PANCH_SHOW_KARANAM = "yaazh_panch_show_karanam"
+const val YAAZH_PANCH_SHOW_SUN = "yaazh_panch_show_sun"
+const val YAAZH_PANCH_SHOW_RAHU = "yaazh_panch_show_rahu"
+const val YAAZH_PANCH_SHOW_YAMA = "yaazh_panch_show_yama"
+const val YAAZH_PANCH_SHOW_KULIGAI = "yaazh_panch_show_kuligai"
+const val YAAZH_PANCH_SHOW_NALLA = "yaazh_panch_show_nalla"
+const val YAAZH_PANCH_SHOW_GOWRI = "yaazh_panch_show_gowri"
 const val YEAR_MODE_TAMIL_CARDS = 0
 const val YEAR_MODE_MINI_GRIDS = 1
 

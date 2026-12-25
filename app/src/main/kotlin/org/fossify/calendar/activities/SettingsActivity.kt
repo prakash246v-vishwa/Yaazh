@@ -51,6 +51,16 @@ import org.fossify.calendar.helpers.YAAZH_DATE_BOX_STYLE
 import org.fossify.calendar.helpers.YAAZH_FONT_STYLE
 import org.fossify.calendar.helpers.YAAZH_HERITAGE_BG_PRESET
 import org.fossify.calendar.helpers.YAAZH_PANCHANGAM_CITY_ID
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_TITHI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NAKSHATRA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YOGAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KARANAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_SUN
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_RAHU
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YAMA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KULIGAI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NALLA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
 import org.fossify.calendar.helpers.YAAZH_SHOW_TAMIL_IN_MONTH
 import org.fossify.calendar.helpers.YAAZH_SHOW_VIRATHAM_BADGES
 import org.fossify.calendar.helpers.YAAZH_TAMIL_LANGUAGE_MODE
@@ -89,7 +99,7 @@ import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
 import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
-import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGREGORIAN_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
@@ -1266,6 +1276,12 @@ class SettingsActivity : SimpleActivity() {
                     YAAZH_SCALE_FESTIVAL_ICON, YAAZH_SCALE_PERSONAL_ICON, YAAZH_SCALE_FESTIVAL_NAME,
                     YAAZH_SCALE_CELL_HEIGHT, YAAZH_SCALE_BORDER_THICKNESS, YAAZH_SCALE_CORNER_RADIUS
                 ).forEach { key -> put(key, config.scalePercent(key)) }
+                listOf(
+                    YAAZH_PANCH_SHOW_TITHI, YAAZH_PANCH_SHOW_NAKSHATRA, YAAZH_PANCH_SHOW_YOGAM,
+                    YAAZH_PANCH_SHOW_KARANAM, YAAZH_PANCH_SHOW_SUN, YAAZH_PANCH_SHOW_RAHU,
+                    YAAZH_PANCH_SHOW_YAMA, YAAZH_PANCH_SHOW_KULIGAI, YAAZH_PANCH_SHOW_NALLA,
+                    YAAZH_PANCH_SHOW_GOWRI
+                ).forEach { key -> put(key, config.panchangamFieldVisible(key)) }
             }
 
             exportSettings(configItems)

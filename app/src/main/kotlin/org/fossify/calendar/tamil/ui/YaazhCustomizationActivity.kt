@@ -36,6 +36,16 @@ import org.fossify.calendar.helpers.HERITAGE_BG_CREAM
 import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.HERITAGE_BG_EMERALD_MIST
 import org.fossify.calendar.helpers.HERITAGE_BG_TEMPLE_GOLD
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NALLA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KULIGAI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YAMA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_RAHU
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_SUN
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KARANAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YOGAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NAKSHATRA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_TITHI
 import org.fossify.calendar.helpers.ACCOUNT_BAR_COMPACT
 import org.fossify.calendar.helpers.ACCOUNT_BAR_HIDDEN
 import org.fossify.calendar.helpers.ACCOUNT_BAR_STANDARD
@@ -103,6 +113,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private var selWidgetCategories = ""
     private val colorTemps = mutableMapOf<String, Int>()
     private val scaleTemps = mutableMapOf<String, Int>()
+    private val panchTemps = mutableMapOf<String, Boolean>()
     private val cycleValueViews = mutableMapOf<String, TextView>()
     private val colorSwatchViews = mutableMapOf<String, View>()
     private val sampleCells = mutableListOf<LinearLayout>()
@@ -237,6 +248,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             config.widgetUpcomingCategories = selWidgetCategories
             colorTemps.forEach { (key, value) -> config.setCustomColor(key, value) }
             scaleTemps.forEach { (key, value) -> config.setScalePercent(key, value) }
+            panchTemps.forEach { (key, value) -> config.setPanchangamFieldVisible(key, value) }
             YaazhThemeHelper.applyPresetToFossifyTheme(this, selectedThemePreset)
             updateWidgets()
             toast(R.string.yaazh_customization_saved)
@@ -381,6 +393,21 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ColorSlot(YAAZH_COLOR_CELL_BG_GOVT, "அரசு விடுமுறை பின்னணி", "Govt Cell", 0xFFFBF0C8.toInt()),
         ColorSlot(YAAZH_COLOR_CELL_BG_FESTIVAL, "பண்டிகை பின்னணி", "Festival Cell", 0xFFFFFDF7.toInt()),
         ColorSlot(YAAZH_COLOR_BORDER_NORMAL, "விளிம்பு நிறம்", "Border Color", 0xFFD9C08A.toInt())
+    )
+
+    private data class PanchFieldSlot(val key: String, val labelTa: String, val labelEn: String)
+
+    private val PANCH_FIELD_SLOTS = listOf(
+        PanchFieldSlot(YAAZH_PANCH_SHOW_TITHI, "திதி", "Tithi"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_NAKSHATRA, "நட்சத்திரம்", "Nakshatra"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_YOGAM, "யோகம்", "Yogam"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_KARANAM, "கரணம்", "Karanam"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_SUN, "சூரிய உதயம்/அஸ்தமனம்", "Sunrise/Sunset"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_RAHU, "ராகு காலம்", "Rahu Kalam"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_YAMA, "எமகண்டம்", "Yamagandam"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_KULIGAI, "குளிகை", "Kuligai"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_NALLA, "நல்ல நேரம்", "Nalla Neram"),
+        PanchFieldSlot(YAAZH_PANCH_SHOW_GOWRI, "கௌரி நல்ல நேரம்", "Gowri Nalla Neram")
     )
 
     private val scaleSlots: List<ScaleSlot> = listOf(
@@ -653,6 +680,15 @@ class YaazhCustomizationActivity : SimpleActivity() {
         sectionTitle(parent, "நிறங்கள்", "Colors")
         colorSlots.forEach { slot -> colorRow(parent, slot) }
 
+        sectionTitle(parent, "பஞ்சாங்கம் புலங்கள்", "Panchangam Fields")
+        PANCH_FIELD_SLOTS.forEach { slot ->
+            cycleRow(parent, "panch_${slot.key}", slot.labelTa, slot.labelEn, {
+                visibilityLabel(panchTemps[slot.key] ?: true)
+            }) {
+                panchTemps[slot.key] = !(panchTemps[slot.key] ?: true)
+            }
+        }
+
         sectionTitle(parent, "விட்ஜெட் நினைவூட்டல்கள்", "Reminder Widget")
         cycleRow(parent, "widgetCount", "உருப்படிகள் எண்ணிக்கை", "Visible Events", { selWidgetCount.toString() }) {
             selWidgetCount = if (selWidgetCount >= 5) 1 else selWidgetCount + 1
@@ -770,6 +806,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
             ANIMATION_DURATION_SLOW -> YaazhLabels.pickCompact(this, "மெதுவாக", "Slow")
             else -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Normal")
         }
+        PANCH_FIELD_SLOTS.forEach { slot ->
+            cycleValueViews["panch_${slot.key}"]?.text = visibilityLabel(panchTemps[slot.key] ?: true)
+        }
         cycleValueViews["widgetCount"]?.text = selWidgetCount.toString()
         cycleValueViews["widgetCats"]?.text = widgetCategoryLabel()
         scaleSlots.forEach { slot ->
@@ -806,6 +845,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selPersonalMax = 4
         selWidgetCount = 5
         selWidgetCategories = ""
+        panchTemps.keys.forEach { panchTemps[it] = true }
         renderColorSwatches()
         refreshAdvancedValues()
         refreshPreview()

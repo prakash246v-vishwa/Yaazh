@@ -482,6 +482,11 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getString(YAAZH_WIDGET_UPCOMING_CATEGORIES, "") ?: ""
         set(value) = prefs.edit().putString(YAAZH_WIDGET_UPCOMING_CATEGORIES, value).apply()
 
+    fun panchangamFieldVisible(prefKey: String): Boolean = prefs.getBoolean(prefKey, true)
+
+    fun setPanchangamFieldVisible(prefKey: String, visible: Boolean) =
+        prefs.edit().putBoolean(prefKey, visible).apply()
+
     var customThemesJson: String
         get() = prefs.getString(YAAZH_CUSTOM_THEMES_JSON, "") ?: ""
         set(value) = prefs.edit().putString(YAAZH_CUSTOM_THEMES_JSON, value).apply()
