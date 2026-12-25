@@ -397,7 +397,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
     private data class PanchFieldSlot(val key: String, val labelTa: String, val labelEn: String)
 
-    private val PANCH_FIELD_SLOTS = listOf(
+    private val panchFieldSlots = listOf(
         PanchFieldSlot(YAAZH_PANCH_SHOW_TITHI, "திதி", "Tithi"),
         PanchFieldSlot(YAAZH_PANCH_SHOW_NAKSHATRA, "நட்சத்திரம்", "Nakshatra"),
         PanchFieldSlot(YAAZH_PANCH_SHOW_YOGAM, "யோகம்", "Yogam"),
@@ -681,7 +681,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         colorSlots.forEach { slot -> colorRow(parent, slot) }
 
         sectionTitle(parent, "பஞ்சாங்கம் புலங்கள்", "Panchangam Fields")
-        PANCH_FIELD_SLOTS.forEach { slot ->
+        panchFieldSlots.forEach { slot ->
             cycleRow(parent, "panch_${slot.key}", slot.labelTa, slot.labelEn, {
                 visibilityLabel(panchTemps[slot.key] ?: true)
             }) {
@@ -806,7 +806,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             ANIMATION_DURATION_SLOW -> YaazhLabels.pickCompact(this, "மெதுவாக", "Slow")
             else -> YaazhLabels.pickCompact(this, "வழக்கமானது", "Normal")
         }
-        PANCH_FIELD_SLOTS.forEach { slot ->
+        panchFieldSlots.forEach { slot ->
             cycleValueViews["panch_${slot.key}"]?.text = visibilityLabel(panchTemps[slot.key] ?: true)
         }
         cycleValueViews["widgetCount"]?.text = selWidgetCount.toString()

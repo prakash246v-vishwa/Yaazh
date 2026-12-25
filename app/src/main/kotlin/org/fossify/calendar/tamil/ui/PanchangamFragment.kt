@@ -360,7 +360,8 @@ class PanchangamFragment : Fragment() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (2 * density).toInt() }
             addView(ImageView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams((YaazhDesignTokens.ICON_SIZE_MEDIUM_DP * density).toInt(), (YaazhDesignTokens.ICON_SIZE_MEDIUM_DP * density).toInt())
+                val iconPx = (YaazhDesignTokens.ICON_SIZE_MEDIUM_DP * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
                 contentDescription = label
                 YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
             })
@@ -601,7 +602,8 @@ class PanchangamFragment : Fragment() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (2 * density).toInt() }
                 addView(ImageView(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams((YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt(), (YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt())
+                    val iconPx = (YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt()
+                    layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
                     contentDescription = displayTitle
                     YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
                 })
