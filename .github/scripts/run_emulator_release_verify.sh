@@ -30,3 +30,8 @@ if [[ $SCRIPT_RC -ne 0 ]]; then
 fi
 
 python3 .github/scripts/build_contact_sheet.py screenshots screenshots/yaazh_occasion_contact_sheet.png "${GITHUB_SHA:-$(git rev-parse --short=9 HEAD)}"
+
+# AUD-11: run instrumentation tests while the emulator introduced by this job is still up.
+# Foss flavor is the primary instrumentation flavor (Gplay is compile/JVM-verified in the
+# build job); connected test failures fail this job and upload reports via the workflow step.
+./gradlew connectedFossDebugAndroidTest --no-daemon
