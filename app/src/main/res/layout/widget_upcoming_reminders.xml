@@ -38,7 +38,7 @@
                 android:id="@+id/widget_upcoming_add"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@null"
                 android:contentDescription="@string/create_new_event"
                 tools:ignore="ContentDescription" />
         </LinearLayout>
