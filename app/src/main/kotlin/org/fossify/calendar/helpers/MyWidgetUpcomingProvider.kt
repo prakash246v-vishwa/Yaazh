@@ -61,7 +61,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
                 Log.w(TAG, "Upcoming widget update failed: ${e.javaClass.simpleName}")
                 runCatching { updateWithFallback(context) }
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }
@@ -222,7 +222,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         private const val TAG = "YaazhWidgetUpcoming"
         private const val OPEN_INTENT_ID_VALUE = 73
         private const val MAX_ROWS = 5
-        private const val FETCH_LIMIT = 10
+        private const val FETCH_LIMIT = 50
         private const val UPCOMING_WINDOW_DAYS = 400
         private const val SECONDS_PER_DAY = 86400L
         private const val PREFS_NAME = "yaazh_widget_upcoming"

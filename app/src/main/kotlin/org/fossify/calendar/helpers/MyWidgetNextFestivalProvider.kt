@@ -91,7 +91,7 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                     appWidgetManager.updateAppWidget(widgetId, views)
                 }
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }
