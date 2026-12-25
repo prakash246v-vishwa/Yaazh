@@ -67,21 +67,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
     }
 
     private fun updateWidgets(context: Context) {
-        val nowSec = getNowSeconds()
-        val toSec = nowSec + UPCOMING_WINDOW_DAYS * SECONDS_PER_DAY
-        val hiddenIds = GoogleHolidayCalendarClassifier.hiddenCalendarIds(
-            context.eventsHelper.getCalendarsSync()
-        )
-        var upcoming: List<org.fossify.calendar.models.Event> = emptyList()
-        context.eventsHelper.getEventsSync(nowSec, toSec, -1L, true, "") { events ->
-            upcoming = events
-                .asSequence()
-                .filter { !it.isTask() && it.calendarId !in hiddenIds }
-                .sortedBy { it.startTS }
-                .distinctBy { it.id to it.startTS }
-                .take(MAX_ROWS)
-                .toList()
-        }
+        val upcoming = fetchUpcomingEvents(context)
         val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
         appWidgetManager.getAppWidgetIds(getComponentName(context)).forEach { widgetId ->
             val views = buildViews(context, upcoming, widgetId)
@@ -208,9 +194,35 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
     }
 
     companion object {
+        /**
+         * Single source for the widget query: future occurrences (recurring events
+         * already expanded by the events helper), holiday calendars excluded,
+         * chronological order. Per-widget category/count filtering happens in
+         * buildViews, so fetch generously (FETCH_LIMIT) before filtering.
+         */
+        internal fun fetchUpcomingEvents(context: Context): List<org.fossify.calendar.models.Event> {
+            val nowSec = getNowSeconds()
+            val toSec = nowSec + UPCOMING_WINDOW_DAYS * SECONDS_PER_DAY
+            val hiddenIds = GoogleHolidayCalendarClassifier.hiddenCalendarIds(
+                context.eventsHelper.getCalendarsSync()
+            )
+            var upcoming: List<org.fossify.calendar.models.Event> = emptyList()
+            context.eventsHelper.getEventsSync(nowSec, toSec, -1L, true, "") { events ->
+                upcoming = events
+                    .asSequence()
+                    .filter { !it.isTask() && it.calendarId !in hiddenIds }
+                    .sortedBy { it.startTS }
+                    .distinctBy { it.id to it.startTS }
+                    .take(FETCH_LIMIT)
+                    .toList()
+            }
+            return upcoming
+        }
+
         private const val TAG = "YaazhWidgetUpcoming"
         private const val OPEN_INTENT_ID_VALUE = 73
         private const val MAX_ROWS = 5
+        private const val FETCH_LIMIT = 10
         private const val UPCOMING_WINDOW_DAYS = 400
         private const val SECONDS_PER_DAY = 86400L
         private const val PREFS_NAME = "yaazh_widget_upcoming"
