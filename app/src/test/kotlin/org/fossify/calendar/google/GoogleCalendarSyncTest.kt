@@ -106,6 +106,60 @@ class GoogleCalendarSyncTest {
     }
 
     @Test
+    fun `all day Google event preserves date in non UTC default timezone`() {
+        val previousZone = DateTimeZone.getDefault()
+        DateTimeZone.setDefault(DateTimeZone.forID("Asia/Kolkata"))
+        try {
+            val dto = GoogleEventDto(
+                id = "pongal_2027_tz",
+                summary = "Thai Pongal",
+                start = GoogleEventDateTime(date = "2027-01-15"),
+                end = GoogleEventDateTime(date = "2027-01-16")
+            )
+            val local = GoogleCalendarMapper.toLocalEvent(
+                dto = dto,
+                accountEmail = "dev@gmail.com",
+                googleCalendarId = "primary",
+                localCalendarId = 2L
+            )!!
+            assertThat(org.fossify.calendar.helpers.Formatter.getDayCodeFromTS(local.startTS))
+                .isEqualTo("20270115")
+            val pushed = GoogleCalendarMapper.toGoogleEventDto(local)
+            assertThat(pushed.start?.date).isEqualTo("2027-01-15")
+            assertThat(pushed.end?.date).isEqualTo("2027-01-16")
+        } finally {
+            DateTimeZone.setDefault(previousZone)
+        }
+    }
+
+    @Test
+    fun `exdate extraction handles DATE values and multiple dates`() {
+        assertThat(
+            GoogleMapperHelpers.extractExdates(
+                listOf("EXDATE;VALUE=DATE:2027-01-24,2027-01-25")
+            )
+        ).containsExactly("20270124", "20270125").inOrder()
+        assertThat(
+            GoogleMapperHelpers.extractExdates(
+                listOf(
+                    "EXDATE;TZID=Asia/Kolkata:20270201T183000",
+                    "RRULE:FREQ=WEEKLY;INTERVAL=1"
+                )
+            )
+        ).containsExactly("20270201")
+    }
+
+    @Test
+    fun `provider composite ids parse strictly`() {
+        assertThat(GoogleProviderSync.isProviderComposite("provider|dev@gmail.com|42")).isTrue()
+        assertThat(GoogleProviderSync.isProviderComposite("primary")).isFalse()
+        assertThat(GoogleProviderSync.providerIdFromComposite("provider|dev@gmail.com|42")).isEqualTo(42)
+        assertThat(GoogleProviderSync.providerIdFromComposite("provider|dev@gmail.com|notanumber")).isNull()
+        assertThat(GoogleProviderSync.providerIdFromComposite("primary")).isNull()
+        assertThat(GoogleProviderSync.providerIdFromComposite("provider|dev@gmail.com|")).isNull()
+    }
+
+    @Test
     fun `api client lists calendars handles incremental syncToken 410 and 401 auth expiry`() {
         server.enqueue(
             MockResponse().setBody(
