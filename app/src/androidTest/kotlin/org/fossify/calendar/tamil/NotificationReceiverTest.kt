@@ -112,7 +112,7 @@ class NotificationReceiverTest {
         while (System.currentTimeMillis() < deadline) {
             val found = runCatching {
                 val pfd = uiAutomation.executeShellCommand("dumpsys alarm")
-                val text = BufferedReader(InputStreamReader(pfd.fileDescriptor)).readText()
+                val text = BufferedReader(InputStreamReader(java.io.FileInputStream(pfd.fileDescriptor))).readText()
                 pfd.close()
                 text.contains(needle)
             }.getOrDefault(false)
