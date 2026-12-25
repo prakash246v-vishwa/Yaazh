@@ -26,7 +26,7 @@ class NotificationReceiver : BroadcastReceiver() {
             try {
                 handleIntent(context, intent)
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }
