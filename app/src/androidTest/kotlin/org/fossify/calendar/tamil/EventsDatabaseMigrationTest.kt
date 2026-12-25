@@ -44,7 +44,7 @@ class EventsDatabaseMigrationTest {
                 "1440, 0, -1, 0, 0, 0, 31536000, 0, 0, " +
                 "'', '', 'test-import-42', 'Asia/Kolkata', 0, 7, 0, 1767225600, " +
                 "'simple-calendar', 0, -16734432, 0" +
-                if (includeV11Columns) ", 0, 1" else ""
+                if (includeV11Columns) ", 0, 1)" else ")"
         )
     }
 
