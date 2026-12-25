@@ -128,6 +128,14 @@ def main(argv: list[str]) -> int:
     # Screen 1: Monthly View (also verifies no popup after appRunCount=0 on MainActivity)
     root = capture(out_dir, "02_month_view.png")
 
+    # Next-month capture (smart-row evidence; best-effort, does not fail the run)
+    if tap_by_resource_id(root, "com.yaazh.calendar:id/top_right_arrow"):
+        time.sleep(1.5)
+        root = capture(out_dir, "02b_month_next.png")
+        if tap_by_resource_id(root, "com.yaazh.calendar:id/top_left_arrow"):
+            time.sleep(1.5)
+            root = dump_ui()
+
     # Screen 8: Panchangam Tab
     if tap_by_resource_id(root, "com.yaazh.calendar:id/nav_panchangam"):
         root = capture(out_dir, "03_panchangam_view.png")
