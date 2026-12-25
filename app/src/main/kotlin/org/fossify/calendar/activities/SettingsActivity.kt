@@ -99,7 +99,7 @@ import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
 import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
-import org.fossify.calendar.helpers.YAAZH_SCALE_GREGREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
