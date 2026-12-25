@@ -13,24 +13,24 @@ import org.fossify.calendar.R
 object YaazhEventCategoryIcons {
 
     private val TYPE_ICONS = mapOf(
-        "birthday" to R.drawable.ic_yaazh_birthday_cake,
-        "wedding_anniversary" to R.drawable.ic_yaazh_wedding_rings,
-        "anniversary" to R.drawable.ic_yaazh_anniversary_gift,
-        "wedding" to R.drawable.ic_yaazh_wedding_couple,
-        "engagement" to R.drawable.ic_yaazh_engagement_ring,
-        "memorial" to R.drawable.ic_heritage_lamp,
-        "housewarming" to R.drawable.ic_yaazh_house,
-        "medical" to R.drawable.ic_yaazh_medical,
-        "temple_visit" to R.drawable.ic_yaazh_temple,
-        "family" to R.drawable.ic_yaazh_family,
-        "personal" to R.drawable.ic_yaazh_personal,
-        "meeting" to R.drawable.ic_yaazh_meeting,
-        "appointment" to R.drawable.ic_yaazh_appointment,
-        "travel" to R.drawable.ic_yaazh_travel,
-        "education" to R.drawable.ic_yaazh_education,
-        "work" to R.drawable.ic_yaazh_work,
-        "other" to R.drawable.ic_yaazh_other_event,
-        "custom" to R.drawable.ic_heritage_peacock
+        "birthday" to R.drawable.ic_yaazh2_birthday,
+        "wedding_anniversary" to R.drawable.ic_yaazh2_wedding_anniversary,
+        "anniversary" to R.drawable.ic_yaazh2_anniversary,
+        "wedding" to R.drawable.ic_yaazh2_wedding,
+        "engagement" to R.drawable.ic_yaazh2_engagement,
+        "memorial" to R.drawable.ic_yaazh2_memorial,
+        "housewarming" to R.drawable.ic_yaazh2_housewarming,
+        "medical" to R.drawable.ic_yaazh2_medical,
+        "temple_visit" to R.drawable.ic_yaazh2_temple_visit,
+        "family" to R.drawable.ic_yaazh2_family,
+        "personal" to R.drawable.ic_yaazh2_personal,
+        "meeting" to R.drawable.ic_yaazh2_meeting,
+        "appointment" to R.drawable.ic_yaazh2_appointment,
+        "travel" to R.drawable.ic_yaazh2_travel,
+        "education" to R.drawable.ic_yaazh2_education,
+        "work" to R.drawable.ic_yaazh2_work,
+        "other" to R.drawable.ic_yaazh2_other,
+        "custom" to R.drawable.ic_yaazh2_custom
     )
 
     private val TYPE_LABELS = mapOf(

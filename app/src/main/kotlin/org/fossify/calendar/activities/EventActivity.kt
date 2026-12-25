@@ -309,24 +309,24 @@ private data class YaazhEventTypeOption(
 )
 
 private val YAAZH_EVENT_TYPES = listOf(
-    YaazhEventTypeOption("birthday", "பிறந்தநாள்", "Birthday", R.drawable.ic_yaazh_birthday_cake, "#C2185B", true, listOf(1440, 0), "பிறந்தநாள்", "Birthday"),
-    YaazhEventTypeOption("wedding_anniversary", "திருமண நாள்", "Wedding Anniversary", R.drawable.ic_yaazh_wedding_rings, "#8E24AA", true, listOf(10080, 1440, 0), "திருமண நாள்", "Wedding Anniversary"),
-    YaazhEventTypeOption("anniversary", "ஆண்டுவிழா", "Anniversary", R.drawable.ic_yaazh_anniversary_gift, "#B45309", true, listOf(1440, 0), "ஆண்டுவிழா", "Anniversary"),
-    YaazhEventTypeOption("engagement", "நிச்சயதார்த்தம்", "Engagement", R.drawable.ic_yaazh_engagement_ring, "#0E7490", false, listOf(1440, 0), "நிச்சயதார்த்தம்", "Engagement"),
-    YaazhEventTypeOption("wedding", "திருமணம்", "Wedding", R.drawable.ic_yaazh_wedding_couple, "#9D174D", false, listOf(1440, 0), "திருமணம்", "Wedding"),
-    YaazhEventTypeOption("memorial", "நினைவு நாள்", "Memorial", R.drawable.ic_heritage_lamp, "#57534E", true, listOf(1440), "நினைவு நாள்", "Memorial"),
-    YaazhEventTypeOption("housewarming", "கிரகப்பிரவேசம்", "Housewarming", R.drawable.ic_yaazh_house, "#B45309", false, listOf(10080, 1440), "கிரகப்பிரவேசம்", "Housewarming"),
-    YaazhEventTypeOption("medical", "மருத்துவம்", "Medical", R.drawable.ic_yaazh_medical, "#0F766E", false, listOf(1440, 30), "மருத்துவ சந்திப்பு", "Medical Appointment"),
-    YaazhEventTypeOption("temple_visit", "கோவில் தரிசனம்", "Temple Visit", R.drawable.ic_yaazh_temple, "#92400E", false, listOf(1440), "கோவில் தரிசனம்", "Temple Visit"),
-    YaazhEventTypeOption("family", "குடும்ப நிகழ்வு", "Family Event", R.drawable.ic_yaazh_family, "#0F5132", false, listOf(1440), "குடும்ப நிகழ்வு", "Family Event"),
-    YaazhEventTypeOption("personal", "தனிப்பட்ட நிகழ்வு", "Personal Event", R.drawable.ic_yaazh_personal, "#1A6B45", false, emptyList(), "தனிப்பட்ட நிகழ்வு", "Personal Event"),
-    YaazhEventTypeOption("meeting", "கூட்டம்", "Meeting", R.drawable.ic_yaazh_meeting, "#2563EB", false, listOf(30), "கூட்டம்", "Meeting"),
-    YaazhEventTypeOption("appointment", "சந்திப்பு", "Appointment", R.drawable.ic_yaazh_appointment, "#4F46E5", false, listOf(30), "சந்திப்பு", "Appointment"),
-    YaazhEventTypeOption("travel", "பயணம்", "Travel", R.drawable.ic_yaazh_travel, "#0284C7", false, listOf(1440), "பயணம்", "Travel"),
-    YaazhEventTypeOption("education", "கல்வி", "Education", R.drawable.ic_yaazh_education, "#7C3AED", false, listOf(1440), "கல்வி", "Education"),
-    YaazhEventTypeOption("work", "வேலை", "Work", R.drawable.ic_yaazh_work, "#92400E", false, listOf(30), "வேலை", "Work"),
-    YaazhEventTypeOption("other", "மற்றவை", "Other", R.drawable.ic_yaazh_other_event, "#556157", false, emptyList()),
-    YaazhEventTypeOption("custom", "தனிப்பயன்", "Custom", R.drawable.ic_heritage_peacock, "#8E6411", false, emptyList())
+    YaazhEventTypeOption("birthday", "பிறந்தநாள்", "Birthday", R.drawable.ic_yaazh2_birthday, "#C2185B", true, listOf(1440, 0), "பிறந்தநாள்", "Birthday"),
+    YaazhEventTypeOption("wedding_anniversary", "திருமண நாள்", "Wedding Anniversary", R.drawable.ic_yaazh2_wedding_anniversary, "#8E24AA", true, listOf(10080, 1440, 0), "திருமண நாள்", "Wedding Anniversary"),
+    YaazhEventTypeOption("anniversary", "ஆண்டுவிழா", "Anniversary", R.drawable.ic_yaazh2_anniversary, "#B45309", true, listOf(1440, 0), "ஆண்டுவிழா", "Anniversary"),
+    YaazhEventTypeOption("engagement", "நிச்சயதார்த்தம்", "Engagement", R.drawable.ic_yaazh2_engagement, "#0E7490", false, listOf(1440, 0), "நிச்சயதார்த்தம்", "Engagement"),
+    YaazhEventTypeOption("wedding", "திருமணம்", "Wedding", R.drawable.ic_yaazh2_wedding, "#9D174D", false, listOf(1440, 0), "திருமணம்", "Wedding"),
+    YaazhEventTypeOption("memorial", "நினைவு நாள்", "Memorial", R.drawable.ic_yaazh2_memorial, "#57534E", true, listOf(1440), "நினைவு நாள்", "Memorial"),
+    YaazhEventTypeOption("housewarming", "கிரகப்பிரவேசம்", "Housewarming", R.drawable.ic_yaazh2_housewarming, "#B45309", false, listOf(10080, 1440), "கிரகப்பிரவேசம்", "Housewarming"),
+    YaazhEventTypeOption("medical", "மருத்துவம்", "Medical", R.drawable.ic_yaazh2_medical, "#0F766E", false, listOf(1440, 30), "மருத்துவ சந்திப்பு", "Medical Appointment"),
+    YaazhEventTypeOption("temple_visit", "கோவில் தரிசனம்", "Temple Visit", R.drawable.ic_yaazh2_temple_visit, "#92400E", false, listOf(1440), "கோவில் தரிசனம்", "Temple Visit"),
+    YaazhEventTypeOption("family", "குடும்ப நிகழ்வு", "Family Event", R.drawable.ic_yaazh2_family, "#0F5132", false, listOf(1440), "குடும்ப நிகழ்வு", "Family Event"),
+    YaazhEventTypeOption("personal", "தனிப்பட்ட நிகழ்வு", "Personal Event", R.drawable.ic_yaazh2_personal, "#1A6B45", false, emptyList(), "தனிப்பட்ட நிகழ்வு", "Personal Event"),
+    YaazhEventTypeOption("meeting", "கூட்டம்", "Meeting", R.drawable.ic_yaazh2_meeting, "#2563EB", false, listOf(30), "கூட்டம்", "Meeting"),
+    YaazhEventTypeOption("appointment", "சந்திப்பு", "Appointment", R.drawable.ic_yaazh2_appointment, "#4F46E5", false, listOf(30), "சந்திப்பு", "Appointment"),
+    YaazhEventTypeOption("travel", "பயணம்", "Travel", R.drawable.ic_yaazh2_travel, "#0284C7", false, listOf(1440), "பயணம்", "Travel"),
+    YaazhEventTypeOption("education", "கல்வி", "Education", R.drawable.ic_yaazh2_education, "#7C3AED", false, listOf(1440), "கல்வி", "Education"),
+    YaazhEventTypeOption("work", "வேலை", "Work", R.drawable.ic_yaazh2_work, "#92400E", false, listOf(30), "வேலை", "Work"),
+    YaazhEventTypeOption("other", "மற்றவை", "Other", R.drawable.ic_yaazh2_other, "#556157", false, emptyList()),
+    YaazhEventTypeOption("custom", "தனிப்பயன்", "Custom", R.drawable.ic_yaazh2_custom, "#8E6411", false, emptyList())
 )
 
 class EventActivity : SimpleActivity() {
