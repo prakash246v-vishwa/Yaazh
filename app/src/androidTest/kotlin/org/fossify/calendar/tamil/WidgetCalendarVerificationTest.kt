@@ -141,12 +141,12 @@ class WidgetCalendarVerificationTest {
         listOf(R.layout.fragment_month_widget, R.layout.fragment_month_widget_grid).forEach { layoutId ->
             val views = RemoteViews(context.packageName, layoutId)
             val inflated = views.apply(context, FrameLayout(context))
-            assertTrue(inflated.childCount >= 0)
+            assertNotNull(inflated)
         }
     }
 
     @Test
-    fun widgetMetadataIsRegisteredForAllProviders() {
+    fun widgetMetadataAndHostBinding() {
         val manager = AppWidgetManager.getInstance(context)
         val host = AppWidgetHost(context, HOST_ID)
         val providers = listOf(
@@ -156,43 +156,36 @@ class WidgetCalendarVerificationTest {
             MyWidgetNextFestivalProvider::class.java,
             MyWidgetUpcomingProvider::class.java
         )
-        providers.forEach { providerClass ->
-            val component = ComponentName(context, providerClass)
-            val widgetId = host.allocateAppWidgetId(component)
-            try {
+        val allocatedIds = mutableListOf<Int>()
+        try {
+            providers.forEach { providerClass ->
+                val component = ComponentName(context, providerClass)
+                val widgetId = host.allocateAppWidgetId()
+                allocatedIds.add(widgetId)
+                val bound = manager.bindAppWidgetIdIfAllowed(widgetId, component)
+                Assume.assumeTrue(
+                    "Emulator/instrumentation environment does not permit widget binding for ${providerClass.simpleName}",
+                    bound
+                )
                 val info = manager.getAppWidgetInfo(widgetId)
                 assertNotNull("No AppWidgetInfo for ${providerClass.simpleName}", info)
                 assertEquals(component.flattenToString(), info!!.provider.flattenToString())
                 assertTrue(info.updatePeriodMillis > 0)
-            } finally {
-                host.deleteAppWidgetId(widgetId)
             }
-        }
-        host.stopListening()
-    }
 
-    @Test
-    fun appWidgetHostBindingAttempt() {
-        val manager = AppWidgetManager.getInstance(context)
-        val host = AppWidgetHost(context, HOST_ID)
-        val component = ComponentName(context, MyWidgetUpcomingProvider::class.java)
-        val widgetId = host.allocateAppWidgetId(component)
-        try {
-            val bound = manager.bindAppWidgetIdIfAllowed(widgetId, component)
-            Assume.assumeTrue(
-                "Emulator/instrumentation environment does not permit widget binding",
-                bound
-            )
-            MyWidgetUpcomingProvider().onUpdate(context, manager, intArrayOf(widgetId))
+            // Hosted view verification for the Upcoming widget (primary AUD-01 target).
+            val upcomingId = allocatedIds.last()
+            val upcomingInfo = manager.getAppWidgetInfo(upcomingId)!!
+            MyWidgetUpcomingProvider().onUpdate(context, manager, intArrayOf(upcomingId))
             host.startListening()
             try {
-                val view = host.getViewForAppWidget(widgetId, null)
+                val view = host.createView(context, upcomingId, upcomingInfo)
                 assertNotNull(view)
             } finally {
                 host.stopListening()
             }
         } finally {
-            host.deleteAppWidgetId(widgetId)
+            allocatedIds.forEach { host.deleteAppWidgetId(it) }
         }
     }
 
