@@ -29,7 +29,7 @@ class RescheduleEventsReceiver : BroadcastReceiver() {
             val result = goAsync()
             ensureBackgroundThread {
                 context.notifyRunningEvents()
-                result.finish()
+                result?.finish()
             }
         }
     }

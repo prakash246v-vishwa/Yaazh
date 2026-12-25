@@ -32,7 +32,7 @@ class VirathamNotificationReceiver : BroadcastReceiver() {
             try {
                 VirathamAlarmScheduler.rescheduleAll(context.applicationContext)
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }
