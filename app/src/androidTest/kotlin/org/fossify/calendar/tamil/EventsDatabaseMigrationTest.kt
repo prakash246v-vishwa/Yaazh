@@ -28,21 +28,23 @@ class EventsDatabaseMigrationTest {
         EventsDatabase::class.java
     )
 
-    private fun insertV8EraEvent(db: SupportSQLiteDatabase) {
+    private fun insertV8EraEvent(db: SupportSQLiteDatabase, includeV11Columns: Boolean = false) {
         db.execSQL(
             "INSERT INTO event_types (id, title, color, caldav_calendar_id, caldav_display_name, caldav_email, type) " +
                 "VALUES (7, 'Local Calendar', -16734432, 0, '', '', 0)"
         )
+        val v11Extra = if (includeV11Columns) ", access_level, status" else ""
         db.execSQL(
             "INSERT INTO events (id, start_ts, end_ts, title, location, description, " +
                 "reminder_1_minutes, reminder_2_minutes, reminder_3_minutes, " +
                 "reminder_1_type, reminder_2_type, reminder_3_type, repeat_interval, repeat_rule, repeat_limit, " +
                 "repetition_exceptions, attendees, import_id, time_zone, flags, event_type, parent_id, last_updated, " +
-                "source, availability, color, type) VALUES (" +
+                "source, availability, color, type$v11Extra) VALUES (" +
                 "42, 1767225600, 1767229200, 'Murali Birthday', 'Home', 'Gift pending', " +
                 "1440, 0, -1, 0, 0, 0, 31536000, 0, 0, " +
                 "'', '', 'test-import-42', 'Asia/Kolkata', 0, 7, 0, 1767225600, " +
-                "'simple-calendar', 0, -16734432, 0)"
+                "'simple-calendar', 0, -16734432, 0" +
+                if (includeV11Columns) ", 0, 1" else ""
         )
     }
 
@@ -51,7 +53,7 @@ class EventsDatabaseMigrationTest {
         val dbName = "migration-v11-test.db"
         context.deleteDatabase(dbName)
         val db = helper.createDatabase(dbName, 11)
-        insertV8EraEvent(db)
+        insertV8EraEvent(db, includeV11Columns = true)
         db.close()
 
         val migrated = Room.databaseBuilder(context, EventsDatabase::class.java, dbName)
