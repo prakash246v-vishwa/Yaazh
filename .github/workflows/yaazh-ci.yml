@@ -77,6 +77,14 @@ jobs:
           path: app/build/outputs/apk/gplay/debug/*.apk
           if-no-files-found: warn
 
+      - name: Upload Room Schemas
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yaazh-room-schemas
+          path: app/schemas/
+          if-no-files-found: ignore
+
       - name: Upload Test & Lint Reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -135,6 +143,16 @@ jobs:
             screenshots/*.png
             !screenshots/yaazh_occasion_contact_sheet.png
           if-no-files-found: warn
+
+      - name: Upload Instrumentation Test Reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yaazh-instrumentation-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
 
       - name: Upload High-Res Occasion Icons Contact Sheet
         if: success()

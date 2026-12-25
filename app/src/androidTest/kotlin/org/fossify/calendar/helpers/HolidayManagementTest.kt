@@ -83,14 +83,14 @@ class HolidayManagementTest {
         val other = "holidays/US/other.ics"
         assertEquals(ImportResult.IMPORT_OK, select(us, gb, other))
         assertEquals(setOf(us, gb, other), context.config.holidayPaths)
-        assertEquals(1, managed().count { it.title == "New Year's Day" })
+        assertEquals(1, managed().count { it.title == "New Year’s Day" })
         assertTrue(managed().all { it.reminder1Minutes == 60 })
         val ids = managed().map { it.id }
         assertEquals(ImportResult.IMPORT_NOTHING_NEW, select(other, gb, us))
         assertEquals(ids, managed().map { it.id })
 
         assertEquals(ImportResult.IMPORT_OK, select(gb))
-        assertEquals(1, managed().count { it.title == "New Year's Day" })
+        assertEquals(1, managed().count { it.title == "New Year’s Day" })
         assertTrue(managed().all { it.reminder1Minutes == 60 })
         assertEquals(reminders, context.config.holidayReminders)
         assertEquals(ImportResult.IMPORT_OK, select())
