@@ -83,7 +83,7 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                     }
                 }
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }
