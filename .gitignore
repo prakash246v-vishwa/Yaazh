@@ -15,3 +15,6 @@ fastlane/report.xml
 
 .tmp-artifacts/
 __pycache__/
+
+# Locally built APK artifacts (reproducible from release tags/workflows)
+/YAAZH-*.apk
