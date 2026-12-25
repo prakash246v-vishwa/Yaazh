@@ -37,6 +37,15 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        // Publish a readable state synchronously first so the widget is never
+        // a blank rectangle, even if the async data refresh is delayed/killed.
+        appWidgetIds.forEach { widgetId ->
+            runCatching {
+                appWidgetManager.updateAppWidget(widgetId, buildViews(context, emptyList(), widgetId))
+            }.onFailure { error ->
+                Log.w(TAG, "Initial widget publish failed: ${error.javaClass.simpleName}")
+            }
+        }
         refresh(context)
     }
 
@@ -61,23 +70,19 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         val hiddenIds = GoogleHolidayCalendarClassifier.hiddenCalendarIds(
             context.eventsHelper.getCalendarsSync()
         )
-        val categoryFilter = context.config.widgetUpcomingCategories
-            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-        val maxRows = context.config.widgetUpcomingCount.coerceIn(1, MAX_ROWS)
         var upcoming: List<org.fossify.calendar.models.Event> = emptyList()
         context.eventsHelper.getEventsSync(nowSec, toSec, -1L, true, "") { events ->
             upcoming = events
                 .asSequence()
                 .filter { !it.isTask() && it.calendarId !in hiddenIds }
-                .filter { categoryFilter.isEmpty() || it.yaazhEventType in categoryFilter }
                 .sortedBy { it.startTS }
                 .distinctBy { it.id to it.startTS }
-                .take(maxRows)
+                .take(MAX_ROWS)
                 .toList()
         }
         val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
         appWidgetManager.getAppWidgetIds(getComponentName(context)).forEach { widgetId ->
-            val views = buildViews(context, upcoming)
+            val views = buildViews(context, upcoming, widgetId)
             appWidgetManager.updateAppWidget(widgetId, views)
         }
     }
@@ -85,18 +90,37 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
     private fun updateWithFallback(context: Context) {
         val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
         appWidgetManager.getAppWidgetIds(getComponentName(context)).forEach { widgetId ->
-            appWidgetManager.updateAppWidget(widgetId, buildViews(context, emptyList()))
+            appWidgetManager.updateAppWidget(widgetId, buildViews(context, emptyList(), widgetId))
         }
     }
 
     private fun buildViews(
         context: Context,
-        upcoming: List<org.fossify.calendar.models.Event>,
+        allUpcoming: List<org.fossify.calendar.models.Event>,
+        widgetId: Int,
     ): RemoteViews {
-        val textColor = context.config.widgetTextColor
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val count = prefs.getInt(KEY_COUNT + widgetId, context.config.widgetUpcomingCount)
+            .coerceIn(1, MAX_ROWS)
+        val categoryFilter = prefs.getString(KEY_CATEGORIES + widgetId, context.config.widgetUpcomingCategories)
+            .orEmpty()
+            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        val bgMode = prefs.getInt(KEY_BG + widgetId, 0)
+        val upcoming = if (categoryFilter.isEmpty()) {
+            allUpcoming
+        } else {
+            allUpcoming.filter { it.yaazhEventType in categoryFilter }
+        }.take(count)
+        val bgColor = when (bgMode) {
+            1 -> context.getColor(R.color.yaazh_emerald_dark)
+            2 -> CREAM_WIDGET_BG
+            3 -> android.graphics.Color.TRANSPARENT
+            else -> context.config.widgetBgColor
+        }
+        val textColor = if (bgMode == 2) CREAM_WIDGET_TEXT else context.config.widgetTextColor
         val today = LocalDate.now()
         return RemoteViews(context.packageName, R.layout.widget_upcoming_reminders).apply {
-            applyColorFilter(R.id.widget_upcoming_background, context.config.widgetBgColor)
+            applyColorFilter(R.id.widget_upcoming_background, bgColor)
             setTextColor(R.id.widget_upcoming_title, textColor)
             setTextViewText(
                 R.id.widget_upcoming_title,
@@ -187,5 +211,11 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         private const val MAX_ROWS = 5
         private const val UPCOMING_WINDOW_DAYS = 400
         private const val SECONDS_PER_DAY = 86400L
+        private const val PREFS_NAME = "yaazh_widget_upcoming"
+        private const val KEY_COUNT = "count_"
+        private const val KEY_CATEGORIES = "categories_"
+        private const val KEY_BG = "bg_"
+        private const val CREAM_WIDGET_BG = 0xFFFFF7E0.toInt()
+        private const val CREAM_WIDGET_TEXT = 0xFF2F2A26.toInt()
     }
 }

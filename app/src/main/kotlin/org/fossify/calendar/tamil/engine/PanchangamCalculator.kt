@@ -179,16 +179,6 @@ object PanchangamCalculator {
         else -> TamilConstants.KARANAM_MOVABLE[(index0To59 - 1) % MOVABLE_KARANAM_COUNT]
     }
 
-    private const val HALF_HOUR_MINUTES = 30
-
-    private fun floorWindowToHalfHour(window: TimeWindow): TimeWindow {
-        fun floor(minutes: Int): Int = (minutes / HALF_HOUR_MINUTES) * HALF_HOUR_MINUTES
-        return window.copy(
-            startMinutes = floor(window.startMinutes),
-            endMinutes = floor(window.endMinutes)
-        )
-    }
-
     private data class DaytimeWindows(
         val rahuKalam: TimeWindow,
         val yamagandam: TimeWindow,
@@ -197,7 +187,7 @@ object PanchangamCalculator {
 
     private fun computeDaytimeWindows(weekdayIdx: Int, sunriseMinutes: Int, sunsetMinutes: Int): DaytimeWindows {
         fun window(octant: Int): TimeWindow {
-            return floorWindowToHalfHour(computeOctantWindow(sunriseMinutes, sunsetMinutes, octant))
+            return computeOctantWindow(sunriseMinutes, sunsetMinutes, octant)
         }
         return DaytimeWindows(
             rahuKalam = window(TamilConstants.RAHU_OCTANT[weekdayIdx]),
@@ -207,6 +197,9 @@ object PanchangamCalculator {
     }
 
     private fun computeOctantWindow(sunriseMin: Int, sunsetMin: Int, octant1Based: Int): TimeWindow {
+        // Divide the actual sunrise->sunset interval into eight equal parts.
+        // Boundaries are rounded to the nearest minute (no truncation or
+        // half-hour flooring, which would shrink the displayed duration).
         val dayLength = (sunsetMin - sunriseMin).coerceAtLeast(1)
         val slotDuration = dayLength / OCTANTS_IN_DAYTIME
         val start = sunriseMin + ((octant1Based - 1) * slotDuration).roundToInt()

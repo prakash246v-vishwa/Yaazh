@@ -43,14 +43,69 @@ class PanchangamCalculatorTest {
 
     @Test
     fun `rahu and yamagandam follow Tamil weekday octant mapping`() {
-        // Friday 2026-12-25: Rahu is the 4th segment (~10:30 AM-12:00 PM), Yama is the 7th (~3:00-4:30 PM)
+        // Friday 2026-12-25: Rahu is the 4th segment, Yama is the 7th segment.
+        // Unfloored boundaries relative to the actual sunrise/sunset of the day.
         val friday = PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 25), chennai)
-        assertThat(friday.rahuKalam.startMinutes).isIn(615..645)
-        assertThat(friday.yamagandam.startMinutes).isIn(855..915)
-        // Tuesday 2026-12-22: Rahu is the 7th segment (~3:00-4:30 PM), Yama is the 3rd (~9:00-10:30 AM)
+        val fridaySlot = (friday.sunsetMinutes - friday.sunriseMinutes) / 8.0
+        assertThat(friday.rahuKalam.startMinutes)
+            .isWithin(2).of(friday.sunriseMinutes + (3 * fridaySlot).toInt())
+        assertThat(friday.yamagandam.startMinutes)
+            .isWithin(2).of(friday.sunriseMinutes + (6 * fridaySlot).toInt())
+        // Tuesday 2026-12-22: Rahu is the 7th segment, Yama is the 3rd segment.
         val tuesday = PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 22), chennai)
-        assertThat(tuesday.rahuKalam.startMinutes).isIn(855..885)
-        assertThat(tuesday.yamagandam.startMinutes).isIn(535..585)
+        val tuesdaySlot = (tuesday.sunsetMinutes - tuesday.sunriseMinutes) / 8.0
+        assertThat(tuesday.rahuKalam.startMinutes)
+            .isWithin(2).of(tuesday.sunriseMinutes + (6 * tuesdaySlot).toInt())
+        assertThat(tuesday.yamagandam.startMinutes)
+            .isWithin(2).of(tuesday.sunriseMinutes + (2 * tuesdaySlot).toInt())
+    }
+
+    @Test
+    fun `daytime windows match spec octant table for all seven weekdays`() {
+        // Spec table (1-based): weekday -> Rahu, Yamagandam, Kuligai octants.
+        // 2026-12-21 (Mon) .. 2026-12-27 (Sun) covers every weekday.
+        val expected = listOf(
+            Triple(2, 4, 6), // Monday
+            Triple(7, 3, 5), // Tuesday
+            Triple(5, 2, 4), // Wednesday
+            Triple(6, 1, 3), // Thursday
+            Triple(4, 7, 2), // Friday
+            Triple(3, 6, 1), // Saturday
+            Triple(8, 5, 7) // Sunday
+        )
+        expected.forEachIndexed { index, (rahuOct, yamaOct, kuligaiOct) ->
+            val date = LocalDate(2026, 12, 21 + index)
+            val info = PanchangamCalculator.computePanchangam(date, chennai)
+            val slot = (info.sunsetMinutes - info.sunriseMinutes) / 8.0
+            fun expectedStart(octant: Int) = info.sunriseMinutes + ((octant - 1) * slot).toInt()
+            assertThat(info.rahuKalam.startMinutes).isWithin(2).of(expectedStart(rahuOct))
+            assertThat(info.yamagandam.startMinutes).isWithin(2).of(expectedStart(yamaOct))
+            assertThat(info.kuligai.startMinutes).isWithin(2).of(expectedStart(kuligaiOct))
+            // Full segment duration (no flooring shrinkage): within a minute of one slot.
+            assertThat(info.rahuKalam.endMinutes - info.rahuKalam.startMinutes)
+                .isWithin(1).of(slot.toInt())
+            assertThat(info.yamagandam.endMinutes - info.yamagandam.startMinutes)
+                .isWithin(1).of(slot.toInt())
+            assertThat(info.kuligai.endMinutes - info.kuligai.startMinutes)
+                .isWithin(1).of(slot.toInt())
+        }
+    }
+
+    @Test
+    fun `daytime windows handle leap day and year boundaries`() {
+        listOf(
+            LocalDate(2028, 2, 29),
+            LocalDate(2026, 12, 31),
+            LocalDate(2027, 1, 1)
+        ).forEach { date ->
+            val info = PanchangamCalculator.computePanchangam(date, chennai)
+            assertThat(info.rahuKalam.startMinutes).isAtLeast(info.sunriseMinutes)
+            assertThat(info.rahuKalam.endMinutes).isAtMost(info.sunsetMinutes)
+            assertThat(info.yamagandam.startMinutes).isAtLeast(info.sunriseMinutes)
+            assertThat(info.yamagandam.endMinutes).isAtMost(info.sunsetMinutes)
+            assertThat(info.kuligai.startMinutes).isAtLeast(info.sunriseMinutes)
+            assertThat(info.kuligai.endMinutes).isAtMost(info.sunsetMinutes)
+        }
     }
 
     @Test
