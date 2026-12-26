@@ -308,11 +308,24 @@
                 android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_reminders_section_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_date_time_divider"
+                android:layout_alignStart="@+id/event_reminder_1"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/reminders"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="@dimen/normal_text_size"
+                android:textStyle="bold" />
+
             <ImageView
                 android:id="@+id/event_reminder_image"
                 android:layout_width="@dimen/smaller_icon_size"
                 android:layout_height="@dimen/smaller_icon_size"
-                android:layout_below="@+id/event_date_time_divider"
+                android:layout_below="@+id/event_reminders_section_label"
                 android:layout_alignTop="@+id/event_reminder_1"
                 android:layout_alignBottom="@+id/event_reminder_1"
                 android:layout_marginStart="@dimen/normal_margin"
@@ -324,7 +337,7 @@
                 android:id="@+id/event_reminder_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_date_time_divider"
+                android:layout_below="@+id/event_reminders_section_label"
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_toStartOf="@+id/event_reminder_1_type"
                 android:layout_toEndOf="@+id/event_reminder_image"
@@ -426,11 +439,24 @@
                 android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_repetition_section_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_reminder_divider"
+                android:layout_alignStart="@+id/event_repetition"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/repetition"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="@dimen/normal_text_size"
+                android:textStyle="bold" />
+
             <ImageView
                 android:id="@+id/event_repetition_image"
                 android:layout_width="@dimen/smaller_icon_size"
                 android:layout_height="@dimen/smaller_icon_size"
-                android:layout_below="@+id/event_date_time_divider"
+                android:layout_below="@+id/event_repetition_section_label"
                 android:layout_alignTop="@+id/event_repetition"
                 android:layout_alignBottom="@+id/event_repetition"
                 android:layout_marginStart="@dimen/normal_margin"
@@ -442,7 +468,7 @@
                 android:id="@+id/event_repetition"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_reminder_divider"
+                android:layout_below="@+id/event_repetition_section_label"
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_toEndOf="@+id/event_repetition_image"
                 android:background="?attr/selectableItemBackground"
