@@ -68,6 +68,7 @@
             android:paddingHorizontal="2dp"
             android:text="@string/yaazh_upcoming_tab"
             android:textAllCaps="false"
+            android:textColor="@color/yaazh_text_primary"
             android:textSize="10.5sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
@@ -84,6 +85,7 @@
             android:paddingHorizontal="2dp"
             android:text="@string/yaazh_completed_tab"
             android:textAllCaps="false"
+            android:textColor="@color/yaazh_text_primary"
             android:textSize="10.5sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
@@ -100,6 +102,7 @@
             android:paddingHorizontal="2dp"
             android:text="@string/yaazh_snoozed_tab"
             android:textAllCaps="false"
+            android:textColor="@color/yaazh_text_primary"
             android:textSize="10.5sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
@@ -116,6 +119,7 @@
             android:paddingHorizontal="2dp"
             android:text="@string/yaazh_viratham_tab"
             android:textAllCaps="false"
+            android:textColor="@color/yaazh_text_primary"
             android:textSize="10.5sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
@@ -130,8 +134,9 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="2dp"
-            android:textSize="9sp"
             android:textAllCaps="false"
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="9sp"
             android:textStyle="bold"
             app:backgroundTint="@null" />
     </LinearLayout>
