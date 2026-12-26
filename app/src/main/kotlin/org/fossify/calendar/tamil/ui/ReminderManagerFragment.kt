@@ -265,7 +265,11 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
             ctx,
             "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய நினைவூட்டல்' அழுத்தி சேர்க்கலாம்.",
-            "No reminders in this tab yet. Tap + New Reminder to schedule one."
+            YaazhLabels.pickCompact(
+                requireContext(),
+                "இந்த பிரிவில் நினைவூட்டல்கள் இல்லை. + புதிய நினைவூட்டல் அழுத்தி ஒன்றை சேர்க்கவும்.",
+                "No reminders in this tab yet. Tap + New Reminder to schedule one."
+            )
         )
 
         val buttons = listOf(
