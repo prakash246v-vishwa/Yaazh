@@ -129,7 +129,7 @@
             android:orientation="vertical"
             android:paddingBottom="10dp">
 
-    <!-- Selected / Today Panchangam & Vidhi Reminder Card -->
+    <!-- Selected Month Vidhi Reminder & Today Panchangam -->
         <LinearLayout
             android:id="@+id/month_reminder_strip"
             android:layout_width="match_parent"
