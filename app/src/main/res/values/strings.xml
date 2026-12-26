@@ -451,4 +451,6 @@
     <string name="yaazh_editor_details">Event details</string>
     <string name="yaazh_editor_more_options">More options</string>
     <string name="yaazh_editor_calendar_section">Calendar</string>
+    <string name="yaazh_editor_start">Start</string>
+    <string name="yaazh_editor_end">End</string>
 </resources>

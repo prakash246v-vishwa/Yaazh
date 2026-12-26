@@ -508,4 +508,6 @@
     <string name="yaazh_editor_details">நிகழ்வு விவரங்கள்</string>
     <string name="yaazh_editor_more_options">கூடுதல் விருப்பங்கள்</string>
     <string name="yaazh_editor_calendar_section">நாட்காட்டி</string>
+    <string name="yaazh_editor_start">தொடக்கம்</string>
+    <string name="yaazh_editor_end">முடிவு</string>
 </resources>

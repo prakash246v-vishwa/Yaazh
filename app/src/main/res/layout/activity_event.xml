@@ -234,13 +234,24 @@
             </RelativeLayout>
 
             <org.fossify.commons.views.MyTextView
-                android:id="@+id/event_start_date"
+                android:id="@+id/event_start_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/event_time_image"
                 android:layout_alignStart="@+id/event_all_day_holder"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/yaazh_editor_start"
+                android:textColor="@color/yaazh_text_secondary"
+                android:textSize="@dimen/normal_text_size" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_start_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_start_label"
+                android:layout_alignStart="@+id/event_all_day_holder"
                 android:background="?attr/selectableItemBackground"
-                android:paddingTop="@dimen/activity_margin"
+                android:paddingTop="@dimen/small_margin"
                 android:paddingEnd="@dimen/activity_margin"
                 android:paddingBottom="@dimen/activity_margin"
                 android:textSize="@dimen/day_text_size"
@@ -251,7 +262,7 @@
                 android:id="@+id/event_start_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_time_image"
+                android:layout_below="@+id/event_start_label"
                 android:layout_alignParentEnd="true"
                 android:layout_marginEnd="@dimen/medium_margin"
                 android:background="?attr/selectableItemBackground"
@@ -261,13 +272,24 @@
                 tools:text="00:00" />
 
             <org.fossify.commons.views.MyTextView
-                android:id="@+id/event_end_date"
+                android:id="@+id/event_end_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/event_start_date"
                 android:layout_alignStart="@+id/event_all_day_holder"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/yaazh_editor_end"
+                android:textColor="@color/yaazh_text_secondary"
+                android:textSize="@dimen/normal_text_size" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_end_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_end_label"
+                android:layout_alignStart="@+id/event_all_day_holder"
                 android:background="?attr/selectableItemBackground"
-                android:paddingTop="@dimen/activity_margin"
+                android:paddingTop="@dimen/small_margin"
                 android:paddingEnd="@dimen/activity_margin"
                 android:paddingBottom="@dimen/activity_margin"
                 android:textSize="@dimen/day_text_size"
@@ -278,7 +300,7 @@
                 android:id="@+id/event_end_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_start_time"
+                android:layout_below="@+id/event_end_label"
                 android:layout_alignParentEnd="true"
                 android:layout_marginEnd="@dimen/medium_margin"
                 android:background="?attr/selectableItemBackground"
