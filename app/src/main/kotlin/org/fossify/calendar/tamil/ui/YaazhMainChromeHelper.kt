@@ -59,21 +59,33 @@ internal object YaazhMainChromeHelper {
         val emeraldDark = activity.resources.getColor(R.color.yaazh_emerald_dark, null)
         val useEmeraldStatusBg = !showSearchToolbar && isCalendar
 
-        val topBg = if (useEmeraldStatusBg) emeraldDark else palette.backgroundColor
+        // Event-list keeps the dark emerald chrome so the quick calendar
+        // filter (light text) stays readable over its dark Fossify theme.
+        val useEmeraldBg = useEmeraldStatusBg ||
+            activity.config.storedView == EVENTS_LIST_VIEW
+        val topBg = if (useEmeraldBg) emeraldDark else palette.backgroundColor
         binding.mainCoordinator.setBackgroundColor(topBg)
         binding.calendarCoordinator.setBackgroundColor(topBg)
         binding.swipeRefreshLayout.setBackgroundColor(topBg)
         binding.yaazhTabContainer.setBackgroundColor(topBg)
 
+        // Pad only the container that is actually visible for the active tab.
+        // Padding both siblings made the status inset apply twice after
+        // returning from Event List, shifting Month/Week content downward.
         binding.swipeRefreshLayout.setPadding(
             0,
             if (!showSearchToolbar && isCalendar) statusBarTopPx else 0,
             0,
             0
         )
-        binding.yaazhTabContainer.setPadding(0, statusBarTopPx, 0, 0)
+        binding.yaazhTabContainer.setPadding(
+            0,
+            if (isCalendar) 0 else statusBarTopPx,
+            0,
+            0
+        )
 
-        val isDarkStatusBg = useEmeraldStatusBg || activity.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST
+        val isDarkStatusBg = useEmeraldBg || activity.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).isAppearanceLightStatusBars =
             !isDarkStatusBg
     }

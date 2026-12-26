@@ -24,6 +24,7 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
+import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
@@ -56,6 +57,18 @@ class DayFragment : Fragment() {
             requireContext().launchNewEventIntent(mDayCode)
         }
         return binding.root
+    }
+
+    private fun panchangamLinkText(ctx: android.content.Context, info: TamilDayInfo): String {
+        val now = java.util.Calendar.getInstance()
+        val isToday = info.gregorianYear == now.get(java.util.Calendar.YEAR) &&
+            info.gregorianMonth == now.get(java.util.Calendar.MONTH) + 1 &&
+            info.gregorianDay == now.get(java.util.Calendar.DAY_OF_MONTH)
+        return if (isToday) {
+            YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
+        } else {
+            YaazhLabels.pickCompact(ctx, "தேர்ந்த தேதி பஞ்சாங்கம் →", "Selected Date Panchangam →")
+        }
     }
 
     private fun loadTamilDaySummary() {
@@ -116,7 +129,7 @@ class DayFragment : Fragment() {
                 else -> null
             }
             val gregLabel = "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
-            val panLink = YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
+            val panLink = panchangamLinkText(ctx, info)
             activity?.runOnUiThread {
                 if (isAdded) {
                     if (specialIconRes != null) {
