@@ -210,7 +210,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             (activity as? MainActivity)?.openCalendarMenuPopup(view)
         }
         binding.monthReminderStrip.setOnClickListener {
-            (activity as? MainActivity)?.openPanchangamForDay(org.joda.time.LocalDate.now())
+            val date = binding.monthReminderStrip.tag as? org.joda.time.LocalDate
+                ?: org.joda.time.LocalDate.now()
+            (activity as? MainActivity)?.openPanchangamForDay(date)
         }
         binding.monthViewWrapper.monthSwipeCallback = { direction ->
             if (direction > 0) {
@@ -314,6 +316,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val highlights = MonthTamilChrome.buildMonthHighlights(ctx, thisMonthInfos)
             val nextReminderObs = MonthTamilChrome.findNextReminderObservance(thisMonthInfos)
             val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(thisMonthInfos)
+            val nextReminderDate = MonthTamilChrome.findNextReminderDate(thisMonthInfos)
             val topFestivalObs = thisMonthInfos
                 .flatMap { it.observances }
                 .firstOrNull { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday }
@@ -343,6 +346,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     } ?: R.drawable.art_yaazh_sun
                     YaazhArtworkHelper.applyOccasionArtwork(binding.monthImportantSunIcon, festIconRes)
                     binding.monthTodayPanchangamLine.text = todayPanchangamSummary
+                    binding.monthReminderStrip.tag = nextReminderDate
                     binding.monthImportantSummary.text = if (highlights.isEmpty()) {
                         YaazhLabels.pickCompact(
                             ctx,
@@ -690,6 +694,14 @@ private object MonthTamilChrome {
                 .filter { it.virathamType != null || it.isGovtHoliday }
                 .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
         }.firstOrNull()
+    }
+
+    fun findNextReminderDate(infos: List<TamilDayInfo>): org.joda.time.LocalDate? {
+        return infos.firstOrNull { info ->
+            info.observances.any { it.virathamType != null || it.isGovtHoliday }
+        }?.let { info ->
+            org.joda.time.LocalDate(info.gregorianYear, info.gregorianMonth, info.gregorianDay)
+        }
     }
 
     fun applyHeaderAndCards(
