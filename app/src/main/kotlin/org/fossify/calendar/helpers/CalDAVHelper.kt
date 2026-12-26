@@ -21,6 +21,8 @@ import org.fossify.calendar.extensions.scheduleCalDAVSync
 import org.fossify.calendar.extensions.toLocalAllDayEvent
 import org.fossify.calendar.extensions.toUtcAllDayEvent
 import org.fossify.calendar.extensions.updateWidgets
+import org.fossify.calendar.google.GoogleSyncConstants
+import org.fossify.calendar.google.GoogleSyncHook
 import org.fossify.calendar.models.Attendee
 import org.fossify.calendar.models.CalDAVCalendar
 import org.fossify.calendar.models.CalendarEntity
@@ -83,28 +85,19 @@ class CalDAVHelper(val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun getCalDAVCalendars(ids: String, showToasts: Boolean): ArrayList<CalDAVCalendar> {
+    fun getCalDAVCalendars(
+        ids: String, showToasts: Boolean, includeOAuthGoogle: Boolean = false
+    ): ArrayList<CalDAVCalendar> {
         val calendars = ArrayList<CalDAVCalendar>()
-        if (
-            !context.hasPermission(PERMISSION_WRITE_CALENDAR) ||
-            !context.hasPermission(PERMISSION_READ_CALENDAR)
-        ) {
+        if (!context.hasPermission(PERMISSION_WRITE_CALENDAR) || !context.hasPermission(PERMISSION_READ_CALENDAR)) {
             return calendars
         }
-
-        val uri = Calendars.CONTENT_URI
         val projection = arrayOf(
-            Calendars._ID,
-            Calendars.CALENDAR_DISPLAY_NAME,
-            Calendars.ACCOUNT_NAME,
-            Calendars.ACCOUNT_TYPE,
-            Calendars.OWNER_ACCOUNT,
-            Calendars.CALENDAR_COLOR,
-            Calendars.CALENDAR_ACCESS_LEVEL
+            Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME,
+            Calendars.ACCOUNT_TYPE, Calendars.OWNER_ACCOUNT, Calendars.CALENDAR_COLOR, Calendars.CALENDAR_ACCESS_LEVEL
         )
-
         val selection = if (ids.trim().isNotEmpty()) "${Calendars._ID} IN ($ids)" else null
-        context.queryCursor(uri, projection, selection, showErrors = showToasts) { cursor ->
+        context.queryCursor(Calendars.CONTENT_URI, projection, selection, showErrors = showToasts) { cursor ->
             calendars.add(
                 CalDAVCalendar(
                     id = cursor.getIntValue(Calendars._ID),
@@ -117,8 +110,7 @@ class CalDAVHelper(val context: Context) {
                 )
             )
         }
-
-        return calendars
+        return GoogleSyncHook.filterCalDAVCalendars(context, calendars, includeOAuthGoogle)
     }
 
     fun updateCalDAVCalendar(calendar: CalendarEntity) {
@@ -425,10 +417,11 @@ class CalDAVHelper(val context: Context) {
     fun insertCalDAVEvent(event: Event, originalInstanceTime: Long? = null) {
         val uri = Events.CONTENT_URI
         val values = fillEventContentValues(event, originalInstanceTime)
-        val newUri = context.contentResolver.insert(uri, values)
+        val newUri = context.contentResolver.insert(uri, values) ?: return
+        val remoteIdStr = newUri.lastPathSegment ?: return
 
         val calendarId = event.getCalDAVCalendarId()
-        val eventRemoteID = java.lang.Long.parseLong(newUri!!.lastPathSegment!!)
+        val eventRemoteID = remoteIdStr.toLongOrNull() ?: return
         event.importId = getCalDAVEventImportId(calendarId, eventRemoteID)
 
         setupCalDAVEventReminders(event)
@@ -524,9 +517,11 @@ class CalDAVHelper(val context: Context) {
             if (event.color == 0) {
                 put(Events.EVENT_COLOR_KEY, "")
             } else {
-                val calendar = eventsHelper.getCalendarWithCalDAVCalendarId(calendarId)!!
-                val colors = getAvailableCalDAVCalendarColors(calendar, Colors.TYPE_EVENT)
-                put(Events.EVENT_COLOR_KEY, colors[event.color])
+                val calendar = eventsHelper.getCalendarWithCalDAVCalendarId(calendarId)
+                if (calendar != null) {
+                    val colors = getAvailableCalDAVCalendarColors(calendar, Colors.TYPE_EVENT)
+                    put(Events.EVENT_COLOR_KEY, colors[event.color] ?: "")
+                }
             }
 
             val repeatRule = Parser().getRepeatCode(event)

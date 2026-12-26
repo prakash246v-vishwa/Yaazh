@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Globe on a stand -->
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M24,6m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.5,18h27M10.5,28h27M24,6c-4,4 -4,10 0,14 4,-4 4,-10 0,-14zM24,20c4,4 4,10 0,14 -4,-4 -4,-10 0,-14z"
+        android:strokeWidth="2"
+        android:strokeColor="#E8B33D" />
+    <path
+        android:fillColor="#8E6411"
+        android:pathData="M19,34h10l1.5,9h-13z" />
+</vector>

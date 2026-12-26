@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Medical cross in a rounded shield -->
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M8,5h32v22c0,8 -6.5,13.5 -16,17C17.5,40.5 11,35 8,27z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20,12h8v8h8v8h-8v8h-8v-8h-8v-8h8z" />
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M8,5h32v3H8z" />
+</vector>

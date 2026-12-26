@@ -18,6 +18,9 @@ import org.fossify.calendar.extensions.*
 import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.MEDIUM_ALPHA
 import org.joda.time.DateTime
@@ -108,13 +111,19 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
             setViewVisibility(R.id.week_num, if (displayWeekNumbers) View.VISIBLE else View.GONE)
         }
 
+        val weekCount = (days.size + COLUMN_COUNT - 1) / COLUMN_COUNT
         for (i in 0..5) {
             val id = res.getIdentifier("week_num_$i", "id", packageName)
+            val weekDay = days.getOrNull(i * COLUMN_COUNT + 3)
             views.apply {
-                setText(id, "${days[i * 7 + 3].weekOfYear}:")    // fourth day of the week matters at determining week of the year
+                if (weekDay != null && i < weekCount) {
+                    // Fourth day of a week determines its week-of-year number
+                    setText(id, "${weekDay.weekOfYear}:")
+                }
                 setTextColor(id, textColor)
                 setTextSize(id, smallerFontSize)
-                setViewVisibility(id, if (displayWeekNumbers) View.VISIBLE else View.GONE)
+                val showWeekNumber = displayWeekNumbers && weekDay != null && i < weekCount
+                setViewVisibility(id, if (showWeekNumber) View.VISIBLE else View.GONE)
             }
         }
 
@@ -144,6 +153,13 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         val weekRowHeights = days.chunked(COLUMN_COUNT).map { week ->
             val events = week.flatMap { it.dayEvents }.distinctBy { it.id to it.startTS }
             getEventRowHeight(context, eventFontSize, events)
+        }
+
+        for (i in days.size until 42) {
+            val id = res.getIdentifier("day_$i", "id", packageName)
+            if (id != 0) {
+                views.setViewVisibility(id, View.GONE)
+            }
         }
 
         for (i in days.indices) {
@@ -263,6 +279,18 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private fun addDayNumber(context: Context, views: RemoteViews, day: DayMonthly, textColor: Int, id: Int) {
         val newRemoteView = RemoteViews(context.packageName, R.layout.day_monthly_number_view).apply {
             setText(R.id.day_monthly_number_id, day.value.toString())
+            val tamilDay = TamilFormatter.parseDayCode(day.code)?.let { date ->
+                runCatching {
+                    TamilPackRepository(context).getDayInfo(date, CityRepository.getSelectedCity(context))
+                        .tamilDate.dayOfMonth.toString()
+                }.getOrNull()
+            }
+            if (tamilDay != null) {
+                setText(R.id.widget_tamil_day_number, tamilDay)
+                setViewVisibility(R.id.widget_tamil_day_number, View.VISIBLE)
+            } else {
+                setViewVisibility(R.id.widget_tamil_day_number, View.GONE)
+            }
             setTextSize(R.id.day_monthly_number_id, context.getWidgetFontSize() - 3f)
 
             if (day.isToday) {

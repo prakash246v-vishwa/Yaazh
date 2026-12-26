@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Graduation cap over an open book -->
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M24,7L44,17 24,27 4,17z" />
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M38,20v9c0,3 -6,6 -14,6s-14,-3 -14,-6v-9l14,7z" />
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M40,19h3v11h-3z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M6,36c5,-3 11,-3 18,1 7,-4 13,-4 18,-1v8c-5,-3 -11,-3 -18,1 -7,-4 -13,-4 -18,-1z" />
+</vector>

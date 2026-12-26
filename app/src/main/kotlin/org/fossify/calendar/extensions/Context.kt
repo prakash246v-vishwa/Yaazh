@@ -57,6 +57,9 @@ import org.fossify.calendar.helpers.MONTH
 import org.fossify.calendar.helpers.MyWidgetDateProvider
 import org.fossify.calendar.helpers.MyWidgetListProvider
 import org.fossify.calendar.helpers.MyWidgetMonthlyProvider
+import org.fossify.calendar.helpers.MyWidgetNextFestivalProvider
+import org.fossify.calendar.helpers.MyWidgetPanchangamProvider
+import org.fossify.calendar.helpers.MyWidgetUpcomingProvider
 import org.fossify.calendar.helpers.NEW_EVENT_START_TS
 import org.fossify.calendar.helpers.REMINDER_NOTIFICATION
 import org.fossify.calendar.helpers.REMINDER_OFF
@@ -155,7 +158,29 @@ fun Context.updateWidgets() {
 
     updateListWidget()
     updateDateWidget()
+    updatePanchangamWidget()
+    updateNextFestivalWidget()
+    updateUpcomingWidget()
 }
+
+private fun Context.sendWidgetUpdate(providerClass: Class<*>) {
+    val widgetIDs = AppWidgetManager.getInstance(applicationContext)
+        ?.getAppWidgetIds(ComponentName(applicationContext, providerClass))
+        ?: return
+    if (widgetIDs.isNotEmpty()) {
+        Intent(applicationContext, providerClass).apply {
+            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, widgetIDs)
+            sendBroadcast(this)
+        }
+    }
+}
+
+fun Context.updatePanchangamWidget() = sendWidgetUpdate(MyWidgetPanchangamProvider::class.java)
+
+fun Context.updateNextFestivalWidget() = sendWidgetUpdate(MyWidgetNextFestivalProvider::class.java)
+
+fun Context.updateUpcomingWidget() = sendWidgetUpdate(MyWidgetUpcomingProvider::class.java)
 
 fun Context.updateListWidget() {
     val widgetIDs = AppWidgetManager.getInstance(applicationContext)

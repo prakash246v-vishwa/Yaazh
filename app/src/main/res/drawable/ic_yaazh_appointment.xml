@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Appointment clock with calendar rings -->
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M15,4h4v9h-4zM29,4h4v9h-4z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M24,12m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
+    <path
+        android:fillColor="#FFF7E0"
+        android:pathData="M24,15.5m-10.5,0a10.5,10.5 0,1 1,21 0a10.5,10.5 0,1 1,-21 0" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M22.5,19h3v7h-3zM25.5,24h6v3h-6z" />
+</vector>

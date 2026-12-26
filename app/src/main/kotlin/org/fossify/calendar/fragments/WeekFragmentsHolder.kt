@@ -1,5 +1,6 @@
 package org.fossify.calendar.fragments
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -10,8 +11,11 @@ import android.view.ViewGroup
 import android.widget.DatePicker
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.viewpager.widget.ViewPager
+import org.fossify.calendar.R
 import org.fossify.calendar.activities.MainActivity
+import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.adapters.MyWeekPagerAdapter
 import org.fossify.calendar.databinding.FragmentWeekHolderBinding
 import org.fossify.calendar.databinding.WeeklyViewHourTextviewBinding
@@ -20,6 +24,8 @@ import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.WEEKLY_VIEW
 import org.fossify.calendar.helpers.WEEK_START_DATE_TIME
 import org.fossify.calendar.interfaces.WeekFragmentListener
+import org.fossify.calendar.tamil.ui.WeekHeritageRenderer
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.views.MyScrollView
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.WEEK_SECONDS
@@ -37,6 +43,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
     private var currentWeekTS = 0L
     private var isGoToTodayVisible = false
     private var weekScrollY = 0
+    private var isHourlyMode = false
 
     override val viewType = WEEKLY_VIEW
 
@@ -50,9 +57,33 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val textColor = requireContext().getProperTextColor()
         binding = FragmentWeekHolderBinding.inflate(inflater, container, false)
-        binding.root.background = ColorDrawable(requireContext().getProperBackgroundColor())
+        val creamColor = ContextCompat.getColor(requireContext(), R.color.yaazh_warm_cream)
+        binding.root.background = ColorDrawable(creamColor)
+        binding.weekViewHolder.background = ColorDrawable(requireContext().getProperBackgroundColor())
         binding.weekViewMonthLabel.setTextColor(textColor)
         binding.weekViewWeekNumber.setTextColor(textColor)
+        binding.weekHeaderTitle.text = YaazhLabels.pickCompact(
+            requireContext(),
+            "வாரம் தோறும்",
+            getString(R.string.weekly_view)
+        )
+        binding.weekBackBtn.setOnClickListener { (activity as? MainActivity)?.returnToMonthlyView() }
+        binding.weekSettingsBtn.setOnClickListener {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java))
+        }
+        binding.weekPrevBtn.setOnClickListener {
+            viewPager.setCurrentItem((viewPager.currentItem - 1).coerceAtLeast(0), true)
+        }
+        binding.weekNextBtn.setOnClickListener {
+            val maxIdx = (viewPager.adapter?.count ?: 1) - 1
+            viewPager.setCurrentItem((viewPager.currentItem + 1).coerceAtMost(maxIdx), true)
+        }
+        binding.weekMonthYearLabel.setOnClickListener { showGoToDateDialog() }
+        binding.weekModeToggleBtn.setOnClickListener {
+            isHourlyMode = !isHourlyMode
+            binding.weekHeritageScrollview.beVisibleIf(!isHourlyMode)
+            binding.weekViewHolder.beVisibleIf(isHourlyMode)
+        }
 
         val itemHeight = requireContext().getWeeklyViewItemHeight().toInt()
         binding.weekViewHoursHolder.setPadding(0, 0, 0, itemHeight)
@@ -70,6 +101,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
             binding.weekViewSeekbar.beVisibleIf(allow)
         }
         setupSeekbar()
+        refreshHeritageWeek()
     }
 
     private fun setupFragment() {
@@ -162,6 +194,16 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
         binding.weekViewMonthLabel.text = month
         val weekNumber = startDateTime.plusDays(3).weekOfWeekyear
         binding.weekViewWeekNumber.text = "${getString(org.fossify.commons.R.string.week_number_short)} $weekNumber"
+        val monthLabel = YaazhLabels.gregorianMonth(requireContext(), startDateTime.monthOfYear)
+        binding.weekMonthYearLabel.text = "$monthLabel ${startDateTime.year}"
+        refreshHeritageWeek()
+    }
+
+    private fun refreshHeritageWeek() {
+        if (!isAdded || !::binding.isInitialized) return
+        WeekHeritageRenderer.renderWeek(requireContext(), binding.weekHeritageRowsContainer, currentWeekTS) { dt ->
+            (activity as? MainActivity)?.openDayFromMonthly(dt)
+        }
     }
 
     override fun goToToday() {
@@ -234,6 +276,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
 
     override fun refreshEvents() {
         (viewPager.adapter as? MyWeekPagerAdapter)?.updateCalendars(viewPager.currentItem)
+        refreshHeritageWeek()
     }
 
     override fun shouldGoToTodayBeVisible() = currentWeekTS != thisWeekTS

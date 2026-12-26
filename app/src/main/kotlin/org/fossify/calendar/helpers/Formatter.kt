@@ -1,8 +1,10 @@
 package org.fossify.calendar.helpers
 
 import android.content.Context
+import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.seconds
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import org.joda.time.LocalDate
@@ -14,10 +16,10 @@ object Formatter {
     const val TIME_PATTERN = "HHmmss"
     private const val MONTH_PATTERN = "MMM"
     private const val DAY_PATTERN = "d"
-    private const val DAY_OF_WEEK_PATTERN = "EEE"
     private const val DATE_DAY_PATTERN = "d EEEE"
     private const val PATTERN_TIME_12 = "hh:mm a"
     private const val PATTERN_TIME_24 = "HH:mm"
+    private const val DAYS_IN_WEEK = 7
 
     private const val PATTERN_HOURS_12 = "h a"
     private const val PATTERN_HOURS_24 = "HH"
@@ -43,7 +45,7 @@ object Formatter {
     fun getDayTitle(context: Context, dayCode: String, addDayOfWeek: Boolean = true): String {
         val date = getDateFromCode(context, dayCode)
         val dateTime = getDateTimeFromCode(dayCode)
-        val day = dateTime.toString(DAY_OF_WEEK_PATTERN)
+        val day = YaazhLabels.weekdayShort(context, dateTime.dayOfWeek % DAYS_IN_WEEK)
         return if (addDayOfWeek)
             "$date ($day)"
         else
@@ -107,9 +109,9 @@ object Formatter {
     fun getUTCDateTimeFromTS(ts: Long) = DateTime(ts * 1000L, DateTimeZone.UTC)
 
     // use manually translated month names, as DateFormat and Joda have issues with a lot of languages
-    fun getMonthName(context: Context, id: Int) = context.resources.getStringArray(org.fossify.commons.R.array.months)[id - 1]
+    fun getMonthName(context: Context, id: Int) = context.resources.getStringArray(R.array.months)[id - 1]
 
-    fun getShortMonthName(context: Context, id: Int) = context.resources.getStringArray(org.fossify.commons.R.array.months_short)[id - 1]
+    fun getShortMonthName(context: Context, id: Int) = context.resources.getStringArray(R.array.months_short)[id - 1]
 
     fun getHourPattern(context: Context) = if (context.config.use24HourFormat) PATTERN_HOURS_24 else PATTERN_HOURS_12
 

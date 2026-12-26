@@ -11,6 +11,7 @@ import org.fossify.commons.helpers.BaseConfig
 import org.fossify.commons.helpers.DAY_MINUTES
 import org.fossify.commons.helpers.YEAR_SECONDS
 
+@Suppress("TooManyFunctions")
 class Config(context: Context) : BaseConfig(context) {
     companion object {
         fun newInstance(context: Context) = Config(context)
@@ -362,4 +363,131 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(LAST_USED_SHOW_LIST_WIDGET_HEADER, true)
         set(lastUsedShowListWidgetHeader) = prefs.edit()
             .putBoolean(LAST_USED_SHOW_LIST_WIDGET_HEADER, lastUsedShowListWidgetHeader).apply()
+
+    var yaazhThemeInitialized: Boolean
+        get() = prefs.getBoolean(YAAZH_THEME_INITIALIZED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_THEME_INITIALIZED, value).apply()
+
+    var showTamilInMonth: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_TAMIL_IN_MONTH, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_TAMIL_IN_MONTH, value).apply()
+
+    var showVirathamBadges: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_VIRATHAM_BADGES, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_VIRATHAM_BADGES, value).apply()
+
+    var tamilLanguageMode: Int
+        get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_TAMIL_ONLY)
+        set(value) = prefs.edit().putInt(YAAZH_TAMIL_LANGUAGE_MODE, value).apply()
+
+    var panchangamCityId: String
+        get() = prefs.getString(YAAZH_PANCHANGAM_CITY_ID, "chennai") ?: "chennai"
+        set(value) = prefs.edit().putString(YAAZH_PANCHANGAM_CITY_ID, value).apply()
+
+    var dateBoxStyle: Int
+        get() = prefs.getInt(YAAZH_DATE_BOX_STYLE, DATE_BOX_GOLD_FRAME)
+        set(value) = prefs.edit().putInt(YAAZH_DATE_BOX_STYLE, value).apply()
+
+    var borderStyle: Int
+        get() = prefs.getInt(YAAZH_BORDER_STYLE, BORDER_STYLE_SOLID)
+        set(value) = prefs.edit().putInt(YAAZH_BORDER_STYLE, value).apply()
+
+    var yaazhFontStyle: Int
+        get() = prefs.getInt(YAAZH_FONT_STYLE, FONT_STYLE_CLASSIC)
+        set(value) = prefs.edit().putInt(YAAZH_FONT_STYLE, value).apply()
+
+    var heritageBgPreset: Int
+        get() = prefs.getInt(YAAZH_HERITAGE_BG_PRESET, HERITAGE_BG_CREAM)
+        set(value) = prefs.edit().putInt(YAAZH_HERITAGE_BG_PRESET, value).apply()
+
+    var onlineUpdatesEnabled: Boolean
+        get() = prefs.getBoolean(YAAZH_ONLINE_UPDATES_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_ONLINE_UPDATES_ENABLED, value).apply()
+
+    var lastPackCheckTs: Long
+        get() = prefs.getLong(YAAZH_LAST_PACK_CHECK_TS, 0L)
+        set(value) = prefs.edit().putLong(YAAZH_LAST_PACK_CHECK_TS, value).apply()
+
+    var installedPackVersion: String
+        get() = prefs.getString(YAAZH_INSTALLED_PACK_VERSION, "bundled-1.0.0") ?: "bundled-1.0.0"
+        set(value) = prefs.edit().putString(YAAZH_INSTALLED_PACK_VERSION, value).apply()
+
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean(YAAZH_ONBOARDING_COMPLETED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_ONBOARDING_COMPLETED, value).apply()
+
+    var yaazhTileAccentColor: Int
+        get() = prefs.getInt(
+            YAAZH_TILE_ACCENT_COLOR,
+            context.resources.getColor(org.fossify.calendar.R.color.yaazh_antique_gold, null)
+        )
+        set(value) = prefs.edit().putInt(YAAZH_TILE_ACCENT_COLOR, value).apply()
+
+    var yaazhYearViewMode: Int
+        get() = prefs.getInt(YAAZH_YEAR_VIEW_MODE, YEAR_MODE_TAMIL_CARDS)
+        set(value) = prefs.edit().putInt(YAAZH_YEAR_VIEW_MODE, value).apply()
+
+    var googleSyncEnabled: Boolean
+        get() = prefs.getBoolean(YAAZH_GOOGLE_SYNC_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_GOOGLE_SYNC_ENABLED, value).apply()
+
+    var lastGoogleSyncTs: Long
+        get() = prefs.getLong(YAAZH_LAST_GOOGLE_SYNC_TS, 0L)
+        set(value) = prefs.edit().putLong(YAAZH_LAST_GOOGLE_SYNC_TS, value).apply()
+
+    var calendarRowMode: Int
+        get() = prefs.getInt(YAAZH_CALENDAR_ROW_MODE, ROW_MODE_ADAPTIVE)
+        set(value) = prefs.edit().putInt(YAAZH_CALENDAR_ROW_MODE, value).apply()
+
+    var accountBarMode: Int
+        get() = prefs.getInt(YAAZH_ACCOUNT_BAR_MODE, ACCOUNT_BAR_COMPACT)
+        set(value) = prefs.edit().putInt(YAAZH_ACCOUNT_BAR_MODE, value).apply()
+
+    var showFestivalNames: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_FESTIVAL_NAMES, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_FESTIVAL_NAMES, value).apply()
+
+    var showPersonalSection: Boolean
+        get() = prefs.getBoolean(YAAZH_SHOW_PERSONAL_SECTION, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_SHOW_PERSONAL_SECTION, value).apply()
+
+    var personalSectionMaxItems: Int
+        get() = prefs.getInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, DEFAULT_PERSONAL_SECTION_MAX_ITEMS)
+        set(value) = prefs.edit().putInt(YAAZH_PERSONAL_SECTION_MAX_ITEMS, value).apply()
+
+    var animationStyle: Int
+        get() = prefs.getInt(YAAZH_ANIMATION_STYLE, ANIMATION_SLIDE)
+        set(value) = prefs.edit().putInt(YAAZH_ANIMATION_STYLE, value).apply()
+
+    var animationDurationMode: Int
+        get() = prefs.getInt(YAAZH_ANIMATION_DURATION, ANIMATION_DURATION_NORMAL)
+        set(value) = prefs.edit().putInt(YAAZH_ANIMATION_DURATION, value).apply()
+
+    /** 0 = built-in default for this slot; non-zero is an ARGB color chosen by the user. */
+    fun customColor(prefKey: String): Int = prefs.getInt(prefKey, 0)
+
+    fun setCustomColor(prefKey: String, color: Int) =
+        prefs.edit().putInt(prefKey, color).apply()
+
+    fun scalePercent(prefKey: String): Int = prefs.getInt(prefKey, DEFAULT_SCALE_PERCENT)
+
+    fun setScalePercent(prefKey: String, value: Int) =
+        prefs.edit().putInt(prefKey, value).apply()
+
+    var widgetUpcomingCount: Int
+        get() = prefs.getInt(YAAZH_WIDGET_UPCOMING_COUNT, DEFAULT_WIDGET_UPCOMING_COUNT)
+        set(value) = prefs.edit().putInt(YAAZH_WIDGET_UPCOMING_COUNT, value).apply()
+
+    var widgetUpcomingCategories: String
+        get() = prefs.getString(YAAZH_WIDGET_UPCOMING_CATEGORIES, "") ?: ""
+        set(value) = prefs.edit().putString(YAAZH_WIDGET_UPCOMING_CATEGORIES, value).apply()
+
+    fun panchangamFieldVisible(prefKey: String): Boolean = prefs.getBoolean(prefKey, true)
+
+    fun setPanchangamFieldVisible(prefKey: String, visible: Boolean) =
+        prefs.edit().putBoolean(prefKey, visible).apply()
+
+    var customThemesJson: String
+        get() = prefs.getString(YAAZH_CUSTOM_THEMES_JSON, "") ?: ""
+        set(value) = prefs.edit().putString(YAAZH_CUSTOM_THEMES_JSON, value).apply()
 }

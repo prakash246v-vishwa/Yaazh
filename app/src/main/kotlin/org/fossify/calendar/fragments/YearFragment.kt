@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import org.fossify.calendar.R
 import org.fossify.calendar.activities.MainActivity
 import org.fossify.calendar.databinding.FragmentYearBinding
 import org.fossify.calendar.databinding.SmallMonthViewHolderBinding
@@ -15,11 +16,18 @@ import org.fossify.calendar.extensions.getProperDayIndexInWeek
 import org.fossify.calendar.extensions.getViewBitmap
 import org.fossify.calendar.extensions.printBitmap
 import org.fossify.calendar.helpers.YEAR_LABEL
+import org.fossify.calendar.helpers.YEAR_MODE_MINI_GRIDS
+import org.fossify.calendar.helpers.YEAR_MODE_TAMIL_CARDS
 import org.fossify.calendar.helpers.YearlyCalendarImpl
 import org.fossify.calendar.interfaces.NavigationListener
 import org.fossify.calendar.interfaces.YearlyCalendar
 import org.fossify.calendar.models.DayYearly
+import org.fossify.calendar.tamil.ui.YearTamilCardsRenderer
+import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.beGone
+import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.updateTextColors
@@ -60,8 +68,13 @@ class YearFragment : Fragment(), YearlyCalendar {
             binding.month1Holder, binding.month2Holder, binding.month3Holder, binding.month4Holder, binding.month5Holder, binding.month6Holder,
             binding.month7Holder, binding.month8Holder, binding.month9Holder, binding.month10Holder, binding.month11Holder, binding.month12Holder
         ).apply {
-            forEachIndexed { index, it ->
-                it.monthLabel.text = getString(monthResIds[index])
+            val tamilHints = arrayOf(
+                "மார்கழி-தை", "தை-மாசி", "மாசி-பங்குனி", "பங்குனி-சித்திரை",
+                "சித்திரை-வைகாசி", "வைகாசி-ஆனி", "ஆனி-ஆடி", "ஆடி-ஆவணி",
+                "ஆவணி-புரட்டாசி", "புரட்டாசி-ஐப்பசி", "ஐப்பசி-கார்த்திகை", "கார்த்திகை-மார்கழி"
+            )
+            forEachIndexed { index, holder ->
+                holder.monthLabel.text = "${getString(monthResIds[index])}\n${tamilHints[index]}"
             }
         }
 
@@ -69,9 +82,82 @@ class YearFragment : Fragment(), YearlyCalendar {
         requireContext().updateTextColors(binding.calendarWrapper)
         setupMonths()
         setupButtons()
+        setupTamilYearCards()
+        applyYearMode()
 
         mCalendar = YearlyCalendarImpl(this, requireContext(), mYear)
         return binding.root
+    }
+
+    private fun setupTamilYearCards() {
+        val ctx = context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.calendarHolder.setBackgroundColor(palette.backgroundColor)
+        topNavigationBinding.topValue.setTextColor(palette.textColor)
+        topNavigationBinding.topLeftArrow.applyColorFilter(palette.textColor)
+        topNavigationBinding.topRightArrow.applyColorFilter(palette.textColor)
+        binding.yearHeaderTitle?.text = YaazhLabels.pickCompact(ctx, "ஆண்டு காலண்டர்", "Year View")
+        binding.yearBackBtn?.setOnClickListener {
+            (activity as? MainActivity)?.returnToMonthlyView()
+        }
+        binding.yearViewSwitchBtn?.setOnClickListener {
+            (activity as? MainActivity)?.openViewChooser()
+        }
+        binding.yearModeHeaderBtn?.setOnClickListener {
+            ctx.config.yaazhYearViewMode = if (ctx.config.yaazhYearViewMode == YEAR_MODE_TAMIL_CARDS) {
+                YEAR_MODE_MINI_GRIDS
+            } else {
+                YEAR_MODE_TAMIL_CARDS
+            }
+            applyYearMode()
+        }
+        binding.yearTempleFooter?.let { footer ->
+            org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyBannerBackground(
+                view = footer,
+                resId = R.drawable.art_yaazh_year_courtyard,
+                bottomCornerDp = COURTYARD_CORNER_DP,
+                fadeTopToCream = true
+            )
+        }
+        binding.yearModeTamilBtn?.text = YaazhLabels.pickCompact(ctx, "தமிழ் 12 மாதங்கள்", "Tamil 12 Months")
+        binding.yearModeGridBtn?.text = YaazhLabels.pickCompact(ctx, "சிறிய கட்டம்", "Mini Grid")
+        binding.yearModeTamilBtn?.setOnClickListener {
+            ctx.config.yaazhYearViewMode = YEAR_MODE_TAMIL_CARDS
+            applyYearMode()
+        }
+        binding.yearModeGridBtn?.setOnClickListener {
+            ctx.config.yaazhYearViewMode = YEAR_MODE_MINI_GRIDS
+            applyYearMode()
+        }
+        binding.yearTamilGrid?.let { grid ->
+            YearTamilCardsRenderer.render(ctx, grid, mYear) { gregMonth ->
+                (activity as? MainActivity)?.openMonthFromYearly(
+                    DateTime().withDate(mYear, gregMonth, 1)
+                )
+            }
+        }
+    }
+
+    private fun applyYearMode() {
+        val ctx = context ?: return
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        val tamilScroll = binding.yearTamilScroll
+        if (tamilScroll == null) {
+            binding.calendarWrapper.beVisible()
+            return
+        }
+        val isTamilCards = ctx.config.yaazhYearViewMode == YEAR_MODE_TAMIL_CARDS
+        if (isTamilCards) {
+            tamilScroll.beVisible()
+            binding.calendarWrapper.beGone()
+        } else {
+            tamilScroll.beGone()
+            binding.calendarWrapper.beVisible()
+        }
+        binding.yearModeTamilBtn?.setBackgroundColor(if (isTamilCards) palette.primaryColor else palette.cardColor)
+        binding.yearModeTamilBtn?.setTextColor(if (isTamilCards) android.graphics.Color.WHITE else palette.textColor)
+        binding.yearModeGridBtn?.setBackgroundColor(if (isTamilCards) palette.cardColor else palette.primaryColor)
+        binding.yearModeGridBtn?.setTextColor(if (isTamilCards) palette.textColor else android.graphics.Color.WHITE)
     }
 
     override fun onPause() {
@@ -115,7 +201,11 @@ class YearFragment : Fragment(), YearlyCalendar {
 
         if (!isPrintVersion) {
             val now = DateTime()
-            markCurrentMonth(now)
+            if (now.year == mYear) {
+                val monthHolder = monthHolders[now.monthOfYear - 1]
+                monthHolder.monthLabel.setTextColor(requireContext().getProperPrimaryColor())
+                monthHolder.smallMonthView.todaysId = now.dayOfMonth
+            }
         }
     }
 
@@ -153,15 +243,6 @@ class YearFragment : Fragment(), YearlyCalendar {
         }
     }
 
-    private fun markCurrentMonth(now: DateTime) {
-        if (now.year == mYear) {
-            val monthOfYear = now.monthOfYear
-            val monthHolder = monthHolders[monthOfYear - 1]
-            monthHolder.monthLabel.setTextColor(requireContext().getProperPrimaryColor())
-            monthHolder.smallMonthView.todaysId = now.dayOfMonth
-        }
-    }
-
     override fun updateYearlyCalendar(events: SparseArray<ArrayList<DayYearly>>, hashCode: Int) {
         if (!isAdded) {
             return
@@ -186,18 +267,16 @@ class YearFragment : Fragment(), YearlyCalendar {
     fun printCurrentView() {
         isPrintVersion = true
         setupMonths()
-        toggleSmallMonthPrintModes()
+        monthHolders.forEach { it.smallMonthView.togglePrintMode() }
 
         requireContext().printBitmap(binding.calendarWrapper.getViewBitmap())
 
         isPrintVersion = false
         setupMonths()
-        toggleSmallMonthPrintModes()
+        monthHolders.forEach { it.smallMonthView.togglePrintMode() }
     }
 
-    private fun toggleSmallMonthPrintModes() {
-        monthHolders.forEach {
-            it.smallMonthView.togglePrintMode()
-        }
+    companion object {
+        private const val COURTYARD_CORNER_DP = 14f
     }
 }

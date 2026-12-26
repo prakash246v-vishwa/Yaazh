@@ -7,7 +7,15 @@
 /build
 /captures
 keystore.jks
+*.keystore
 keystore.properties
 fastlane/fastlane.json
 fastlane/report.xml
 .kotlin/
+
+.tmp-artifacts/
+__pycache__/
+
+# Locally built APK artifacts (reproducible from release tags/workflows)
+/YAAZH-*.apk
+qa-local/

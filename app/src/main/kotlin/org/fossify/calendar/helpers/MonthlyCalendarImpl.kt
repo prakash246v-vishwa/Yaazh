@@ -1,6 +1,7 @@
 package org.fossify.calendar.helpers
 
 import android.content.Context
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.getProperDayIndexInWeek
 import org.fossify.calendar.extensions.isWeekendIndex
@@ -9,10 +10,17 @@ import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.joda.time.DateTime
+import org.joda.time.DateTimeZone
+import org.joda.time.LocalDate
 import kotlin.math.min
 
 class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
     private val DAYS_CNT = 42
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60
+        const val DAYS_PER_WEEK = 7
+    }
     private val YEAR_PATTERN = "YYYY"
 
     private val mToday: String = DateTime().toString(Formatter.DAYCODE_PATTERN)
@@ -22,8 +30,10 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
 
     fun updateMonthlyCalendar(targetDate: DateTime) {
         mTargetDate = targetDate
-        val startTS = mTargetDate.minusDays(7).seconds()
-        val endTS = mTargetDate.plusDays(43).seconds()
+        val tz = DateTimeZone.getDefault()
+        val monthStart = LocalDate(mTargetDate.year, mTargetDate.monthOfYear, 1).toDateTimeAtStartOfDay(tz)
+        val startTS = monthStart.seconds()
+        val endTS = monthStart.plusMonths(1).minusSeconds(SECONDS_PER_MINUTE).seconds()
         context.eventsHelper.getEvents(startTS, endTS) {
             gotEvents(it)
         }
@@ -75,11 +85,51 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
             value++
         }
 
-        if (markDaysWithEvents) {
-            markDaysWithEvents(days)
-        } else {
-            callback.updateMonthlyCalendar(context, monthName, days, false, mTargetDate)
+        val neededDays = ((firstDayIndex + currMonthDays + DAYS_PER_WEEK - 1) / DAYS_PER_WEEK) * DAYS_PER_WEEK
+        var displayDays = ArrayList(days.subList(0, min(neededDays, days.size)))
+        if (neededDays == 42 && context.config.calendarRowMode != ROW_MODE_STANDARD) {
+            displayDays = applySmartFiveRowMeasure(displayDays, firstDayIndex, currMonthDays)
         }
+        if (markDaysWithEvents) {
+            markDaysWithEvents(displayDays)
+        } else {
+            callback.updateMonthlyCalendar(context, monthName, displayDays, false, mTargetDate)
+        }
+    }
+
+    /**
+     * Smart five-row measure: when the month needs a sixth row only because of
+     * one or two trailing dates whose weekday columns are empty in the first
+     * row, those dates are shown in their empty first-row cells instead of a
+     * whole extra row. Weekday alignment, dates and events stay correct;
+     * tapping a wrapped date opens that date. Falls back to six rows otherwise.
+     */
+    private fun applySmartFiveRowMeasure(
+        displayDays: ArrayList<DayMonthly>,
+        firstDayIndex: Int,
+        currMonthDays: Int,
+    ): ArrayList<DayMonthly> {
+        val totalCells = firstDayIndex + currMonthDays
+        val overflowCount = totalCells - SMART_ROW_CELLS
+        if (overflowCount <= 0 || firstDayIndex == 0) return displayDays
+
+        val overflowDays = (currMonthDays - overflowCount + 1..currMonthDays).toList()
+        val overflowCols = overflowDays.map { day -> (firstDayIndex + day - 1) % DAYS_PER_WEEK }
+        if (overflowCols.any { it >= firstDayIndex }) {
+            return displayDays
+        }
+
+        val result = ArrayList(displayDays.subList(0, SMART_ROW_CELLS))
+        overflowDays.forEachIndexed { index, dayOfMonth ->
+            val sourceIndex = firstDayIndex + dayOfMonth - 1
+            val source = displayDays.getOrNull(sourceIndex) ?: return displayDays
+            val col = overflowCols[index]
+            result[col] = source.copy(
+                indexOnMonthView = col,
+                isWeekend = context.isWeekendIndex(col)
+            )
+        }
+        return result
     }
 
     // it works more often than not, don't touch
@@ -105,7 +155,7 @@ class MonthlyCalendarImpl(val callback: MonthlyCalendar, val context: Context) {
             }
         }
 
-        days.filter { dayEvents.keys.contains(it.code) }.forEach {
+        days.filter { it.isThisMonth && dayEvents.keys.contains(it.code) }.forEach {
             it.dayEvents = dayEvents[it.code]!!
         }
         callback.updateMonthlyCalendar(context, monthName, days, true, mTargetDate)

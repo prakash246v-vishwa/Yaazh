@@ -19,12 +19,13 @@ import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.Task
 import org.fossify.calendar.models.Widget
+import org.fossify.calendar.tamil.ui.YaazhLocaleHelper
 import org.fossify.commons.extensions.getProperPrimaryColor
 import java.util.concurrent.Executors
 
 @Database(
     entities = [Event::class, CalendarEntity::class, Widget::class, Task::class],
-    version = 11
+    version = 12
 )
 @TypeConverters(Converters::class)
 abstract class EventsDatabase : RoomDatabase() {
@@ -65,6 +66,7 @@ abstract class EventsDatabase : RoomDatabase() {
                             .addMigrations(MIGRATION_8_9)
                             .addMigrations(MIGRATION_9_10)
                             .addMigrations(MIGRATION_10_11)
+                            .addMigrations(MIGRATION_11_12)
                             .build()
                         db!!.openHelper.setWriteAheadLoggingEnabled(true)
                     }
@@ -79,10 +81,11 @@ abstract class EventsDatabase : RoomDatabase() {
 
         private fun insertLocalCalendar(context: Context) {
             Executors.newSingleThreadScheduledExecutor().execute {
+                val localizedContext = YaazhLocaleHelper.wrapContext(context)
                 val calendar = CalendarEntity(
                     id = LOCAL_CALENDAR_ID,
-                    title = context.resources.getString(R.string.regular_event),
-                    color = context.getProperPrimaryColor()
+                    title = localizedContext.resources.getString(R.string.regular_event),
+                    color = localizedContext.getProperPrimaryColor()
                 )
                 db!!.CalendarsDao().insertOrUpdate(calendar)
                 context.config.addDisplayCalendar(LOCAL_CALENDAR_ID.toString())
@@ -150,7 +153,7 @@ abstract class EventsDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_8_9 = object : Migration(8, 9) {
+        internal val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.apply {
                     execSQL("ALTER TABLE events ADD COLUMN status INTEGER NOT NULL DEFAULT 1")
@@ -158,7 +161,7 @@ abstract class EventsDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_9_10 = object : Migration(9, 10) {
+        internal val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.apply {
                     // remove old, invalid entries
@@ -174,7 +177,7 @@ abstract class EventsDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_10_11 = object : Migration(10, 11) {
+        internal val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.apply {
                     execSQL("ALTER TABLE widgets ADD COLUMN header INTEGER NOT NULL DEFAULT 1")
@@ -182,5 +185,20 @@ abstract class EventsDatabase : RoomDatabase() {
                 }
             }
         }
+        @Suppress("MagicNumber")
+        internal val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.apply {
+                    execSQL("ALTER TABLE events ADD COLUMN yaazh_event_type TEXT NOT NULL DEFAULT ''")
+                    execSQL("ALTER TABLE events ADD COLUMN person_name TEXT NOT NULL DEFAULT ''")
+                    execSQL("ALTER TABLE events ADD COLUMN secondary_person_name TEXT NOT NULL DEFAULT ''")
+                    execSQL("ALTER TABLE events ADD COLUMN relationship TEXT NOT NULL DEFAULT ''")
+                    execSQL("ALTER TABLE events ADD COLUMN original_year INTEGER NOT NULL DEFAULT 0")
+                    execSQL("ALTER TABLE events ADD COLUMN age_display_enabled INTEGER NOT NULL DEFAULT 0")
+                }
+            }
+        }
+
+
     }
 }

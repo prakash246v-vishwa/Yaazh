@@ -155,6 +155,122 @@ const val AUTO_BACKUP_PAST_ENTRIES = "auto_backup_past_entries"
 const val LAST_AUTO_BACKUP_TIME = "last_auto_backup_time"
 const val LAST_USED_SHOW_LIST_WIDGET_HEADER = "last_used_show_widget_header"
 
+// YAAZH Tamil Calendar & Heritage Preferences
+const val YAAZH_THEME_INITIALIZED = "yaazh_theme_initialized"
+const val YAAZH_SHOW_TAMIL_IN_MONTH = "yaazh_show_tamil_in_month"
+const val YAAZH_SHOW_VIRATHAM_BADGES = "yaazh_show_viratham_badges"
+const val YAAZH_TAMIL_LANGUAGE_MODE = "yaazh_tamil_language_mode"
+const val YAAZH_PANCHANGAM_CITY_ID = "yaazh_panchangam_city_id"
+const val YAAZH_DATE_BOX_STYLE = "yaazh_date_box_style"
+const val YAAZH_BORDER_STYLE = "yaazh_border_style"
+const val YAAZH_FONT_STYLE = "yaazh_font_style"
+const val YAAZH_HERITAGE_BG_PRESET = "yaazh_heritage_bg_preset"
+const val YAAZH_ONLINE_UPDATES_ENABLED = "yaazh_online_updates_enabled"
+const val YAAZH_LAST_PACK_CHECK_TS = "yaazh_last_pack_check_ts"
+const val YAAZH_INSTALLED_PACK_VERSION = "yaazh_installed_pack_version"
+const val YAAZH_ONBOARDING_COMPLETED = "yaazh_onboarding_completed"
+const val YAAZH_TILE_ACCENT_COLOR = "yaazh_tile_accent_color"
+const val YAAZH_YEAR_VIEW_MODE = "yaazh_year_view_mode"
+const val YAAZH_GOOGLE_SYNC_ENABLED = "yaazh_google_sync_enabled"
+const val YAAZH_LAST_GOOGLE_SYNC_TS = "yaazh_last_google_sync_ts"
+const val YAAZH_CALENDAR_ROW_MODE = "yaazh_calendar_row_mode"
+const val YAAZH_ACCOUNT_BAR_MODE = "yaazh_account_bar_mode"
+const val YAAZH_SHOW_FESTIVAL_NAMES = "yaazh_show_festival_names"
+const val YAAZH_SHOW_PERSONAL_SECTION = "yaazh_show_personal_section"
+const val YAAZH_PERSONAL_SECTION_MAX_ITEMS = "yaazh_personal_section_max_items"
+const val YAAZH_ANIMATION_STYLE = "yaazh_animation_style"
+const val YAAZH_ANIMATION_DURATION = "yaazh_animation_duration"
+const val YAAZH_WIDGET_UPCOMING_COUNT = "yaazh_widget_upcoming_count"
+const val YAAZH_WIDGET_UPCOMING_CATEGORIES = "yaazh_widget_upcoming_categories"
+const val YAAZH_CUSTOM_THEMES_JSON = "yaazh_custom_themes_json"
+const val YAAZH_COLOR_GOVT_DATE = "yaazh_color_govt_date"
+const val YAAZH_COLOR_FESTIVAL_DATE = "yaazh_color_festival_date"
+const val YAAZH_COLOR_VIRATHAM_DATE = "yaazh_color_viratham_date"
+const val YAAZH_COLOR_MUHURTHAM_DATE = "yaazh_color_muhurtham_date"
+const val YAAZH_COLOR_PERSONAL_DATE = "yaazh_color_personal_date"
+const val YAAZH_COLOR_TODAY_DATE = "yaazh_color_today_date"
+const val YAAZH_COLOR_SELECTED_DATE = "yaazh_color_selected_date"
+const val YAAZH_COLOR_TAMIL_NORMAL = "yaazh_color_tamil_normal"
+const val YAAZH_COLOR_TAMIL_FESTIVAL = "yaazh_color_tamil_festival"
+const val YAAZH_COLOR_WEEKDAY_PILL = "yaazh_color_weekday_pill"
+const val YAAZH_COLOR_WEEKEND_PILL = "yaazh_color_weekend_pill"
+const val YAAZH_COLOR_WEEKDAY_HEADER_TEXT = "yaazh_color_weekday_header_text"
+const val YAAZH_COLOR_CELL_BG_NORMAL = "yaazh_color_cell_bg_normal"
+const val YAAZH_COLOR_CELL_BG_SUNDAY = "yaazh_color_cell_bg_sunday"
+const val YAAZH_COLOR_CELL_BG_SATURDAY = "yaazh_color_cell_bg_saturday"
+const val YAAZH_COLOR_CELL_BG_GOVT = "yaazh_color_cell_bg_govt"
+const val YAAZH_COLOR_CELL_BG_FESTIVAL = "yaazh_color_cell_bg_festival"
+const val YAAZH_COLOR_CELL_BG_VIRATHAM = "yaazh_color_cell_bg_viratham"
+const val YAAZH_COLOR_CELL_BG_PERSONAL = "yaazh_color_cell_bg_personal"
+const val YAAZH_COLOR_BORDER_NORMAL = "yaazh_color_border_normal"
+const val YAAZH_COLOR_BORDER_FESTIVAL = "yaazh_color_border_festival"
+const val YAAZH_COLOR_BORDER_HOLIDAY = "yaazh_color_border_holiday"
+const val YAAZH_SCALE_GREGORIAN_TEXT = "yaazh_scale_gregorian_text"
+const val YAAZH_SCALE_TAMIL_TEXT = "yaazh_scale_tamil_text"
+const val YAAZH_SCALE_WEEKDAY_TEXT = "yaazh_scale_weekday_text"
+const val YAAZH_SCALE_FESTIVAL_ICON = "yaazh_scale_festival_icon"
+const val YAAZH_SCALE_PERSONAL_ICON = "yaazh_scale_personal_icon"
+const val YAAZH_SCALE_FESTIVAL_NAME = "yaazh_scale_festival_name"
+const val YAAZH_SCALE_CELL_HEIGHT = "yaazh_scale_cell_height"
+const val YAAZH_SCALE_BORDER_THICKNESS = "yaazh_scale_border_thickness"
+const val YAAZH_SCALE_CORNER_RADIUS = "yaazh_scale_corner_radius"
+
+const val ROW_MODE_ADAPTIVE = 0
+const val ROW_MODE_SMART = 1
+const val ROW_MODE_STANDARD = 2
+
+const val ACCOUNT_BAR_COMPACT = 0
+const val ACCOUNT_BAR_STANDARD = 1
+const val ACCOUNT_BAR_HIDDEN = 2
+
+const val ANIMATION_SLIDE = 0
+const val ANIMATION_FADE = 1
+const val ANIMATION_NONE = 2
+
+const val ANIMATION_DURATION_FAST = 0
+const val ANIMATION_DURATION_NORMAL = 1
+const val ANIMATION_DURATION_SLOW = 2
+const val DEFAULT_SCALE_PERCENT = 100
+const val SMART_ROW_CELLS = 35
+const val DEFAULT_WIDGET_UPCOMING_COUNT = 5
+const val DEFAULT_PERSONAL_SECTION_MAX_ITEMS = 4
+const val YAAZH_PANCH_SHOW_TITHI = "yaazh_panch_show_tithi"
+const val YAAZH_PANCH_SHOW_NAKSHATRA = "yaazh_panch_show_nakshatra"
+const val YAAZH_PANCH_SHOW_YOGAM = "yaazh_panch_show_yogam"
+const val YAAZH_PANCH_SHOW_KARANAM = "yaazh_panch_show_karanam"
+const val YAAZH_PANCH_SHOW_SUN = "yaazh_panch_show_sun"
+const val YAAZH_PANCH_SHOW_RAHU = "yaazh_panch_show_rahu"
+const val YAAZH_PANCH_SHOW_YAMA = "yaazh_panch_show_yama"
+const val YAAZH_PANCH_SHOW_KULIGAI = "yaazh_panch_show_kuligai"
+const val YAAZH_PANCH_SHOW_NALLA = "yaazh_panch_show_nalla"
+const val YAAZH_PANCH_SHOW_GOWRI = "yaazh_panch_show_gowri"
+const val YEAR_MODE_TAMIL_CARDS = 0
+const val YEAR_MODE_MINI_GRIDS = 1
+
+const val TAMIL_LANG_BILINGUAL = 0
+const val TAMIL_LANG_TAMIL_ONLY = 1
+const val TAMIL_LANG_ENGLISH_ONLY = 2
+
+const val DATE_BOX_ROUNDED = 0
+const val DATE_BOX_GOLD_FRAME = 1
+const val DATE_BOX_EMERALD_PILL = 2
+const val DATE_BOX_MINIMAL = 3
+
+const val BORDER_STYLE_SOLID = 0
+const val BORDER_STYLE_DASHED = 1
+const val BORDER_STYLE_NONE = 2
+
+const val FONT_STYLE_CLASSIC = 0
+const val FONT_STYLE_BOLD_HERITAGE = 1
+const val FONT_STYLE_SERIF = 2
+
+const val HERITAGE_BG_CREAM = 0
+const val HERITAGE_BG_TEMPLE_GOLD = 1
+const val HERITAGE_BG_EMERALD_MIST = 2
+const val HERITAGE_BG_DARK_FOREST = 3
+
+const val VIRATHAM_ALARM_BASE_REQUEST_CODE = 1_000_000
+
 // repeat_rule for monthly and yearly repetition
 const val REPEAT_SAME_DAY =
     1                           // i.e. 25th every month, or 3rd june (if yearly repetition)
@@ -173,7 +289,7 @@ const val FLAG_TASK_COMPLETED = 8
 // constants related to ICS file exporting / importing
 const val BEGIN_CALENDAR = "BEGIN:VCALENDAR"
 const val END_CALENDAR = "END:VCALENDAR"
-const val CALENDAR_PRODID = "PRODID:-//Fossify//NONSGML Event Calendar//EN"
+const val CALENDAR_PRODID = "PRODID:-//YAAZH//NONSGML Yaazh Tamil Calendar//EN"
 const val CALENDAR_VERSION = "VERSION:2.0"
 const val BEGIN_EVENT = "BEGIN:VEVENT"
 const val END_EVENT = "END:VEVENT"

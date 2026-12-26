@@ -33,6 +33,7 @@
         android:maxLines="1"
         android:paddingStart="@dimen/tiny_margin"
         android:paddingEnd="@dimen/tiny_margin"
+        android:textColor="@color/yaazh_text_primary"
         android:textSize="@dimen/day_monthly_text_size"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/day_monthly_task_image"

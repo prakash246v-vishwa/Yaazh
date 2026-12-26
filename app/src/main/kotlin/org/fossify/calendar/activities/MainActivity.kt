@@ -41,6 +41,15 @@ import org.fossify.calendar.fragments.MonthFragmentsHolder
 import org.fossify.calendar.fragments.MyFragmentHolder
 import org.fossify.calendar.fragments.WeekFragmentsHolder
 import org.fossify.calendar.fragments.YearFragmentsHolder
+import org.fossify.calendar.helpers.ACCOUNT_BAR_HIDDEN
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.ANNIVERSARY_EVENT
 import org.fossify.calendar.helpers.BIRTHDAY_EVENT
 import org.fossify.calendar.helpers.DAILY_VIEW
@@ -81,17 +90,29 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.ListEvent
 import org.fossify.calendar.models.ListItem
 import org.fossify.calendar.models.ListSectionDay
+import android.content.res.ColorStateList
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.TextViewCompat
+import org.fossify.calendar.google.GoogleSyncWorker
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.ui.FestivalsVirathamFragment
+import org.fossify.calendar.tamil.ui.PanchangamFragment
+import org.fossify.calendar.tamil.ui.ReminderManagerFragment
+import org.fossify.calendar.tamil.ui.YaazhAboutActivity
+import org.fossify.calendar.tamil.ui.YaazhMainChromeHelper
+import org.fossify.calendar.tamil.ui.YaazhMoreFragment
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.adjustAlpha
-import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.areDigitsOnly
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.checkWhatsNew
 import org.fossify.commons.extensions.convertToBitmap
 import org.fossify.commons.extensions.fadeIn
 import org.fossify.commons.extensions.fadeOut
@@ -108,7 +129,6 @@ import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.isGone
 import org.fossify.commons.extensions.isVisible
-import org.fossify.commons.extensions.launchMoreAppsFromUsIntent
 import org.fossify.commons.extensions.queryCursor
 import org.fossify.commons.extensions.shortcutManager
 import org.fossify.commons.extensions.showErrorToast
@@ -126,9 +146,7 @@ import org.fossify.commons.helpers.getDateFormatsWithYear
 import org.fossify.commons.helpers.isNougatMR1Plus
 import org.fossify.commons.helpers.isNougatPlus
 import org.fossify.commons.interfaces.RefreshRecyclerViewListener
-import org.fossify.commons.models.FAQItem
 import org.fossify.commons.models.RadioItem
-import org.fossify.commons.models.Release
 import org.fossify.commons.models.SimpleContact
 import org.fossify.commons.views.MyLinearLayoutManager
 import org.fossify.commons.views.MyRecyclerView
@@ -159,6 +177,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private var mStoredHighlightWeekends = false
     private var mStoredStartWeekWithCurrentDay = false
     private var mStoredHighlightWeekendsColor = 0
+    private var mStoredYaazhAppearanceKey = ""
+    private var activeBottomTab = 0
+    private var statusBarTopInsetPx = 0
 
     // search results have endless scrolling, so reaching the top/bottom fetches further results
     private var minFetchedSearchTS = 0L
@@ -171,16 +192,27 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        appLaunched(org.fossify.calendar.BuildConfig.APPLICATION_ID)
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(
-            padBottomImeAndSystem = listOf(binding.searchHolder, binding.quickCalendarFilter),
+            padBottomImeAndSystem = listOf(binding.searchHolder, binding.yaazhBottomNav),
         )
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainCoordinator) { _, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            if (top != statusBarTopInsetPx) {
+                statusBarTopInsetPx = top
+                syncHeaderChrome()
+            }
+            insets
+        }
+        setupYaazhBottomNav()
+        syncHeaderChrome()
+        ensureBackgroundThread {
+            TamilPackRepository(applicationContext).ensureSeeded()
+        }
 
         config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
-        checkWhatsNewDialog()
-        binding.calendarFab.beVisibleIf(config.storedView != YEARLY_VIEW && config.storedView != WEEKLY_VIEW)
+        binding.calendarFab.beVisibleIf(shouldShowCalendarFab(config.storedView))
         binding.calendarFab.setOnClickListener {
             if (config.allowCreatingTasks) {
                 if (binding.fabExtendedOverlay.isVisible()) {
@@ -222,7 +254,15 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         binding.swipeRefreshLayout.setOnRefreshListener {
-            refreshCalDAVCalendars(true)
+            if (config.caldavSync) {
+                refreshCalDAVCalendars(true)
+            }
+            if (config.googleSyncEnabled) {
+                GoogleSyncWorker.enqueueImmediate(applicationContext)
+            }
+            if (!config.caldavSync) {
+                binding.swipeRefreshLayout.isRefreshing = false
+            }
         }
 
         checkIsViewIntent()
@@ -234,8 +274,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         if (supportFragmentManager.backStackEntryCount > 0) {
             showBackNavigationArrow()
         }
-
-        checkAppOnSDCard()
 
         if (savedInstanceState == null) {
             checkCalDAVUpdateListener()
@@ -253,10 +291,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     override fun onResume() {
         super.onResume()
-        if (mStoredTextColor != getProperTextColor() || mStoredBackgroundColor != getProperBackgroundColor() || mStoredPrimaryColor != getProperPrimaryColor()
-            || mStoredDayCode != Formatter.getTodayCode() || mStoredDimPastEvents != config.dimPastEvents || mStoredDimCompletedTasks != config.dimCompletedTasks
-            || mStoredHighlightWeekends != config.highlightWeekends || mStoredHighlightWeekendsColor != config.highlightWeekendsColor
-        ) {
+        if (hasAppearanceOrDayChanged()) {
+            setupQuickFilter()
             updateViewPager()
         }
 
@@ -281,6 +317,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             storeStateVariables()
             updateWidgets()
             updateTextColors(calendarCoordinator)
+            val palette = YaazhThemeHelper.getPalette(this@MainActivity)
+            calendarFab.backgroundTintList = ColorStateList.valueOf(palette.primaryColor)
+            calendarFab.imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
+            updateBottomNavStyles()
+            syncHeaderChrome()
             fabExtendedOverlay.background =
                 getProperBackgroundColor().adjustAlpha(0.8f).toDrawable()
             fabEventLabel.setTextColor(getProperTextColor())
@@ -332,9 +373,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             findItem(R.id.go_to_today).isVisible =
                 shouldGoToTodayBeVisible && !binding.mainMenu.isSearchOpen
             findItem(R.id.go_to_date).isVisible = config.storedView != EVENTS_LIST_VIEW
-            findItem(R.id.refresh_caldav_calendars).isVisible = config.caldavSync
-            findItem(R.id.more_apps_from_us).isVisible =
-                resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)
+            findItem(R.id.refresh_caldav_calendars).isVisible =
+                config.caldavSync || config.googleSyncEnabled
         }
     }
 
@@ -346,29 +386,43 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         mainMenu.onSearchTextChangedListener = { text ->
             searchQueryChanged(text)
         }
+        mainMenu.onSearchOpenListener = { syncHeaderChrome() }
+        mainMenu.onSearchClosedListener = {
+            clearSearchState()
+            syncHeaderChrome()
+        }
 
         mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
-            if (fabExtendedOverlay.isVisible()) {
-                hideExtendedFab()
-            }
-
-            when (menuItem.itemId) {
-                R.id.change_view -> showViewDialog()
-                R.id.go_to_today -> goToToday()
-                R.id.go_to_date -> showGoToDateDialog()
-                R.id.print -> printView()
-                R.id.filter -> showFilterDialog()
-                R.id.refresh_caldav_calendars -> refreshCalDAVCalendars(true)
-                R.id.manage_holidays -> manageHolidays()
-                R.id.add_birthdays -> tryAddBirthdays()
-                R.id.add_anniversaries -> tryAddAnniversaries()
-                R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
-                R.id.settings -> launchSettings()
-                R.id.about -> launchAbout()
-                else -> return@setOnMenuItemClickListener false
-            }
-            return@setOnMenuItemClickListener true
+            handleCalendarMenuAction(menuItem.itemId)
         }
+    }
+
+    private fun handleCalendarMenuAction(itemId: Int): Boolean {
+        if (binding.fabExtendedOverlay.isVisible()) {
+            hideExtendedFab()
+        }
+        val simpleActions = mapOf(
+            R.id.change_view to { showViewDialog() },
+            R.id.go_to_today to { goToToday() },
+            R.id.go_to_date to { showGoToDateDialog() },
+            R.id.print to { printView() },
+            R.id.filter to { showFilterDialog() },
+            R.id.manage_holidays to { manageHolidays() },
+            R.id.add_birthdays to { tryAddBirthdays() },
+            R.id.add_anniversaries to { tryAddAnniversaries() },
+            R.id.settings to { launchSettings() },
+            R.id.about to { launchAbout() },
+        )
+        simpleActions[itemId]?.let {
+            it.invoke()
+            return true
+        }
+        if (itemId == R.id.refresh_caldav_calendars) {
+            if (config.caldavSync) refreshCalDAVCalendars(true)
+            if (config.googleSyncEnabled) GoogleSyncWorker.enqueueImmediate(applicationContext)
+            return true
+        }
+        return false
     }
 
     override fun onBackPressedCompat(): Boolean {
@@ -379,6 +433,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             binding.swipeRefreshLayout.isRefreshing = false
             checkSwipeRefreshAvailability()
             when {
+                activeBottomTab != 0 -> {
+                    switchBottomTab(0)
+                    true
+                }
+
                 binding.fabExtendedOverlay.isVisible() -> {
                     hideExtendedFab()
                     true
@@ -416,6 +475,32 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             mStoredStartWeekWithCurrentDay = startWeekWithCurrentDay
         }
         mStoredDayCode = Formatter.getTodayCode()
+        mStoredYaazhAppearanceKey = buildYaazhAppearanceKey()
+    }
+
+    private fun hasAppearanceOrDayChanged(): Boolean {
+        val coreColorsChanged = mStoredTextColor != getProperTextColor() ||
+            mStoredBackgroundColor != getProperBackgroundColor() ||
+            mStoredPrimaryColor != getProperPrimaryColor()
+        val calendarFlagsChanged = mStoredDayCode != Formatter.getTodayCode() ||
+            mStoredDimPastEvents != config.dimPastEvents ||
+            mStoredDimCompletedTasks != config.dimCompletedTasks ||
+            mStoredHighlightWeekends != config.highlightWeekends ||
+            mStoredHighlightWeekendsColor != config.highlightWeekendsColor
+        return coreColorsChanged ||
+            calendarFlagsChanged ||
+            mStoredYaazhAppearanceKey != buildYaazhAppearanceKey()
+    }
+
+    private fun buildYaazhAppearanceKey(): String = config.run {
+        "$dateBoxStyle:$borderStyle:$yaazhFontStyle:$yaazhTileAccentColor:" +
+            "$showTamilInMonth:$showVirathamBadges:$tamilLanguageMode:$panchangamCityId:$heritageBgPreset:" +
+            "$calendarRowMode:$accountBarMode:$showFestivalNames:$showPersonalSection:" +
+            "$personalSectionMaxItems:$animationStyle:$animationDurationMode:" +
+            "${customColor(YAAZH_COLOR_GOVT_DATE)}:${customColor(YAAZH_COLOR_FESTIVAL_DATE)}:" +
+            "${customColor(YAAZH_COLOR_VIRATHAM_DATE)}:${customColor(YAAZH_COLOR_CELL_BG_NORMAL)}:" +
+            "${customColor(YAAZH_COLOR_BORDER_NORMAL)}:${scalePercent(YAAZH_SCALE_GREGORIAN_TEXT)}:" +
+            "${scalePercent(YAAZH_SCALE_CELL_HEIGHT)}:${scalePercent(YAAZH_SCALE_TAMIL_TEXT)}"
     }
 
     private fun setupQuickFilter() {
@@ -435,7 +520,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun closeSearch() {
-        binding.mainMenu.closeSearch()
+        if (binding.mainMenu.isSearchOpen) {
+            binding.mainMenu.closeSearch()
+        }
+        clearSearchState()
+    }
+
+    private fun clearSearchState() {
         minFetchedSearchTS = 0L
         maxFetchedSearchTS = 0L
         searchResultEvents.clear()
@@ -525,6 +616,14 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         intent.removeExtra(DAY_CODE)
         if (dayCodeToOpen.isNotEmpty()) {
             binding.calendarFab.beVisible()
+            if (viewToOpen == DAILY_VIEW) {
+                config.storedView = MONTHLY_VIEW
+                val dateTime = Formatter.getDateTimeFromCode(dayCodeToOpen)
+                openPanchangamForDay(
+                    org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+                )
+                return true
+            }
             if (viewToOpen != LAST_VIEW) {
                 config.storedView = viewToOpen
             }
@@ -1076,7 +1175,16 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun updateView(view: Int) {
-        binding.calendarFab.beVisibleIf(view != YEARLY_VIEW && view != WEEKLY_VIEW)
+        if (view == DAILY_VIEW) {
+            val dateCode = getDateCodeToDisplay(DAILY_VIEW)
+            val dateTime = dateCode?.let { Formatter.getDateTimeFromCode(it) } ?: DateTime()
+            config.storedView = MONTHLY_VIEW
+            openPanchangamForDay(
+                org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+            )
+            return
+        }
+        binding.calendarFab.beVisibleIf(shouldShowCalendarFab(view))
         val dateCode = getDateCodeToDisplay(view)
         config.storedView = view
         checkSwipeRefreshAvailability()
@@ -1141,6 +1249,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         supportFragmentManager.executePendingTransactions()
         supportFragmentManager.beginTransaction().replace(R.id.fragments_holder, fragment).commitNow()
         binding.mainMenu.toggleForceArrowBackIcon(false)
+        syncHeaderChrome()
     }
 
     private fun fixDayCode(dayCode: String? = null): String? = when {
@@ -1221,42 +1330,15 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     fun openDayFromMonthly(dateTime: DateTime) {
-        if (getCurrentFragment() is DayFragmentsHolder) {
-            return
-        }
-
-        val fragment = DayFragmentsHolder()
-        val bundle = Bundle()
-        bundle.putString(DAY_CODE, Formatter.getDayCodeFromDateTime(dateTime))
-        fragment.arguments = bundle
-        try {
-            supportFragmentManager.beginTransaction().replace(R.id.fragments_holder, fragment)
-                .addToBackStack(null)
-                .commit()
-            supportFragmentManager.executePendingTransactions()
-            showBackNavigationArrow()
-        } catch (e: Exception) {
-        }
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
     fun openDayFromWeekly(dateTime: DateTime) {
-        if (getCurrentFragment() is DayFragmentsHolder) {
-            return
-        }
-
-        val fragment = DayFragmentsHolder()
-        val bundle = Bundle()
-        bundle.putString(DAY_CODE, Formatter.getDayCodeFromDateTime(dateTime))
-        fragment.arguments = bundle
-        supportFragmentManager
-            .beginTransaction()
-            .replace(R.id.fragments_holder, fragment)
-            .addToBackStack(null)
-            .commit()
-        supportFragmentManager.executePendingTransactions()
-        resetActionBarTitle()
-        binding.calendarFab.beVisible()
-        showBackNavigationArrow()
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
     private fun getFragmentsHolder() = when (config.storedView) {
@@ -1314,56 +1396,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun launchAbout() {
-        val licenses = LICENSE_JODA
-
-        val faqItems = arrayListOf(
-            FAQItem(
-                title = "${getString(R.string.faq_2_title)} ${getString(R.string.faq_2_title_extra)}",
-                text = R.string.faq_2_text
-            ),
-            FAQItem(R.string.faq_5_title, R.string.faq_5_text),
-            FAQItem(R.string.faq_3_title, R.string.faq_3_text),
-            FAQItem(R.string.faq_6_title, R.string.faq_6_text),
-            FAQItem(R.string.faq_1_title, R.string.faq_1_text),
-            FAQItem(
-                title = org.fossify.commons.R.string.faq_1_title_commons,
-                text = org.fossify.commons.R.string.faq_1_text_commons
-            ),
-            FAQItem(
-                title = org.fossify.commons.R.string.faq_4_title_commons,
-                text = org.fossify.commons.R.string.faq_4_text_commons
-            ),
-            FAQItem(R.string.faq_4_title, R.string.faq_4_text)
-        )
-
-        if (resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)) {
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_2_title_commons,
-                    text = org.fossify.commons.R.string.faq_2_text_commons
-                )
-            )
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_6_title_commons,
-                    text = org.fossify.commons.R.string.faq_6_text_commons
-                )
-            )
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_7_title_commons,
-                    text = org.fossify.commons.R.string.faq_7_text_commons
-                )
-            )
-        }
-
-        startAboutActivity(
-            appNameId = R.string.app_name,
-            licenseMask = licenses,
-            versionName = org.fossify.calendar.BuildConfig.VERSION_NAME,
-            faqItems = faqItems,
-            showFAQBeforeMail = true
-        )
+        hideKeyboard()
+        startActivity(Intent(applicationContext, YaazhAboutActivity::class.java))
     }
 
     private fun searchQueryChanged(text: String) {
@@ -1556,8 +1590,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun checkSwipeRefreshAvailability() {
+        val syncActive = config.caldavSync || config.googleSyncEnabled
         binding.swipeRefreshLayout.isEnabled =
-            config.caldavSync && config.pullToRefresh && config.storedView != WEEKLY_VIEW
+            syncActive && config.pullToRefresh && config.storedView != WEEKLY_VIEW
         if (!binding.swipeRefreshLayout.isEnabled) {
             binding.swipeRefreshLayout.isRefreshing = false
         }
@@ -1569,14 +1604,136 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun openDayAt(timestamp: Long) {
         val dayCode = Formatter.getDayCodeFromTS(timestamp / 1000L)
-        binding.calendarFab.beVisible()
-        config.storedView = DAILY_VIEW
-        updateViewPager(dayCode)
+        val dateTime = Formatter.getDateTimeFromCode(dayCode)
+        config.storedView = MONTHLY_VIEW
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
-    private fun checkWhatsNewDialog() {
-        arrayListOf<Release>().apply {
-            checkWhatsNew(this, org.fossify.calendar.BuildConfig.VERSION_CODE)
+    private fun setupYaazhBottomNav() {
+        binding.navCalendar.setOnClickListener { switchBottomTab(TAB_CALENDAR) }
+        binding.navPanchangam.setOnClickListener { switchBottomTab(TAB_PANCHANGAM) }
+        binding.navFestivals.setOnClickListener { switchBottomTab(TAB_FESTIVALS) }
+        binding.navReminders.setOnClickListener { switchBottomTab(TAB_REMINDERS) }
+        binding.navMore.setOnClickListener { switchBottomTab(TAB_MORE) }
+        updateBottomNavStyles()
+    }
+
+    fun openFestivalsTab() = switchBottomTab(TAB_FESTIVALS)
+
+    fun openRemindersTab() = switchBottomTab(TAB_REMINDERS)
+
+    fun openPanchangamForDay(date: org.joda.time.LocalDate) {
+        if (activeBottomTab == TAB_PANCHANGAM) {
+            val frag = supportFragmentManager.findFragmentById(R.id.yaazh_tab_container) as? PanchangamFragment
+            if (frag != null) {
+                frag.setDate(date)
+                return
+            }
         }
+        switchBottomTab(TAB_PANCHANGAM, date)
+    }
+
+    fun openVirathamType(typeKey: String) {
+        switchBottomTab(TAB_FESTIVALS, null, typeKey)
+    }
+
+    private fun buildYaazhTabFragment(
+        tabIndex: Int,
+        panchangamDate: org.joda.time.LocalDate?,
+        virathamTypeKey: String?,
+    ): androidx.fragment.app.Fragment {
+        return when (tabIndex) {
+            TAB_PANCHANGAM -> newPanchangamTab(panchangamDate)
+            TAB_FESTIVALS -> newFestivalsTab(virathamTypeKey)
+            TAB_REMINDERS -> ReminderManagerFragment()
+            else -> YaazhMoreFragment()
+        }
+    }
+
+    private fun newPanchangamTab(date: org.joda.time.LocalDate?): PanchangamFragment {
+        val fragment = PanchangamFragment()
+        if (date != null) {
+            val bundle = Bundle()
+            val code = "%04d%02d%02d".format(date.year, date.monthOfYear, date.dayOfMonth)
+            bundle.putString(PanchangamFragment.ARG_DAY_CODE, code)
+            fragment.arguments = bundle
+        }
+        return fragment
+    }
+
+    private fun newFestivalsTab(typeKey: String?): FestivalsVirathamFragment {
+        val fragment = FestivalsVirathamFragment()
+        if (typeKey != null) {
+            val bundle = Bundle()
+            bundle.putString(FestivalsVirathamFragment.ARG_VIRATHAM_TYPE, typeKey)
+            fragment.arguments = bundle
+        }
+        return fragment
+    }
+
+    private fun switchBottomTab(
+        tabIndex: Int,
+        panchangamDate: org.joda.time.LocalDate? = null,
+        virathamTypeKey: String? = null,
+    ) {
+        activeBottomTab = tabIndex
+        updateBottomNavStyles()
+        val isCalendar = tabIndex == TAB_CALENDAR
+        if (binding.mainMenu.isSearchOpen && !isCalendar) {
+            binding.mainMenu.closeSearch()
+        }
+        binding.swipeRefreshLayout.beVisibleIf(isCalendar)
+        binding.quickCalendarFilter.beVisibleIf(isCalendar && config.accountBarMode != ACCOUNT_BAR_HIDDEN)
+        binding.yaazhTabContainer.beVisibleIf(!isCalendar)
+        binding.calendarFab.beVisibleIf(isCalendar && shouldShowCalendarFab(config.storedView))
+        syncHeaderChrome()
+
+        if (!isCalendar) {
+            val fragment = buildYaazhTabFragment(tabIndex, panchangamDate, virathamTypeKey)
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.yaazh_tab_container, fragment)
+                .commit()
+        }
+    }
+
+    fun openCalendarSearch() {
+        binding.mainMenu.beVisible()
+        binding.swipeRefreshLayout.setPadding(0, 0, 0, 0)
+        binding.mainMenu.focusView()
+    }
+
+    fun openViewChooser() = showViewDialog()
+
+    fun openCalendarMenuPopup(anchor: View) {
+        YaazhMainChromeHelper.showOverflowMenu(this, anchor) { itemId ->
+            handleCalendarMenuAction(itemId)
+        }
+    }
+
+    fun returnToMonthlyView() {
+        switchBottomTab(TAB_CALENDAR)
+        updateView(MONTHLY_VIEW)
+    }
+
+    private fun syncHeaderChrome() {
+        YaazhMainChromeHelper.syncTopChrome(this, binding, activeBottomTab, statusBarTopInsetPx)
+    }
+
+    private fun shouldShowCalendarFab(view: Int): Boolean {
+        return view !in setOf(YEARLY_VIEW, WEEKLY_VIEW, DAILY_VIEW)
+    }
+
+    private fun updateBottomNavStyles() {
+        YaazhMainChromeHelper.updateBottomNav(this, binding, activeBottomTab)
+    }
+
+    companion object {
+        private const val TAB_CALENDAR = 0
+        private const val TAB_PANCHANGAM = 1
+        private const val TAB_FESTIVALS = 2
+        private const val TAB_REMINDERS = 3
+        private const val TAB_MORE = 4
     }
 }

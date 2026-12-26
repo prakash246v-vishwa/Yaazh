@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="112dp"
+    android:viewportWidth="360"
+    android:viewportHeight="112">
+
+    <path android:pathData="M14,1 L346,1 Q359,1 359,14 L359,98 Q359,111 346,111 L14,111 Q1,111 1,98 L1,14 Q1,1 14,1 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="180"
+                android:startY="0"
+                android:endX="180"
+                android:endY="112"
+                android:endColor="#FAF0D1"
+                android:centerColor="#FDE29B"
+                android:startColor="#F9CC63"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Emerald Corner Framing -->
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#0F5132"
+        android:pathData="M1,40 Q28,16 68,1 L14,1 Q1,1 1,14 Z" />
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#0F5132"
+        android:pathData="M359,40 Q332,16 292,1 L346,1 Q359,1 359,14 Z" />
+
+    <!-- Radiant Sunrise Orb -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#FFFFFF"
+        android:pathData="M180,32 m-34,0 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0" />
+    <path
+        android:fillAlpha="0.65"
+        android:fillColor="#FFFDF5"
+        android:pathData="M180,32 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+
+    <!-- Subtle Golden Border -->
+    <path
+        android:pathData="M14,1 L346,1 Q359,1 359,14 L359,98 Q359,111 346,111 L14,111 Q1,111 1,98 L1,14 Q1,1 14,1 Z"
+        android:strokeColor="#C9972C"
+        android:strokeWidth="1.5" />
+</vector>

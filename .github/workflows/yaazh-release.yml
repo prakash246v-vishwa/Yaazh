@@ -141,16 +141,8 @@ jobs:
           fi
           AAB="${AABS[0]}"
           echo "=== Verifying $AAB ==="
-          AAB_VERIFY=$(jarsigner -verify -strict "$AAB")
-          printf '%s\n' "$AAB_VERIFY"
-          if ! printf '%s\n' "$AAB_VERIFY" | grep -q "jar verified."; then
-            echo "::error::$AAB signature verification failed!"
-            exit 1
-          fi
-          AAB_SHA256=$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/^[[:space:]]*SHA256:/ {gsub(/[[:space:]]/, "", $2); print toupper($2); exit}')
-          echo "AAB signer SHA-256: $AAB_SHA256"
-          if [ "$AAB_SHA256" != "$EXPECTED_COLON_UPPER" ]; then
-            echo "::error::$AAB certificate ($AAB_SHA256) does not match pinned SHA-256 ($EXPECTED_SHA256)!"
+          if ! python3 .github/scripts/verify_release_aab.py "$AAB" "$EXPECTED_SHA256"; then
+            echo "::error::$AAB signature or certificate pinning verification failed!"
             exit 1
           fi
 

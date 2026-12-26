@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Wedding couple silhouettes with kalash -->
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M17,5m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M13,11h8l2,14h-4l-1,-8 -1,8h-4z" />
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M31,5m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M27,11h8l3,10 -2,20h-5l-2,-12 -2,12h-5l3,-20z" />
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M21.5,20h5l-1,5h-3zM20,25h8l-1.5,6h-5z" />
+</vector>

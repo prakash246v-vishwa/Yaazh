@@ -7,10 +7,13 @@ import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
 import org.fossify.calendar.databinding.QuickFilterCalendarViewBinding
 import org.fossify.calendar.extensions.config
+import org.fossify.calendar.helpers.ACCOUNT_BAR_COMPACT
 import org.fossify.calendar.models.CalendarEntity
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.helpers.LOWER_ALPHA
+
+private const val COMPACT_HEIGHT_DP = 36
 
 class QuickFilterCalendarAdapter(
     val activity: SimpleActivity,
@@ -89,6 +92,13 @@ class QuickFilterCalendarAdapter(
         fun bindView(calendar: CalendarEntity) {
             val isSelected = activeKeys.contains(calendar.id)
             binding.apply {
+                val compact = activity.config.accountBarMode == ACCOUNT_BAR_COMPACT
+                val compactHeight = (COMPACT_HEIGHT_DP * root.resources.displayMetrics.density).toInt()
+                val defaultHeight = root.resources.getDimensionPixelSize(R.dimen.quick_filter_height)
+                root.layoutParams = root.layoutParams.apply {
+                    height = if (compact) compactHeight else defaultHeight
+                }
+                quickFilterCalendar.maxLines = if (compact) 1 else 2
                 quickFilterCalendar.text = calendar.title
                 val textColor = if (isSelected) textColorActive else textColorInactive
                 quickFilterCalendar.setTextColor(textColor)

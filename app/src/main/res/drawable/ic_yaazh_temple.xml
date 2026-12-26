@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Temple gopuram stepped tower -->
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M22,2h4v6h-4z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M20,8h8v6h-8z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M16,14h16v6H16z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M12,20h24v6H12z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M8,26h32v6H8z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M5,32h38v12H5z" />
+    <path
+        android:fillColor="#FFF7E0"
+        android:pathData="M21,44V36h6v8z" />
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M11,34h3v3h-3zM34,34h3v3h-3zM17,28h3v3h-3zM28,28h3v3h-3z" />
+</vector>

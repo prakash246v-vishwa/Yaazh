@@ -19,6 +19,8 @@ import org.fossify.calendar.extensions.maybeAdjustRepeatLimitCount
 import org.fossify.calendar.extensions.scheduleNextEventReminder
 import org.fossify.calendar.extensions.seconds
 import org.fossify.calendar.extensions.updateWidgets
+import org.fossify.calendar.google.GoogleSyncConstants
+import org.fossify.calendar.google.GoogleSyncHook
 import org.fossify.calendar.models.CalendarEntity
 import org.fossify.calendar.models.Event
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -161,7 +163,12 @@ class EventsHelper(val context: Context) {
         if (updateWidgets) context.updateWidgets()
         context.scheduleNextEventReminder(event, showToasts)
 
-        if (addToCalDAV && config.caldavSync && event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS) {
+        if (GoogleSyncHook.isGoogleOAuthCalendar(context, event.calendarId)) {
+            GoogleSyncHook.onLocalEventSaved(context, event)
+        } else if (
+            addToCalDAV && config.caldavSync &&
+            event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS
+        ) {
             context.calDAVHelper.insertCalDAVEvent(event, eventOccurrenceTS)
         }
 
@@ -192,7 +199,12 @@ class EventsHelper(val context: Context) {
                 event.id = eventsDB.insertOrUpdate(event)
                 ensureCalendarVisibility(event, true)
                 context.scheduleNextEventReminder(event, false)
-                if (addToCalDAV && event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS && config.caldavSync) {
+                if (GoogleSyncHook.isGoogleOAuthCalendar(context, event.calendarId)) {
+                    GoogleSyncHook.onLocalEventSaved(context, event)
+                } else if (
+                    addToCalDAV && config.caldavSync &&
+                    event.source != SOURCE_SIMPLE_CALENDAR && event.source != SOURCE_IMPORTED_ICS
+                ) {
                     context.calDAVHelper.insertCalDAVEvent(event)
                 }
             }
@@ -220,7 +232,9 @@ class EventsHelper(val context: Context) {
         ensureCalendarVisibility(event, enableCalendar)
         if (updateWidgets) context.updateWidgets()
         context.scheduleNextEventReminder(event, showToasts)
-        if (updateAtCalDAV && event.source != SOURCE_SIMPLE_CALENDAR && config.caldavSync) {
+        if (GoogleSyncHook.isGoogleOAuthCalendar(context, event.calendarId)) {
+            GoogleSyncHook.onLocalEventSaved(context, event)
+        } else if (updateAtCalDAV && event.source != SOURCE_SIMPLE_CALENDAR && config.caldavSync) {
             context.calDAVHelper.updateCalDAVEvent(event)
         }
         callback?.invoke()
@@ -353,6 +367,7 @@ class EventsHelper(val context: Context) {
         }
 
         ids.chunked(CHOPPED_LIST_DEFAULT_SIZE).forEach {
+            GoogleSyncHook.onLocalEventsDeleting(context, it)
             val eventsWithImportId = eventsDB.getEventsByIdsWithImportIds(it)
             eventsDB.deleteEvents(it)
 
@@ -362,9 +377,11 @@ class EventsHelper(val context: Context) {
             }
 
             if (deleteFromCalDAV && config.caldavSync) {
-                eventsWithImportId.forEach {
-                    context.calDAVHelper.deleteCalDAVEvent(it)
-                }
+                eventsWithImportId
+                    .filterNot { ev -> GoogleSyncConstants.isGoogleSource(ev.source) }
+                    .forEach {
+                        context.calDAVHelper.deleteCalDAVEvent(it)
+                    }
             }
 
             deleteChildEvents(it as MutableList<Long>, deleteFromCalDAV, updateWidgets)
@@ -403,10 +420,12 @@ class EventsHelper(val context: Context) {
         eventsDB.updateEventRepetitionLimit(repeatLimitTS, eventId)
         context.cancelNotification(eventId)
         context.cancelPendingIntent(eventId)
-        if (config.caldavSync) {
-            val event = eventsDB.getEventWithId(eventId)
-            if (event != null && event.getCalDAVCalendarId() != 0) {
-                context.calDAVHelper.updateCalDAVEvent(event)
+        val updatedMaster = eventsDB.getEventWithId(eventId)
+        if (updatedMaster != null && GoogleSyncHook.isGoogleOAuthCalendar(context, updatedMaster.calendarId)) {
+            GoogleSyncHook.onLocalEventSaved(context, updatedMaster)
+        } else if (config.caldavSync) {
+            if (updatedMaster != null && updatedMaster.getCalDAVCalendarId() != 0) {
+                context.calDAVHelper.updateCalDAVEvent(updatedMaster)
             }
         }
 
@@ -441,7 +460,9 @@ class EventsHelper(val context: Context) {
             )
             context.scheduleNextEventReminder(parentEvent, false)
 
-            if (addToCalDAV && config.caldavSync) {
+            if (GoogleSyncHook.isGoogleOAuthCalendar(context, parentEvent.calendarId)) {
+                GoogleSyncHook.onLocalEventSaved(context, parentEvent)
+            } else if (addToCalDAV && config.caldavSync) {
                 context.calDAVHelper.insertEventRepeatException(parentEvent, occurrenceTS)
             }
 
@@ -527,6 +548,15 @@ class EventsHelper(val context: Context) {
             .distinct()
             .filterNot { it.repetitionExceptions.contains(Formatter.getDayCodeFromTS(it.startTS)) }
             .toMutableList() as ArrayList<Event>
+
+        // Display-only filter: Google public-holiday calendars stay intact in
+        // storage/sync, but their events are not shown in YAAZH calendar views.
+        if (applyTypeFilter) {
+            val hiddenCalendarIds = GoogleHolidayCalendarClassifier.hiddenCalendarIds(getCalendarsSync())
+            if (hiddenCalendarIds.isNotEmpty()) {
+                events = events.filterNot { it.calendarId in hiddenCalendarIds }.toMutableList() as ArrayList<Event>
+            }
+        }
 
         val calendarColors = getCalendarColors()
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode overrides for YAAZH heritage surfaces/text -->
+    <color name="yaazh_warm_cream">#121A16</color>
+    <color name="yaazh_warm_cream_card">#1A2520</color>
+    <color name="yaazh_warm_cream_elevated">#22302A</color>
+    <color name="yaazh_warm_cream_border">#3A4A42</color>
+    <color name="yaazh_text_primary">#F4ECD8</color>
+    <color name="yaazh_text_secondary">#C9D4C8</color>
+    <color name="yaazh_text_gold">#F0D68A</color>
+    <color name="yaazh_surface_light">#121A16</color>
+    <color name="yaazh_surface_light_card">#1A2520</color>
+    <color name="yaazh_surface_light_elevated">#22302A</color>
+    <color name="yaazh_surface_light_border">#3A4A42</color>
+    <color name="yaazh_text_light_primary">#F4ECD8</color>
+    <color name="yaazh_text_light_secondary">#C9D4C8</color>
+</resources>

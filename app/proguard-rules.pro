@@ -1,1 +1,6 @@
 -keep class org.fossify.calendar.models.** { *; }
+-keep class org.fossify.calendar.tamil.models.** { *; }
+-keep class org.fossify.calendar.tamil.data.** { *; }
+-keep class org.fossify.calendar.google.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**

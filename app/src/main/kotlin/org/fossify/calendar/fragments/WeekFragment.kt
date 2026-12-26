@@ -60,6 +60,9 @@ import org.fossify.calendar.interfaces.WeekFragmentListener
 import org.fossify.calendar.interfaces.WeeklyCalendar
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.EventWeeklyView
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.calendar.views.CurrentTimeIndicatorView
 import org.fossify.calendar.views.MyScrollView
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -91,6 +94,12 @@ import java.util.Calendar
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+
+private const val STRIP_TEXT_SP = 11f
+private const val STRIP_H_PAD_DP = 10
+private const val STRIP_V_PAD_DP = 5
+private const val STRIP_CORNER_DP = 10f
+private const val STRIP_MARGIN_DP = 6
 
 class WeekFragment : Fragment(), WeeklyCalendar {
     private val WEEKLY_EVENT_ID_LABEL = "event_id_label"
@@ -308,6 +317,65 @@ class WeekFragment : Fragment(), WeeklyCalendar {
 
             binding.weekLettersHolder.addView(label)
             curDay = curDay.plusDays(1)
+        }
+        populateTamilWeekStrip()
+    }
+
+    private fun populateTamilWeekStrip() {
+        val ctx = context ?: return
+        val stripHolder = binding.weekTamilStripHolder
+        val daysCount = config.weeklyViewDays
+        val startDay = weekDateTime
+        ensureBackgroundThread {
+            val city = CityRepository.getSelectedCity(ctx)
+            val repo = TamilPackRepository(ctx)
+            val palette = YaazhThemeHelper.getPalette(ctx)
+            val daySummaries = (0 until daysCount).map { offset ->
+                val dt = startDay.plusDays(offset)
+                val info = repo.getDayInfo(dt.toLocalDate(), city)
+                val badge = info.observances.firstOrNull()?.title?.ta
+                    ?: if (info.isSubhaMuhurtham) "✦ முகூர்த்தம்" else ""
+                Triple(dt, info.tamilDate, badge)
+            }
+            activity?.runOnUiThread {
+                if (isAdded && !mWasDestroyed) {
+                    stripHolder.removeAllViews()
+                    val density = resources.displayMetrics.density
+                    for ((dt, td, badge) in daySummaries) {
+                        val dayCode = Formatter.getDayCodeFromDateTime(dt)
+                        val card = android.widget.TextView(ctx).apply {
+                            val label = buildString {
+                                append("${td.weekdayShort.ta} ${dt.dayOfMonth} • ${td.month.ta} ${td.dayOfMonth}")
+                                if (badge.isNotBlank()) {
+                                    append("\n$badge")
+                                }
+                            }
+                            text = label
+                            textSize = STRIP_TEXT_SP
+                            setTextColor(palette.primaryColor)
+                            setPadding(
+                                (STRIP_H_PAD_DP * density).toInt(),
+                                (STRIP_V_PAD_DP * density).toInt(),
+                                (STRIP_H_PAD_DP * density).toInt(),
+                                (STRIP_V_PAD_DP * density).toInt()
+                            )
+                            YaazhThemeHelper.styleCard(this, palette, STRIP_CORNER_DP)
+                            val lp = android.widget.LinearLayout.LayoutParams(
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                marginEnd = (STRIP_MARGIN_DP * density).toInt()
+                            }
+                            layoutParams = lp
+                            setOnClickListener {
+                                (activity as? MainActivity)?.openDayFromWeekly(Formatter.getDateTimeFromCode(dayCode))
+                            }
+                        }
+                        stripHolder.addView(card)
+                    }
+                    listener?.updateHoursTopMargin(binding.weekTopHolder.height)
+                }
+            }
         }
     }
 

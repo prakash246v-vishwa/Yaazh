@@ -6,7 +6,11 @@ import android.content.Intent
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.SwitchCompat
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import org.fossify.calendar.R
@@ -42,6 +46,67 @@ import org.fossify.calendar.helpers.DIM_PAST_EVENTS
 import org.fossify.calendar.helpers.DISPLAY_DESCRIPTION
 import org.fossify.calendar.helpers.DISPLAY_PAST_EVENTS
 import org.fossify.calendar.helpers.EVENTS_LIST_VIEW
+import org.fossify.calendar.helpers.YAAZH_BORDER_STYLE
+import org.fossify.calendar.helpers.YAAZH_DATE_BOX_STYLE
+import org.fossify.calendar.helpers.YAAZH_FONT_STYLE
+import org.fossify.calendar.helpers.YAAZH_HERITAGE_BG_PRESET
+import org.fossify.calendar.helpers.YAAZH_PANCHANGAM_CITY_ID
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_TITHI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NAKSHATRA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YOGAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KARANAM
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_SUN
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_RAHU
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_YAMA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KULIGAI
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NALLA
+import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
+import org.fossify.calendar.helpers.YAAZH_SHOW_TAMIL_IN_MONTH
+import org.fossify.calendar.helpers.YAAZH_SHOW_VIRATHAM_BADGES
+import org.fossify.calendar.helpers.YAAZH_TAMIL_LANGUAGE_MODE
+import org.fossify.calendar.helpers.YAAZH_TILE_ACCENT_COLOR
+import org.fossify.calendar.helpers.YAAZH_YEAR_VIEW_MODE
+import org.fossify.calendar.helpers.YAAZH_ACCOUNT_BAR_MODE
+import org.fossify.calendar.helpers.YAAZH_ANIMATION_DURATION
+import org.fossify.calendar.helpers.YAAZH_ANIMATION_STYLE
+import org.fossify.calendar.helpers.YAAZH_CALENDAR_ROW_MODE
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_HOLIDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_GOVT
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_PERSONAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SATURDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SUNDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_VIRATHAM
+import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_PERSONAL_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_SELECTED_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_FESTIVAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_TODAY_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_HEADER_TEXT
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_PILL
+import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKEND_PILL
+import org.fossify.calendar.helpers.YAAZH_CUSTOM_THEMES_JSON
+import org.fossify.calendar.helpers.YAAZH_PERSONAL_SECTION_MAX_ITEMS
+import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
+import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
+import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
+import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
+import org.fossify.calendar.helpers.YAAZH_SHOW_FESTIVAL_NAMES
+import org.fossify.calendar.helpers.YAAZH_SHOW_PERSONAL_SECTION
+import org.fossify.calendar.helpers.YAAZH_WIDGET_UPCOMING_CATEGORIES
+import org.fossify.calendar.helpers.YAAZH_WIDGET_UPCOMING_COUNT
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS
 import org.fossify.calendar.helpers.HIGHLIGHT_WEEKENDS_COLOR
@@ -67,7 +132,16 @@ import org.fossify.calendar.helpers.VIBRATE
 import org.fossify.calendar.helpers.WEEKLY_VIEW
 import org.fossify.calendar.helpers.WEEK_NUMBERS
 import org.fossify.calendar.helpers.YEARLY_VIEW
+import org.fossify.calendar.helpers.TAMIL_LANG_BILINGUAL
+import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
+import org.fossify.calendar.helpers.TAMIL_LANG_TAMIL_ONLY
 import org.fossify.calendar.models.CalendarEntity
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.PackUpdateManager
+import org.fossify.calendar.tamil.ui.CityPickerDialog
+import org.fossify.calendar.tamil.ui.YaazhCustomizationActivity
+import org.fossify.calendar.tamil.ui.YaazhSettingsOverviewBuilder
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.CustomIntervalPickerDialog
@@ -151,6 +225,10 @@ class SettingsActivity : SimpleActivity() {
         private const val PICK_SETTINGS_IMPORT_SOURCE_INTENT = 2
         private const val PICK_EVENTS_IMPORT_SOURCE_INTENT = 3
         private const val PICK_EVENTS_EXPORT_FILE_INTENT = 4
+        private const val LIGHT_LUMINANCE_THRESHOLD = 0.5
+        private const val SETTINGS_CARD_MARGIN_DP = 14
+        private const val SETTINGS_DIVIDER_MAX_HEIGHT_DP = 2
+        private const val SETTINGS_CARD_CORNER_DP = 12f
     }
 
     private var mStoredPrimaryColor = 0
@@ -229,9 +307,13 @@ class SettingsActivity : SimpleActivity() {
         setupImportEvents()
         setupExportSettings()
         setupImportSettings()
+        setupYaazhSettings()
+        setupScreen9OverviewCards()
 
+        val sectionColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
+            binding.settingsYaazhSectionLabel,
             binding.settingsGeneralSettingsLabel,
             binding.settingsRemindersLabel,
             binding.settingsCaldavLabel,
@@ -245,7 +327,7 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsBackupsLabel,
             binding.settingsMigratingLabel
         ).forEach {
-            it.setTextColor(getProperPrimaryColor())
+            it.setTextColor(sectionColor)
         }
     }
 
@@ -297,7 +379,7 @@ class SettingsActivity : SimpleActivity() {
 
     private fun setupCustomizeColors() {
         binding.settingsColorCustomizationHolder.setOnClickListener {
-            startCustomizationActivity()
+            startActivity(Intent(this, YaazhCustomizationActivity::class.java))
         }
     }
 
@@ -1158,6 +1240,48 @@ class SettingsActivity : SimpleActivity() {
                 put(HIGHLIGHT_WEEKENDS, config.highlightWeekends)
                 put(HIGHLIGHT_WEEKENDS_COLOR, config.highlightWeekendsColor)
                 put(ALLOW_CREATING_TASKS, config.allowCreatingTasks)
+                // YAAZH heritage & Tamil preferences (keys are the actual SharedPreferences keys)
+                put(YAAZH_SHOW_TAMIL_IN_MONTH, config.showTamilInMonth)
+                put(YAAZH_SHOW_VIRATHAM_BADGES, config.showVirathamBadges)
+                put(YAAZH_TAMIL_LANGUAGE_MODE, config.tamilLanguageMode)
+                put(YAAZH_PANCHANGAM_CITY_ID, config.panchangamCityId)
+                put(YAAZH_DATE_BOX_STYLE, config.dateBoxStyle)
+                put(YAAZH_BORDER_STYLE, config.borderStyle)
+                put(YAAZH_FONT_STYLE, config.yaazhFontStyle)
+                put(YAAZH_HERITAGE_BG_PRESET, config.heritageBgPreset)
+                put(YAAZH_TILE_ACCENT_COLOR, config.yaazhTileAccentColor)
+                put(YAAZH_YEAR_VIEW_MODE, config.yaazhYearViewMode)
+                put(YAAZH_CALENDAR_ROW_MODE, config.calendarRowMode)
+                put(YAAZH_ACCOUNT_BAR_MODE, config.accountBarMode)
+                put(YAAZH_SHOW_FESTIVAL_NAMES, config.showFestivalNames)
+                put(YAAZH_SHOW_PERSONAL_SECTION, config.showPersonalSection)
+                put(YAAZH_PERSONAL_SECTION_MAX_ITEMS, config.personalSectionMaxItems)
+                put(YAAZH_ANIMATION_STYLE, config.animationStyle)
+                put(YAAZH_ANIMATION_DURATION, config.animationDurationMode)
+                put(YAAZH_WIDGET_UPCOMING_COUNT, config.widgetUpcomingCount)
+                put(YAAZH_WIDGET_UPCOMING_CATEGORIES, config.widgetUpcomingCategories)
+                put(YAAZH_CUSTOM_THEMES_JSON, config.customThemesJson)
+                listOf(
+                    YAAZH_COLOR_GOVT_DATE, YAAZH_COLOR_FESTIVAL_DATE, YAAZH_COLOR_VIRATHAM_DATE,
+                    YAAZH_COLOR_MUHURTHAM_DATE, YAAZH_COLOR_PERSONAL_DATE, YAAZH_COLOR_TODAY_DATE,
+                    YAAZH_COLOR_SELECTED_DATE, YAAZH_COLOR_TAMIL_NORMAL, YAAZH_COLOR_TAMIL_FESTIVAL,
+                    YAAZH_COLOR_WEEKDAY_PILL, YAAZH_COLOR_WEEKEND_PILL, YAAZH_COLOR_WEEKDAY_HEADER_TEXT,
+                    YAAZH_COLOR_CELL_BG_NORMAL, YAAZH_COLOR_CELL_BG_SUNDAY, YAAZH_COLOR_CELL_BG_SATURDAY,
+                    YAAZH_COLOR_CELL_BG_GOVT, YAAZH_COLOR_CELL_BG_FESTIVAL, YAAZH_COLOR_CELL_BG_VIRATHAM,
+                    YAAZH_COLOR_CELL_BG_PERSONAL, YAAZH_COLOR_BORDER_NORMAL, YAAZH_COLOR_BORDER_FESTIVAL,
+                    YAAZH_COLOR_BORDER_HOLIDAY
+                ).forEach { key -> put(key, config.customColor(key)) }
+                listOf(
+                    YAAZH_SCALE_GREGORIAN_TEXT, YAAZH_SCALE_TAMIL_TEXT, YAAZH_SCALE_WEEKDAY_TEXT,
+                    YAAZH_SCALE_FESTIVAL_ICON, YAAZH_SCALE_PERSONAL_ICON, YAAZH_SCALE_FESTIVAL_NAME,
+                    YAAZH_SCALE_CELL_HEIGHT, YAAZH_SCALE_BORDER_THICKNESS, YAAZH_SCALE_CORNER_RADIUS
+                ).forEach { key -> put(key, config.scalePercent(key)) }
+                listOf(
+                    YAAZH_PANCH_SHOW_TITHI, YAAZH_PANCH_SHOW_NAKSHATRA, YAAZH_PANCH_SHOW_YOGAM,
+                    YAAZH_PANCH_SHOW_KARANAM, YAAZH_PANCH_SHOW_SUN, YAAZH_PANCH_SHOW_RAHU,
+                    YAAZH_PANCH_SHOW_YAMA, YAAZH_PANCH_SHOW_KULIGAI, YAAZH_PANCH_SHOW_NALLA,
+                    YAAZH_PANCH_SHOW_GOWRI
+                ).forEach { key -> put(key, config.panchangamFieldVisible(key)) }
             }
 
             exportSettings(configItems)
@@ -1395,11 +1519,189 @@ class SettingsActivity : SimpleActivity() {
                         when (result) {
                             IcsExporter.ExportResult.EXPORT_OK -> org.fossify.commons.R.string.exporting_successful
                             IcsExporter.ExportResult.EXPORT_PARTIAL -> org.fossify.commons.R.string.exporting_some_entries_failed
-                            else -> org.fossify.commons.R.string.exporting_failed
+            else -> org.fossify.commons.R.string.exporting_failed
                         }
                     )
                 }
             }
         }
+    }
+
+    private fun setupYaazhSettings() = binding.apply {
+        settingsYaazhCustomizationHolder.setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, YaazhCustomizationActivity::class.java))
+        }
+
+        val currentCity = CityRepository.getSelectedCity(this@SettingsActivity)
+        settingsYaazhCityValue.text = "${currentCity.nameTa} (${currentCity.nameEn})"
+        settingsYaazhCityHolder.setOnClickListener {
+            CityPickerDialog.show(this@SettingsActivity) { chosen ->
+                settingsYaazhCityValue.text = "${chosen.nameTa} (${chosen.nameEn})"
+                updateWidgets()
+            }
+        }
+
+        settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
+        settingsYaazhLangModeHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(TAMIL_LANG_BILINGUAL, "தமிழ் + English (Bilingual)"),
+                RadioItem(TAMIL_LANG_TAMIL_ONLY, "தமிழ் மட்டும் (Tamil Only)"),
+                RadioItem(TAMIL_LANG_ENGLISH_ONLY, "English Only")
+            )
+            RadioGroupDialog(this@SettingsActivity, items, config.tamilLanguageMode) { chosen ->
+                config.tamilLanguageMode = chosen as Int
+                settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
+                setupScreen9OverviewCards()
+                org.fossify.calendar.tamil.ui.YaazhLocaleHelper.applyAppLocale(this@SettingsActivity)
+                recreate()
+            }
+        }
+
+        settingsYaazhShowTamil.isChecked = config.showTamilInMonth
+        settingsYaazhShowTamilHolder.setOnClickListener {
+            settingsYaazhShowTamil.toggle()
+            config.showTamilInMonth = settingsYaazhShowTamil.isChecked
+        }
+
+        settingsYaazhShowViratham.isChecked = config.showVirathamBadges
+        settingsYaazhShowVirathamHolder.setOnClickListener {
+            settingsYaazhShowViratham.toggle()
+            config.showVirathamBadges = settingsYaazhShowViratham.isChecked
+        }
+
+        settingsYaazhOnlineUpdates.isChecked = config.onlineUpdatesEnabled
+        settingsYaazhOnlineUpdatesHolder.setOnClickListener {
+            settingsYaazhOnlineUpdates.toggle()
+            config.onlineUpdatesEnabled = settingsYaazhOnlineUpdates.isChecked
+        }
+
+        settingsYaazhCheckUpdatesHolder.setOnClickListener {
+            toast(R.string.syncing)
+            ensureBackgroundThread {
+                val outcome = PackUpdateManager.checkAndApplyOptionalUpdate(
+                    context = applicationContext,
+                    forceManual = true
+                )
+                runOnUiThread {
+                    val msg = when (outcome) {
+                        is PackUpdateManager.UpdateOutcome.Updated ->
+                            "Updated to ${outcome.version}"
+                        is PackUpdateManager.UpdateOutcome.AlreadyUpToDate ->
+                            "Offline pack is up to date (${config.installedPackVersion})"
+                        is PackUpdateManager.UpdateOutcome.SkippedOrFailed ->
+                            outcome.reason
+                    }
+                    toast(msg)
+                }
+            }
+        }
+    }
+
+    private fun setupScreen9OverviewCards() {
+        val palette = YaazhThemeHelper.getPalette(this)
+        window.statusBarColor = palette.backgroundColor
+        val luminance = androidx.core.graphics.ColorUtils.calculateLuminance(palette.backgroundColor)
+        val isLightBackground = luminance > LIGHT_LUMINANCE_THRESHOLD
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = isLightBackground
+        binding.settingsToolbar.setBackgroundColor(palette.backgroundColor)
+        binding.settingsToolbar.title = org.fossify.calendar.tamil.ui.YaazhLabels.pickCompact(
+            this,
+            "அமைப்புகள்",
+            getString(org.fossify.commons.R.string.settings)
+        )
+        binding.settingsToolbar.setTitleTextColor(palette.textColor)
+        binding.settingsToolbar.navigationIcon?.setTint(palette.textColor)
+        binding.settingsNestedScrollview.setBackgroundColor(palette.backgroundColor)
+        binding.settingsHolder.setBackgroundColor(palette.backgroundColor)
+        YaazhSettingsOverviewBuilder.populate(
+            activity = this,
+            binding = binding,
+            languageSummary = getTamilLangModeText(config.tamilLanguageMode)
+        )
+        applyYaazhPaletteToSettings(palette)
+    }
+
+    private fun applyYaazhPaletteToSettings(palette: YaazhThemeHelper.HeritagePalette) {
+        cardifySettingsHolders(palette)
+        walkSettingsViews(binding.settingsHolder, palette, sectionLabelIds())
+    }
+
+    private fun sectionLabelIds(): Set<Int> {
+        return setOf(
+            R.id.settings_color_customization_section_label,
+            R.id.settings_yaazh_section_label,
+            R.id.settings_general_settings_label,
+            R.id.settings_reminders_label,
+            R.id.settings_caldav_label,
+            R.id.settings_new_events_label,
+            R.id.settings_weekly_view_label,
+            R.id.settings_monthly_view_label,
+            R.id.settings_event_lists_label,
+            R.id.settings_widgets_label,
+            R.id.settings_events_label,
+            R.id.settings_tasks_label,
+            R.id.settings_backups_label,
+            R.id.settings_migrating_label
+        )
+    }
+
+    private fun cardifySettingsHolders(palette: YaazhThemeHelper.HeritagePalette) {
+        val density = resources.displayMetrics.density
+        val cardMargin = (SETTINGS_CARD_MARGIN_DP * density).toInt()
+        for (index in 0 until binding.settingsHolder.childCount) {
+            val child = binding.settingsHolder.getChildAt(index)
+            if (child is ViewGroup && child.id != R.id.settings_purchase_thank_you_holder &&
+                child.id != R.id.settings_screen9_container
+            ) {
+                val lp = child.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null && lp.leftMargin == 0 && lp.rightMargin == 0) {
+                    lp.leftMargin = cardMargin
+                    lp.rightMargin = cardMargin
+                    child.layoutParams = lp
+                }
+                YaazhThemeHelper.styleCard(child, palette, SETTINGS_CARD_CORNER_DP)
+            }
+        }
+    }
+
+    private fun walkSettingsViews(
+        view: View,
+        palette: YaazhThemeHelper.HeritagePalette,
+        sectionLabelIds: Set<Int>,
+    ) {
+        when (view) {
+            is SwitchCompat -> view.setTextColor(settingsTextColor(view.id, palette, sectionLabelIds))
+            is TextView -> view.setTextColor(settingsTextColor(view.id, palette, sectionLabelIds))
+            is ViewGroup -> {
+                for (i in 0 until view.childCount) {
+                    walkSettingsViews(view.getChildAt(i), palette, sectionLabelIds)
+                }
+            }
+            else -> colorSettingsDivider(view, palette)
+        }
+    }
+
+    private fun settingsTextColor(
+        viewId: Int,
+        palette: YaazhThemeHelper.HeritagePalette,
+        sectionLabelIds: Set<Int>,
+    ): Int {
+        return if (viewId in sectionLabelIds) palette.primaryColor else palette.textColor
+    }
+
+    private fun colorSettingsDivider(view: View, palette: YaazhThemeHelper.HeritagePalette) {
+        val density = resources.displayMetrics.density
+        val maxHeight = (SETTINGS_DIVIDER_MAX_HEIGHT_DP * density).toInt()
+        val lp = view.layoutParams
+        if (lp != null && lp.height in 1..maxHeight) {
+            view.setBackgroundColor(palette.borderColor)
+        }
+    }
+
+    private fun getTamilLangModeText(mode: Int): String = when (mode) {
+        TAMIL_LANG_TAMIL_ONLY -> "தமிழ் மட்டும் (Tamil Only)"
+        TAMIL_LANG_ENGLISH_ONLY -> "English Only"
+        else -> "தமிழ் + English (Bilingual)"
     }
 }

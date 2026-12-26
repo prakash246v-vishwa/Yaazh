@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Calendar page with heritage star -->
+    <path
+        android:fillColor="#E8B33D"
+        android:pathData="M15,3h4v10h-4zM29,3h4v10h-4z" />
+    <path
+        android:fillColor="#0F5132"
+        android:pathData="M8,8h32v34H8z" />
+    <path
+        android:fillColor="#FFF7E0"
+        android:pathData="M11,16h26v23H11z" />
+    <path
+        android:fillColor="#C9A227"
+        android:pathData="M24,21l2.2,4.8 5.3,0.6 -3.9,3.6 1.1,5.2 -4.7,-2.7 -4.7,2.7 1.1,-5.2 -3.9,-3.6 5.3,-0.6z" />
+</vector>

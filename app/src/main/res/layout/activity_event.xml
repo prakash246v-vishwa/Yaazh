@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/event_coordinator"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/yaazh_warm_cream"
+    android:orientation="vertical">
 
     <org.fossify.commons.views.MyAppBarLayout
         android:id="@+id/event_appbar"
@@ -15,39 +17,98 @@
             android:id="@+id/event_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/color_primary"
+            android:background="@color/yaazh_emerald_dark"
             app:menu="@menu/menu_event"
-            app:title="@string/app_launcher_name"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            app:navigationIconTint="@color/yaazh_antique_gold_bright"
+            app:title="@string/new_event"
+            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle"
+            app:titleTextColor="@color/yaazh_antique_gold_bright" />
 
     </org.fossify.commons.views.MyAppBarLayout>
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/event_nested_scrollview"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/yaazh_warm_cream"
+        android:clipToPadding="false"
         android:fillViewport="true"
-        android:scrollbars="none"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="none">
 
         <RelativeLayout
             android:id="@+id/event_holder"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:paddingTop="6dp"
+            android:paddingBottom="14dp">
+
+            <LinearLayout
+                android:id="@+id/event_occasion_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/activity_margin"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="@dimen/activity_margin"
+                android:background="@drawable/bg_yaazh_gold_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/event_occasion_icon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@null" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/event_occasion_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/yaazh_emerald_dark"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/event_occasion_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/yaazh_text_gold"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <org.fossify.commons.views.MyEditText
                 android:id="@+id/event_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_below="@+id/event_occasion_banner"
                 android:layout_marginStart="@dimen/activity_margin"
-                android:layout_marginTop="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
                 android:layout_marginEnd="@dimen/activity_margin"
+                android:background="@drawable/bg_yaazh_card"
                 android:hint="@string/title"
                 android:inputType="textCapSentences"
                 android:maxLength="180"
                 android:minEms="20"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="12dp"
                 android:textCursorDrawable="@null"
-                android:textSize="@dimen/day_text_size" />
+                android:textSize="@dimen/bigger_text_size"
+                android:textStyle="bold" />
 
             <org.fossify.commons.views.MyAutoCompleteTextView
                 android:id="@+id/event_location"
@@ -55,12 +116,15 @@
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/event_title"
                 android:layout_marginStart="@dimen/activity_margin"
-                android:layout_marginTop="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
                 android:layout_toStartOf="@+id/event_show_on_map"
+                android:background="@drawable/bg_yaazh_card"
                 android:hint="@string/location"
                 android:inputType="textCapWords"
                 android:maxLength="180"
                 android:minEms="20"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
                 android:textCursorDrawable="@null"
                 android:textSize="@dimen/day_text_size" />
 
@@ -82,14 +146,17 @@
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/event_location"
                 android:layout_marginStart="@dimen/activity_margin"
-                android:layout_marginTop="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
                 android:layout_marginEnd="@dimen/activity_margin"
                 android:autoLink="all"
+                android:background="@drawable/bg_yaazh_card"
                 android:gravity="top"
                 android:hint="@string/description"
                 android:inputType="textCapSentences|textMultiLine"
                 android:linksClickable="true"
                 android:minEms="20"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
                 android:textCursorDrawable="@null"
                 android:textSize="@dimen/day_text_size" />
 
@@ -100,7 +167,7 @@
                 android:layout_below="@+id/event_description"
                 android:layout_marginTop="@dimen/activity_margin"
                 android:layout_marginBottom="@dimen/normal_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -112,7 +179,8 @@
                 android:layout_alignBottom="@+id/event_all_day_holder"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_clock_outline_vector" />
+                android:src="@drawable/ic_clock_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <RelativeLayout
                 android:id="@+id/event_all_day_holder"
@@ -149,6 +217,7 @@
                 android:paddingEnd="@dimen/activity_margin"
                 android:paddingBottom="@dimen/activity_margin"
                 android:textSize="@dimen/day_text_size"
+                android:textStyle="bold"
                 tools:text="January 1 1970" />
 
             <org.fossify.commons.views.MyTextView
@@ -161,6 +230,7 @@
                 android:background="?attr/selectableItemBackground"
                 android:padding="@dimen/activity_margin"
                 android:textSize="@dimen/day_text_size"
+                android:textStyle="bold"
                 tools:text="00:00" />
 
             <org.fossify.commons.views.MyTextView
@@ -174,6 +244,7 @@
                 android:paddingEnd="@dimen/activity_margin"
                 android:paddingBottom="@dimen/activity_margin"
                 android:textSize="@dimen/day_text_size"
+                android:textStyle="bold"
                 tools:text="January 1 1970" />
 
             <org.fossify.commons.views.MyTextView
@@ -186,6 +257,7 @@
                 android:background="?attr/selectableItemBackground"
                 android:padding="@dimen/activity_margin"
                 android:textSize="@dimen/day_text_size"
+                android:textStyle="bold"
                 tools:text="00:00" />
 
             <ImageView
@@ -195,7 +267,7 @@
                 android:layout_below="@+id/event_end_date"
                 android:layout_marginTop="@dimen/medium_margin"
                 android:layout_marginBottom="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -207,7 +279,8 @@
                 android:layout_alignBottom="@+id/event_time_zone"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_globe_vector" />
+                android:src="@drawable/ic_globe_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_time_zone"
@@ -232,7 +305,7 @@
                 android:layout_below="@+id/event_time_zone"
                 android:layout_marginTop="@dimen/medium_margin"
                 android:layout_marginBottom="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -244,7 +317,8 @@
                 android:layout_alignBottom="@+id/event_reminder_1"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_bell_outline_vector" />
+                android:src="@drawable/ic_bell_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_reminder_1"
@@ -347,7 +421,7 @@
                 android:layout_below="@+id/event_reminder_3"
                 android:layout_marginTop="@dimen/medium_margin"
                 android:layout_marginBottom="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -359,7 +433,8 @@
                 android:layout_alignBottom="@+id/event_repetition"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_repeat_outline_vector" />
+                android:src="@drawable/ic_repeat_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_repetition"
@@ -444,7 +519,7 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_repetition_limit_holder"
                 android:layout_marginTop="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -473,7 +548,7 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_attendees_holder"
                 android:layout_marginTop="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -507,7 +582,7 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_status"
                 android:layout_marginTop="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -541,7 +616,7 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_access_level"
                 android:layout_marginTop="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -575,7 +650,7 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_availability"
                 android:layout_marginTop="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -633,7 +708,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_calendar_holder"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
             <ImageView
@@ -686,9 +761,34 @@
                 android:layout_height="@dimen/divider_height"
                 android:layout_below="@+id/event_color_image"
                 android:layout_marginTop="@dimen/medium_margin"
-                android:background="@color/divider_grey"
+                android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
         </RelativeLayout>
     </androidx.core.widget.NestedScrollView>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <LinearLayout
+        android:id="@+id/event_bottom_cta_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/yaazh_warm_cream"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/event_save_cta"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="@string/yaazh_save_button"
+            android:textAllCaps="false"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/yaazh_emerald_primary"
+            app:cornerRadius="25dp"
+            app:strokeColor="@color/yaazh_antique_gold"
+            app:strokeWidth="1.5dp" />
+    </LinearLayout>
+</LinearLayout>

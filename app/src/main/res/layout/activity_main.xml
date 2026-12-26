@@ -7,6 +7,7 @@
 
     <org.fossify.commons.views.MySearchMenu
         android:id="@+id/main_menu"
+        android:background="@color/yaazh_antique_gold"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
@@ -36,6 +37,14 @@
                     android:layout_height="match_parent" />
 
             </org.fossify.calendar.helpers.SmartSwipeRefreshLayout>
+
+            <FrameLayout
+                android:id="@+id/yaazh_tab_container"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toTopOf="@+id/yaazh_bottom_nav"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <RelativeLayout
                 android:id="@+id/fab_extended_overlay"
@@ -95,10 +104,11 @@
                 android:layout_marginBottom="@dimen/activity_margin"
                 android:contentDescription="@string/new_event"
                 android:src="@drawable/ic_plus_vector"
-                app:backgroundTint="@color/color_primary"
+                app:backgroundTint="@color/yaazh_emerald_primary"
                 app:layout_constraintBottom_toTopOf="@+id/quick_calendar_filter"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:rippleColor="@color/pressed_item_foreground" />
+                app:rippleColor="@color/pressed_item_foreground"
+                app:tint="@android:color/white" />
 
             <org.fossify.commons.views.MyRecyclerView
                 android:id="@+id/quick_calendar_filter"
@@ -108,10 +118,135 @@
                 android:orientation="horizontal"
                 android:overScrollMode="never"
                 app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager"
-                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintBottom_toTopOf="@+id/yaazh_bottom_nav"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:rippleColor="@color/pressed_item_foreground" />
+
+            <LinearLayout
+                android:id="@+id/yaazh_bottom_nav"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/yaazh_emerald_dark"
+                android:gravity="center"
+                android:minHeight="60dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent">
+
+                <TextView
+                    android:id="@+id/nav_calendar"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1.05"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawablePadding="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="1dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/yaazh_nav_calendar"
+                    android:textColor="@color/yaazh_antique_gold_bright"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    app:autoSizeMaxTextSize="10sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform"
+                    app:drawableTopCompat="@drawable/ic_calendar_vector" />
+
+                <TextView
+                    android:id="@+id/nav_panchangam"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1.15"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawablePadding="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="1dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/yaazh_nav_panchangam"
+                    android:textColor="@android:color/white"
+                    android:textSize="10sp"
+                    app:autoSizeMaxTextSize="10sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform"
+                    app:drawableTopCompat="@drawable/ic_today_vector" />
+
+                <TextView
+                    android:id="@+id/nav_festivals"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1.2"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawablePadding="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="1dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/yaazh_nav_festivals"
+                    android:textColor="@android:color/white"
+                    android:textSize="10sp"
+                    app:autoSizeMaxTextSize="10sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform"
+                    app:drawableTopCompat="@drawable/ic_category_outline_vector" />
+
+                <TextView
+                    android:id="@+id/nav_reminders"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="0.85"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawablePadding="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="1dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/yaazh_nav_reminders"
+                    android:textColor="@android:color/white"
+                    android:textSize="10sp"
+                    app:autoSizeMaxTextSize="10sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform"
+                    app:drawableTopCompat="@drawable/ic_bell_outline_vector" />
+
+                <TextView
+                    android:id="@+id/nav_more"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="0.75"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawablePadding="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="1dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/yaazh_nav_more"
+                    android:textColor="@android:color/white"
+                    android:textSize="10sp"
+                    app:autoSizeMaxTextSize="10sp"
+                    app:autoSizeMinTextSize="8sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform"
+                    app:drawableTopCompat="@drawable/ic_settings_cog_vector" />
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
