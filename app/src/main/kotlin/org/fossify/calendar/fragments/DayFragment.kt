@@ -249,7 +249,16 @@ class DayFragment : Fragment() {
         if (activity == null)
             return
 
-        binding.dayEventsCount.text = events.size.toString()
+        val eventCount = events.size
+        binding.dayEventsCount.text = if (eventCount == 0) {
+            YaazhLabels.pickCompact(
+                ctx,
+                "இந்தôரு நிகழ்வுகள் இல்லை",
+                "No events"
+            )
+        } else {
+            eventCount.toString()
+        }
         DayEventsAdapter(activity as SimpleActivity, events, binding.dayEvents, mDayCode) {
             editEvent(it as Event)
         }.apply {
