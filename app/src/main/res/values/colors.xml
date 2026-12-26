@@ -24,6 +24,14 @@
     <color name="yaazh_warm_cream_border">#E3D2AA</color>
 
     <color name="yaazh_text_primary">#1D241E</color>
+
+    <!-- Surface/text aliases used by premium UI layouts (night overrides in values-night) -->
+    <color name="yaazh_surface_light">#FAF4E6</color>
+    <color name="yaazh_surface_light_card">#FFFDF7</color>
+    <color name="yaazh_surface_light_elevated">#F3E9D2</color>
+    <color name="yaazh_surface_light_border">#E3D2AA</color>
+    <color name="yaazh_text_light_primary">#1D241E</color>
+    <color name="yaazh_text_light_secondary">#556157</color>
     <color name="yaazh_text_secondary">#556157</color>
     <color name="yaazh_text_gold">#8E6411</color>
 
