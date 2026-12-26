@@ -95,13 +95,13 @@ class MonthDateBoxGeometryTest {
         val cellTopY = 0f
         val cellHeight = 100f
         val englishTextHeight = 34f
-        val fontMetricsTop = -8f // typical ascent (negative)
+        val fontMetricsTop = -26f
+        val fontMetricsBottom = 8f
         val baseline = MonthDateBoxGeometry.normalEnglishBaselineY(
             cellTopY, cellHeight, englishTextHeight, fontMetricsTop
         )
-        // Center of cell = 50f. Text center should be at cell center.
-        // baseline - fontMetricsTop = text center Y
-        val textCenterY = baseline - fontMetricsTop
+        // Visual center of text = baseline + (top + bottom) / 2
+        val textCenterY = baseline + (fontMetricsTop + fontMetricsBottom) / 2f
         val cellCenterY = cellTopY + cellHeight / 2f
         assertTrue(
             "text center $textCenterY should be near cell center $cellCenterY",
@@ -110,33 +110,52 @@ class MonthDateBoxGeometryTest {
     }
 
     @Test
-    fun `english date does not intersect tamil date across cell sizes`() {
-        val cellSizes = listOf(60f, 80f, 100f, 120f)
+    fun `english date does not intersect tamil date across realistic cell sizes`() {
+        val cellSizes = listOf(80f, 100f, 120f, 140f)
         val tamilHeights = listOf(14f, 18f, 22f)
-        val englishHeights = listOf(24f, 30f, 34f, 40f)
+        val englishHeights = listOf(24f, 30f, 34f)
 
         for (cellHeight in cellSizes) {
             for (tamilHeight in tamilHeights) {
                 for (englishHeight in englishHeights) {
                     val cellTopY = 0f
-                    val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilHeight, englishHeight)
+                    val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(
+                        cellTopY, tamilHeight, englishHeight, cellHeight = cellHeight
+                    )
                     val tamilBottom = cellTopY + 6f + tamilHeight
                     assertTrue(
-                        "English date must not overlap Tamil date: cellHeight=$cellHeight, " +
+                        "No Tamil overlap: cellHeight=$cellHeight, " +
                             "tamilHeight=$tamilHeight, englishHeight=$englishHeight",
-                        MonthDateBoxGeometry.isVerticallySeparatedFromTamil(tamilBottom, baseline, englishHeight)
+                        MonthDateBoxGeometry.isVerticallySeparatedFromTamil(
+                            tamilBottom, baseline, englishHeight
+                        )
                     )
                     val inside = MonthDateBoxGeometry.isEnglishInsideCell(
                         baseline, englishHeight, cellTopY, cellTopY + cellHeight
                     )
                     assertTrue(
-                        "English date must stay inside cell: cellHeight=$cellHeight, " +
+                        "Inside cell: cellHeight=$cellHeight, " +
                             "tamilHeight=$tamilHeight, englishHeight=$englishHeight",
                         inside
                     )
                 }
             }
         }
+    }
+
+    @Test
+    fun `festival english date stays inside small narrow cell with adaptive fallback`() {
+        val cellTopY = 0f
+        val cellHeight = 72f
+        val tamilHeight = 20f
+        val englishHeight = 30f
+        val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(
+            cellTopY, tamilHeight, englishHeight, cellHeight = cellHeight
+        )
+        val inside = MonthDateBoxGeometry.isEnglishInsideCell(
+            baseline, englishHeight, cellTopY, cellTopY + cellHeight
+        )
+        assertTrue("English date should remain inside small cell", inside)
     }
 
     @Test

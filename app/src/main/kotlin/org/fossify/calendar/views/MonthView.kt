@@ -477,15 +477,17 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         // Dimension constants for cell layout
         val tamilTopPadding = resources.getDimension(R.dimen.calendar_cell_tamil_top_padding)
         val minEnglishGap = resources.getDimension(R.dimen.calendar_cell_min_english_gap)
-        // Tamil date baseline is at: cellTopY + tamilTopPadding + tamilTextHeight * TAMIL_TOP_BASELINE_FACTOR
-        // English date baseline must be below Tamil date bottom with min gap
-        // For festival days: Tamil date at top-right, English date in middle-right below it
+        // For festival days: Tamil date at top-right, English date in middle-right below it.
         if (hasEventVisual) {
-            // Tamil date bottom edge (approximate baseline + descent)
-            val tamilBottom = cellTopY + tamilTopPadding + tamilTextHeight
-            // English date baseline: below Tamil bottom + gap + half text height for visual centering
-            val drawY = tamilBottom + minEnglishGap + englishTextHeight / 2f
-            // For festival days, drawX is already computed by festivalDateCenterX
+            val drawY = MonthDateBoxGeometry.festivalEnglishBaselineY(
+                cellTopY = cellTopY,
+                tamilTextHeight = tamilTextHeight,
+                englishTextHeight = englishTextHeight,
+                tamilTopPadding = tamilTopPadding,
+                minEnglishGap = minEnglishGap,
+                cellHeight = dayHeight,
+            )
+            // For festival days, drawX is computed by festivalDateCenterX.
             val drawX = if (dayWidth > 0f) {
                 MonthDateBoxGeometry.festivalDateCenterX(
                     cellLeft = xPosCenter - dayWidth / 2f,
@@ -498,8 +500,13 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             }
             canvas.drawText(dayNumber, drawX, drawY, textPaint)
         } else {
-            // Normal days: center the English date vertically in the cell
-            val drawY = cellTopY + (dayHeight - englishTextHeight) / 2f - fontMetrics.top
+            // Normal days: center the English date vertically in the cell.
+            val drawY = MonthDateBoxGeometry.normalEnglishBaselineY(
+                cellTopY = cellTopY,
+                cellHeight = dayHeight,
+                englishTextHeight = englishTextHeight,
+                fontMetricsTop = fontMetrics.top,
+            )
             val drawX = xPosCenter
             canvas.drawText(dayNumber, drawX, drawY, textPaint)
         }

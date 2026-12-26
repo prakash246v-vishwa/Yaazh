@@ -59,9 +59,19 @@ internal object MonthDateBoxGeometry {
         englishTextHeight: Float,
         tamilTopPadding: Float = 6f,
         minEnglishGap: Float = 8f,
+        cellHeight: Float = Float.MAX_VALUE,
     ): Float {
         val tamilBottom = cellTopY + tamilTopPadding + tamilTextHeight
-        return tamilBottom + minEnglishGap + englishTextHeight / 2f
+        val preferred = tamilBottom + minEnglishGap + englishTextHeight / 2f
+        val cellBottom = cellTopY + cellHeight
+        val maxBaseline = cellBottom - englishTextHeight / 2f
+        val minBaselineNoOverlap = tamilBottom + englishTextHeight / 2f
+        return if (maxBaseline >= minBaselineNoOverlap) {
+            preferred.coerceIn(minBaselineNoOverlap, maxBaseline)
+        } else {
+            // Narrow-cell fallback: keep date inside cell.
+            maxBaseline.coerceAtLeast(cellTopY + englishTextHeight / 2f)
+        }
     }
 
     /**
