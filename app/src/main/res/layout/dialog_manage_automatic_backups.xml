@@ -19,11 +19,11 @@
             android:layout_marginStart="@dimen/activity_margin"
             android:layout_marginEnd="@dimen/activity_margin"
             android:layout_marginBottom="@dimen/activity_margin"
-            android:hint="@string/folder">
+            android:hint="@string/folder" android:textColor="@color/yaazh_text_primary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/backup_events_folder"
-                style="@style/UnclickableEditText"
+                style="@style/UnclickableEditText" android:textColor="@color/yaazh_text_primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 

@@ -8,7 +8,7 @@
         android:id="@+id/week_top_holder"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/stroke_bottom"
+        android:background="@color/yaazh_surface_light_border"
         android:gravity="center_vertical">
 
         <HorizontalScrollView
@@ -31,7 +31,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@+id/week_tamil_scroll"
-            android:background="@drawable/stroke_bottom"
+            android:background="@color/yaazh_surface_light_border"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingBottom="@dimen/small_margin" />

@@ -85,6 +85,29 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         typeface = FontHelper.getTypeface(context)
     }
 
+    /**
+     * Gets the measured height of the Tamil date text for a given day.
+     * @param tamilInfo the Tamil day info for the day being rendered
+     * @param cellHeight the height of the cell in pixels
+     * @return the actual text height in pixels based on Paint font metrics
+     */
+    internal fun getTamilTextHeight(tamilInfo: TamilDayInfo?, cellHeight: Float): Float {
+        if (tamilInfo == null) return tamilDatePaint.textSize * 1.3f
+        val label = if (tamilInfo.tamilDate.dayOfMonth == 1) {
+            "${tamilInfo.tamilDate.month.ta} 1"
+        } else {
+            "${tamilInfo.tamilDate.dayOfMonth}"
+        }
+        // Apply the same text size scaling as drawTamilDayNum
+        val origSize = smallerTextSize * TAMIL_TEXT_SCALE
+        val effectiveSize = if (label.length > 2) origSize * MONTH_DAY1_TEXT_SCALE else origSize
+        tamilDatePaint.textSize = effectiveSize
+        val effectiveFm = tamilDatePaint.fontMetrics
+        tamilDatePaint.textSize = origSize
+        // Return actual text height: bottom - top from font metrics
+        return effectiveFm.bottom - effectiveFm.top
+    }
+
     private val goldBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = density * GOLD_STROKE_DP

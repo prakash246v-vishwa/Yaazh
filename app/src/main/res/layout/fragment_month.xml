@@ -77,7 +77,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:gravity="center"
-            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textColor="@color/yaazh_antique_gold_bright" android:fontFamily="sans-serif-thin"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -88,8 +88,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="@color/yaazh_warm_cream"
-            android:textSize="11sp" />
+            android:textSize="11sp" android:textColor="@color/yaazh_text_primary" />
 
         <!-- Integrated Month Navigation Bar (< ஜனவரி 2027 >) -->
         <RelativeLayout
@@ -173,7 +172,7 @@
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textSize="11sp" />
+                android:textSize="11sp" android:textColor="@color/yaazh_text_primary" />
         </LinearLayout>
 
         <TextView
@@ -196,14 +195,14 @@
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
         android:paddingVertical="7dp"
-        android:visibility="gone">
+        android:visibility="visible">
 
         <TextView
             android:id="@+id/month_personal_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/yaazh_this_month_personal_events"
-            android:textSize="12sp"
+            android:textSize="12sp" android:textColor="@color/yaazh_text_primary"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -238,7 +237,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/yaazh_this_month_important_days"
-                android:textSize="12sp"
+                android:textSize="12sp" android:textColor="@color/yaazh_text_primary"
                 android:textStyle="bold" />
 
             <TextView
@@ -246,7 +245,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/yaazh_view_all"
-                android:textSize="12sp"
+                android:textSize="12sp" android:textColor="@color/yaazh_text_primary"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -273,7 +272,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="3"
-                android:textSize="12sp" />
+                android:textSize="12sp" android:textColor="@color/yaazh_text_primary" />
         </LinearLayout>
         </LinearLayout>
         </LinearLayout>

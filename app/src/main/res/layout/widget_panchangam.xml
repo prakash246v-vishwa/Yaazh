@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:padding="12dp">
 
         <TextView
             android:id="@+id/widget_panchangam_title"
@@ -25,29 +25,28 @@
             android:gravity="center"
             android:text="பஞ்சாங்கம்"
             android:textColor="@color/yaazh_antique_gold_bright"
-            android:textSize="12sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_panchangam_tithi"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp"
-            tools:text="திதி" />
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_panchangam_nakshatra"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp"
-            tools:text="நட்சத்திரம்" />
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_panchangam_sun"
@@ -55,9 +54,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp"
-            tools:text="06:27 AM – 05:48 PM" />
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_panchangam_rahu"
@@ -65,9 +63,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp"
-            tools:text="ராகு" />
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_panchangam_yama_kuligai"
@@ -75,8 +72,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp"
-            tools:text="எமகண்டம் / குளிகை" />
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="14sp" />
     </LinearLayout>
 </RelativeLayout>

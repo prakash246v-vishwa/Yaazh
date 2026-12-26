@@ -41,4 +41,10 @@
     <dimen name="quick_filter_active_line_size">6dp</dimen>
     <dimen name="quick_filter_inactive_line_size">2dp</dimen>
     <dimen name="zero">0dp</dimen>
+
+<!-- Calendar cell geometry dimensions for collision-free date layout -->
+<dimen name="calendar_cell_tiny_margin">4dp</dimen>
+<dimen name="calendar_cell_small_margin">8dp</dimen>
+<dimen name="calendar_cell_tamil_top_padding">6dp</dimen>
+<dimen name="calendar_cell_min_english_gap">8dp</dimen>
 </resources>

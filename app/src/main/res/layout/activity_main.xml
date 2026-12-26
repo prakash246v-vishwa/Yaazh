@@ -7,6 +7,7 @@
 
     <org.fossify.commons.views.MySearchMenu
         android:id="@+id/main_menu"
+        android:background="@color/yaazh_antique_gold"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 

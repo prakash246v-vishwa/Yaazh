@@ -10,7 +10,7 @@ class MonthDateBoxGeometryTest {
         val cellLeft = 100f
         val cellWidth = 280f
         val pad = 6f
-        val textWidth = 64f // representative two-digit bold numeral at month sizes
+        val textWidth = 64f
         val center = MonthDateBoxGeometry.festivalDateCenterX(cellLeft, cellWidth, textWidth, pad)
         val artworkRight = cellLeft + cellWidth * MonthDateBoxGeometry.FESTIVAL_ARTWORK_WIDTH_RATIO + pad
         val dateLeft = center - textWidth / 2f
@@ -41,5 +41,116 @@ class MonthDateBoxGeometryTest {
     fun `artwork left is anchored at cell left plus padding`() {
         val left = MonthDateBoxGeometry.festivalArtworkLeft(50f, 8f)
         assertTrue(left == 58f)
+    }
+
+    // --- Vertical separation tests ---
+
+    @Test
+    fun `english date baseline is below tamil date bottom on festival days`() {
+        val cellTopY = 0f
+        val tamilTextHeight = 20f
+        val englishTextHeight = 34f
+        val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilTextHeight, englishTextHeight)
+        val tamilBottom = cellTopY + 6f + tamilTextHeight // tamilTopPadding=6dp
+        assertTrue("english baseline $baseline must be >= tamil bottom $tamilBottom + gap", baseline >= tamilBottom + 8f - 0.01f)
+    }
+
+    @Test
+    fun `english date does not vertically overlap tamil date on festival days`() {
+        val cellTopY = 0f
+        val tamilTextHeight = 20f
+        val englishTextHeight = 34f
+        val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilTextHeight, englishTextHeight)
+        val tamilBottom = cellTopY + 6f + tamilTextHeight
+        assertTrue(MonthDateBoxGeometry.isVerticallySeparatedFromTamil(tamilBottom, baseline, englishTextHeight))
+    }
+
+    @Test
+    fun `english date stays inside cell vertically on festival days`() {
+        val cellTopY = 0f
+        val cellHeight = 100f
+        val cellBottomY = cellTopY + cellHeight
+        val tamilTextHeight = 18f
+        val englishTextHeight = 30f
+        val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilTextHeight, englishTextHeight)
+        assertTrue(MonthDateBoxGeometry.isEnglishInsideCell(baseline, englishTextHeight, cellTopY, cellBottomY))
+    }
+
+    @Test
+    fun `english date stays inside cell vertically on festival days with small cell`() {
+        val cellTopY = 0f
+        val cellHeight = 60f // small narrow cell
+        val cellBottomY = cellTopY + cellHeight
+        val tamilTextHeight = 16f
+        val englishTextHeight = 24f
+        val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilTextHeight, englishTextHeight)
+        assertTrue(MonthDateBoxGeometry.isEnglishInsideCell(baseline, englishTextHeight, cellTopY, cellBottomY))
+    }
+
+    @Test
+    fun `normal english date is vertically centered in cell`() {
+        val cellTopY = 0f
+        val cellHeight = 100f
+        val englishTextHeight = 34f
+        val fontMetricsTop = -8f // typical ascent (negative)
+        val baseline = MonthDateBoxGeometry.normalEnglishBaselineY(cellTopY, cellHeight, englishTextHeight, fontMetricsTop)
+        // Center of cell = 50f. Text center should be at cell center.
+        // baseline - fontMetricsTop = text center Y
+        val textCenterY = baseline - fontMetricsTop
+        assertTrue("text center $textCenterY should be near cell center ${cellTopY + cellHeight / 2f}",
+            kotlin.math.abs(textCenterY - (cellTopY + cellHeight / 2f)) < 0.01f)
+    }
+
+    @Test
+    fun `english date does not intersect tamil date across cell sizes`() {
+        val cellSizes = listOf(60f, 80f, 100f, 120f)
+        val tamilHeights = listOf(14f, 18f, 22f)
+        val englishHeights = listOf(24f, 30f, 34f, 40f)
+
+        for (cellHeight in cellSizes) {
+            for (tamilHeight in tamilHeights) {
+                for (englishHeight in englishHeights) {
+                    val cellTopY = 0f
+                    val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilHeight, englishHeight)
+                    val tamilBottom = cellTopY + 6f + tamilHeight
+                    assertTrue(
+                        "English date must not overlap Tamil date: cellHeight=$cellHeight, " +
+                            "tamilHeight=$tamilHeight, englishHeight=$englishHeight",
+                        MonthDateBoxGeometry.isVerticallySeparatedFromTamil(tamilBottom, baseline, englishHeight)
+                    )
+                    assertTrue(
+                        "English date must stay inside cell: cellHeight=$cellHeight, " +
+                            "tamilHeight=$tamilHeight, englishHeight=$englishHeight",
+                        MonthDateBoxGeometry.isEnglishInsideCell(baseline, englishHeight, cellTopY, cellTopY + cellHeight)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `festival date horizontal and vertical separation combined`() {
+        val cellLeft = 0f
+        val cellWidth = 280f
+        val pad = 6f
+        val textWidth = 64f
+        val center = MonthDateBoxGeometry.festivalDateCenterX(cellLeft, cellWidth, textWidth, pad)
+        val artworkRight = cellLeft + cellWidth * MonthDateBoxGeometry.FESTIVAL_ARTWORK_WIDTH_RATIO + pad
+        val dateLeft = center - textWidth / 2f
+        val dateRight = center + textWidth / 2f
+
+        // Horizontal: no overlap with artwork
+        assertTrue("date left must be >= artwork right", dateLeft >= artworkRight - 0.01f)
+        assertTrue("date right must stay inside cell", dateRight <= cellLeft + cellWidth - pad + 0.01f)
+
+        // Vertical: no overlap with tamil date
+        val cellTopY = 0f
+        val cellHeight = 100f
+        val tamilTextHeight = 18f
+        val englishTextHeight = 30f
+        val baseline = MonthDateBoxGeometry.festivalEnglishBaselineY(cellTopY, tamilTextHeight, englishTextHeight)
+        val tamilBottom = cellTopY + 6f + tamilTextHeight
+        assertTrue(MonthDateBoxGeometry.isVerticallySeparatedFromTamil(tamilBottom, baseline, englishTextHeight))
+        assertTrue(MonthDateBoxGeometry.isEnglishInsideCell(baseline, englishTextHeight, cellTopY, cellTopY + cellHeight))
     }
 }

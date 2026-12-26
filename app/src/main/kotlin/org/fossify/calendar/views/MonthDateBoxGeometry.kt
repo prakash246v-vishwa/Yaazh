@@ -40,4 +40,95 @@ internal object MonthDateBoxGeometry {
         val desired = cellLeft + cellWidth * FESTIVAL_DATE_CENTER_RATIO
         return desired.coerceIn(minCenter, maxOf(maxCenter, minCenter))
     }
+
+    /**
+     * English date baseline Y for FESTIVAL_MODE. Positions the English date below
+     * the Tamil date (top-right) with minimum vertical gap, ensuring no overlap.
+     * @param cellTopY top edge of the cell
+     * @param tamilTextHeight measured height of the Tamil date text
+     * @param englishTextHeight measured height of the English date text
+     * @param tamilTopPadding padding above Tamil date
+     * @param minEnglishGap minimum gap between Tamil bottom and English baseline
+     * @return baseline Y coordinate for the English date
+     */
+    fun festivalEnglishBaselineY(
+        cellTopY: Float,
+        tamilTextHeight: Float,
+        englishTextHeight: Float,
+        tamilTopPadding: Float = 6f,
+        minEnglishGap: Float = 8f,
+    ): Float {
+        val tamilBottom = cellTopY + tamilTopPadding + tamilTextHeight
+        return tamilBottom + minEnglishGap + englishTextHeight / 2f
+    }
+
+    /**
+     * English date baseline Y for NORMAL_MODE. Centers the English date vertically in the cell.
+     * @param cellTopY top edge of the cell
+     * @param cellHeight cell height
+     * @param fontMetricsTop fontMetrics.top (negative, text extends above baseline)
+     * @param englishTextHeight measured height of the English date text
+     * @return baseline Y coordinate for the English date
+     */
+    fun normalEnglishBaselineY(
+        cellTopY: Float,
+        cellHeight: Float,
+        englishTextHeight: Float,
+        fontMetricsTop: Float,
+    ): Float {
+        return cellTopY + (cellHeight - englishTextHeight) / 2f - fontMetricsTop
+    }
+
+    /**
+     * Tamil date bottom edge Y. The Tamil date baseline is at cellTopY + tamilTopPadding +
+     * tamilTextSize * TAMIL_TOP_BASELINE_FACTOR. Its bottom extends below baseline by descent.
+     * Approximated here as cellTopY + tamilTopPadding + tamilTextHeight.
+     * @param cellTopY top edge of the cell
+     * @param tamilTextHeight measured height of the Tamil date text
+     * @param tamilTopPadding padding above Tamil date
+     * @return bottom edge Y of the Tamil date text
+     */
+    fun tamilDateBottomY(
+        cellTopY: Float,
+        tamilTextHeight: Float,
+        tamilTopPadding: Float = 6f,
+    ): Float {
+        return cellTopY + tamilTopPadding + tamilTextHeight
+    }
+
+    /**
+     * Checks whether English date vertically overlaps Tamil date on festival days.
+     * English date top edge must be at or below Tamil date bottom + gap.
+     * @param tamilBottomY bottom edge of Tamil date text
+     * @param englishBaselineY baseline of English date text
+     * @param englishTextHeight measured height of English date text
+     * @return true if English date is vertically separated from Tamil date
+     */
+    fun isVerticallySeparatedFromTamil(
+        tamilBottomY: Float,
+        englishBaselineY: Float,
+        englishTextHeight: Float,
+    ): Boolean {
+        val englishTop = englishBaselineY - englishTextHeight / 2f
+        return englishTop >= tamilBottomY - 0.01f
+    }
+
+    /**
+     * Checks whether English date stays inside cell bounds vertically.
+     * @param englishBaselineY baseline of English date text
+     * @param englishTextHeight measured height of English date text
+     * @param cellTopY top edge of cell
+     * @param cellBottomY bottom edge of cell
+     * @return true if English date is inside cell vertical bounds
+     */
+    fun isEnglishInsideCell(
+        englishBaselineY: Float,
+        englishTextHeight: Float,
+        cellTopY: Float,
+        cellBottomY: Float,
+    ): Boolean {
+        val englishTop = englishBaselineY - englishTextHeight / 2f
+        val englishBottom = englishBaselineY + englishTextHeight / 2f
+        return englishTop >= cellTopY - 0.01f && englishBottom <= cellBottomY + 0.01f
+    }
 }

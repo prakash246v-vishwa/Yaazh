@@ -25,7 +25,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:paddingTop="@dimen/medium_margin"
-                android:textColor="@color/md_grey_white"
+                android:textColor="@color/yaazh_text_primary"
                 android:textSize="28sp"
                 tools:text="13" />
 
@@ -38,7 +38,7 @@
                 android:layout_alignEnd="@+id/widget_date_label"
                 android:gravity="center"
                 android:paddingBottom="@dimen/medium_margin"
-                android:textColor="@color/md_grey_white"
+                android:textColor="@color/yaazh_text_primary"
                 android:textSize="@dimen/bigger_text_size"
                 tools:text="Jan" />
 

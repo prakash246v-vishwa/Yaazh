@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:padding="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -29,15 +29,15 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="வரவிருக்கும் நினைவூட்டல்கள்"
+                android:text="வரவிரclinginningினi events"
                 android:textColor="@color/yaazh_antique_gold_bright"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/widget_upcoming_add"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:background="@null"
                 android:contentDescription="@string/create_new_event"
                 tools:ignore="ContentDescription" />
@@ -47,56 +47,63 @@
             android:id="@+id/widget_upcoming_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="வரவிருக்கும் நினைவூட்டல்கள் இல்லை"
-            android:textColor="@color/md_grey_white"
-            android:textSize="12sp" />
+            android:text="வரவिरunning events"
+            android:textColor="@color/yaazh_text_secondary"
+            android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/widget_upcoming_1"
+        <LinearLayout
+            android:id="@+id/widget_upcoming_events"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp" />
+            android:orientation="vertical"
+            android:layout_marginTop="4dp">
 
-        <TextView
-            android:id="@+id/widget_upcoming_2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/widget_upcoming_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/widget_upcoming_3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/widget_upcoming_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/widget_upcoming_4"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/widget_upcoming_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/widget_upcoming_5"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/md_grey_white"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/widget_upcoming_4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/widget_upcoming_5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
     </LinearLayout>
 </RelativeLayout>
