@@ -8,7 +8,8 @@ on:
         required: true
         type: string
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   bootstrap-signing:
@@ -17,6 +18,12 @@ jobs:
     environment: production
 
     steps:
+      - name: Checkout verified age backup helper
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
       - name: Verify confirmation & strict anti-regeneration guards
         env:
           CONFIRM_INPUT: ${{ inputs.confirm_initial_generation }}
@@ -59,13 +66,19 @@ jobs:
           done
 
           export GH_TOKEN="$GH_PAT"
-          VAULT_PRIVATE=$(gh repo view "$VAULT_REPO" --json isPrivate -q '.isPrivate' 2>/dev/null || echo "missing")
+          VAULT_ERR_FILE="${RUNNER_TEMP}/vault-api-err.txt"
+          if ! VAULT_PRIVATE=$(gh api "/repos/${VAULT_REPO}" --jq '.private' 2>"$VAULT_ERR_FILE"); then
+            echo "::error::GitHub REST check for ${VAULT_REPO} failed: $(tr '\n' ' ' < "$VAULT_ERR_FILE")"
+            rm -f "$VAULT_ERR_FILE"
+            exit 1
+          fi
+          rm -f "$VAULT_ERR_FILE"
           if [ "$VAULT_PRIVATE" != "true" ]; then
-            echo "::error::Private vault repository $VAULT_REPO must exist and be PRIVATE before bootstrap."
+            echo "::error::Vault repository ${VAULT_REPO} must be PRIVATE (got private=${VAULT_PRIVATE})."
             exit 1
           fi
 
-          for vault_file in yaazh-signing-bundle.tar.gz.enc yaazh-release.jks.enc cert-fingerprint.json; do
+          for vault_file in yaazh-signing-bundle.tar.gz.age yaazh-signing-bundle.tar.gz.enc yaazh-release.jks.enc cert-fingerprint.json; do
             if gh api "/repos/${VAULT_REPO}/contents/${vault_file}" >/dev/null 2>&1; then
               echo "::error::Existing vault file ${vault_file} found in $VAULT_REPO. Refusing to regenerate."
               exit 1
@@ -96,7 +109,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Generate PKCS12 keystore, encrypt recoverable bundle, and configure secrets
+      - name: Generate PKCS12 keystore, encrypt age AEAD bundle, and configure secrets
         env:
           GH_PAT: ${{ secrets.YAAZH_BOOTSTRAP_GH_TOKEN }}
           USER_RECOVERY_PASS: ${{ secrets.YAAZH_RECOVERY_PASSPHRASE }}
@@ -123,13 +136,17 @@ jobs:
           WORK_DIR="${RUNNER_TEMP}/yaazh-bootstrap"
           STAGE_DIR="${WORK_DIR}/bundle-stage"
           VERIFY_DIR="${WORK_DIR}/bundle-verify"
+          AGE_DIR="${WORK_DIR}/age-bin"
           VAULT_DIR="${WORK_DIR}/vault-checkout"
           ASKPASS_SCRIPT="${WORK_DIR}/git-askpass.sh"
           rm -rf "$WORK_DIR"
-          mkdir -p "$STAGE_DIR" "$VERIFY_DIR"
+          mkdir -p "$STAGE_DIR" "$VERIFY_DIR" "$AGE_DIR"
 
           printf '%s\n' '#!/usr/bin/env sh' 'case "$1" in' '  *Username*) printf "%s\n" "x-access-token" ;;' '  *Password*) printf "%s\n" "$GH_PAT" ;;' '  *) printf "\n" ;;' 'esac' > "$ASKPASS_SCRIPT"
           chmod 700 "$ASKPASS_SCRIPT"
+
+          # Verify SHA-256 of pinned age v1.4.0 binary before use.
+          python3 .github/scripts/age_vault.py install "$AGE_DIR" >/dev/null
 
           KS_PATH="${STAGE_DIR}/yaazh-release.jks"
           keytool -genkeypair -noprompt \
@@ -181,17 +198,14 @@ jobs:
           git -C "$VAULT_DIR" checkout -B main
 
           tar -C "$STAGE_DIR" -czf "${WORK_DIR}/yaazh-signing-bundle.tar.gz" yaazh-release.jks signing-credentials.json
-          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
-            -in "${WORK_DIR}/yaazh-signing-bundle.tar.gz" \
-            -out "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.enc" \
-            -pass env:BACKUP_PASS
+          python3 .github/scripts/age_vault.py encrypt "$AGE_DIR" \
+            "${WORK_DIR}/yaazh-signing-bundle.tar.gz" \
+            "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.age"
 
-          # Verify full backup recovery round-trip before persisting
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
-            -in "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.enc" \
-            -out "${VERIFY_DIR}/bundle.tar.gz" \
-            -pass env:BACKUP_PASS
-          tar -C "$VERIFY_DIR" -xzf "${VERIFY_DIR}/bundle.tar.gz"
+          # Verify authenticated decryption & archive contents before pushing to vault.
+          python3 .github/scripts/age_vault.py extract "$AGE_DIR" \
+            "${VAULT_DIR}/yaazh-signing-bundle.tar.gz.age" \
+            "$VERIFY_DIR"
           cmp -s "$KS_PATH" "${VERIFY_DIR}/yaazh-release.jks"
           cmp -s "${STAGE_DIR}/signing-credentials.json" "${VERIFY_DIR}/signing-credentials.json"
 
@@ -207,8 +221,8 @@ jobs:
               "sha1": sys.argv[1],
               "sha256": sys.argv[2],
               "created_utc": sys.argv[3],
-              "bundle_file": "yaazh-signing-bundle.tar.gz.enc",
-              "cipher": "openssl enc -aes-256-cbc -pbkdf2 -iter 600000",
+              "bundle_file": "yaazh-signing-bundle.tar.gz.age",
+              "cipher": "age v1.4.0 passphrase (scrypt + ChaCha20-Poly1305 AEAD)",
           }
           with open(sys.argv[4], "w", encoding="utf-8") as f:
               json.dump(pub, f, indent=2)
@@ -217,8 +231,8 @@ jobs:
 
           git -C "$VAULT_DIR" config user.name "yaazh-release-bot"
           git -C "$VAULT_DIR" config user.email "noreply@users.noreply.github.com"
-          git -C "$VAULT_DIR" add yaazh-signing-bundle.tar.gz.enc cert-fingerprint.json
-          git -C "$VAULT_DIR" commit -m "Initialize encrypted YAAZH release signing vault" >/dev/null
+          git -C "$VAULT_DIR" add yaazh-signing-bundle.tar.gz.age cert-fingerprint.json
+          git -C "$VAULT_DIR" commit -m "Initialize age-encrypted YAAZH release signing vault" >/dev/null
           GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$ASKPASS_SCRIPT" \
             git -C "$VAULT_DIR" -c credential.helper= push origin HEAD >/dev/null 2>&1
 
@@ -227,16 +241,14 @@ jobs:
           printf '%s' "yaazh" | gh secret set SIGNING_KEY_ALIAS -R "$MAIN_REPO" --env production
           printf '%s' "$SIGNING_PASS" | gh secret set SIGNING_KEY_PASSWORD -R "$MAIN_REPO" --env production
           printf '%s' "$BACKUP_PASS" | gh secret set SIGNING_BACKUP_PASSPHRASE -R "$MAIN_REPO" --env production
-
-          # Store backup passphrase in the separate private vault repo as well (survives Yaazh env deletion)
           printf '%s' "$BACKUP_PASS" | gh secret set VAULT_BACKUP_PASSPHRASE -R "$VAULT_REPO"
 
           gh variable set SIGNING_KEY_INITIALIZED --body "true" -R "$MAIN_REPO" --env production
           gh variable set SIGNING_CERT_SHA1 --body "$CERT_SHA1" -R "$MAIN_REPO" --env production
           gh variable set SIGNING_CERT_SHA256 --body "$CERT_SHA256" -R "$MAIN_REPO" --env production
 
-          # Delete temporary bootstrap PAT from secrets immediately
-          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" --env production || true
+          # Delete temporary bootstrap PAT from both environment and repository scope.
+          gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" --env production >/dev/null 2>&1 || true
           gh secret delete YAAZH_BOOTSTRAP_GH_TOKEN -R "$MAIN_REPO" >/dev/null 2>&1 || true
 
           echo "Public Signing Certificate Fingerprints (alias: yaazh):"
@@ -247,7 +259,8 @@ jobs:
             echo "- Alias: \`yaazh\` (PKCS12, RSA 4096-bit, 10000 days, unified store/key password)"
             echo "- Public SHA-1: \`$CERT_SHA1\`"
             echo "- Public SHA-256: \`$CERT_SHA256\`"
-            echo "- Encrypted recovery bundle (\`yaazh-signing-bundle.tar.gz.enc\`) pushed to private \`${VAULT_REPO}\`"
+            echo "- Authenticated backup (\`yaazh-signing-bundle.tar.gz.age\`) pushed to private \`${VAULT_REPO}\`"
+            echo "- Backup cipher: \`age v1.4.0\` (ChaCha20-Poly1305 AEAD)"
             echo "- Backup mode: \`${BACKUP_MODE}\`"
             echo "- **Action**: Revoke the temporary Fine-Grained PAT in GitHub Developer Settings now."
           } >> "$GITHUB_STEP_SUMMARY"

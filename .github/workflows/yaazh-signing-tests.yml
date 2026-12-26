@@ -1,0 +1,69 @@
+name: YAAZH Signing Helpers Validation (Dummy Data Only)
+
+on:
+  pull_request:
+    paths:
+      - ".github/scripts/**"
+      - ".github/workflows/yaazh-signing-*"
+      - ".github/workflows/yaazh-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-age-vault-dummy-data:
+    name: Validate Pinned age AEAD & Tamper Rejection (Dummy Data)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout signing scripts & workflows
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+
+      - name: Validate workflow SHA pins & bash syntax
+        run: |
+          set -euo pipefail
+          python3 -c '
+          import glob, re, subprocess
+          for p in sorted(glob.glob(".github/workflows/yaazh-*.yml")):
+              txt = open(p, encoding="utf-8").read()
+              for i, line in enumerate(txt.splitlines(), 1):
+                  s = line.strip()
+                  if s.startswith("uses:") or s.startswith("- uses:"):
+                      ref = s.split("uses:", 1)[1].strip()
+                      sha = ref.split("@", 1)[1] if "@" in ref else ""
+                      assert len(sha) == 40 and all(c in "0123456789abcdef" for c in sha), f"{p}:{i}"
+              lines = txt.splitlines()
+              i = 0
+              while i < len(lines):
+                  m = re.match(r"^(\s*)run:\s*\|\s*$", lines[i])
+                  if m:
+                      indent = len(m.group(1))
+                      i += 1
+                      block = []
+                      while i < len(lines):
+                          ln = lines[i]
+                          if ln.strip() == "":
+                              block.append("")
+                              i += 1
+                              continue
+                          cur = len(ln) - len(ln.lstrip(" "))
+                          if cur <= indent:
+                              break
+                          block.append(ln[indent + 2:] if len(ln) > indent + 2 else ln.lstrip(" "))
+                          i += 1
+                      script_clean = re.sub(r"\$\{\{.*?\}\}", "DUMMY_EXPR", "\n".join(block))
+                      res = subprocess.run(["bash", "-n"], input=script_clean, text=True, capture_output=True)
+                      assert res.returncode == 0, f"{p}: {res.stderr}"
+                  else:
+                      i += 1
+              print("Workflow syntax & SHA pins OK:", p)
+          '
+
+      - name: Run age_vault.py unit & live AEAD ChaCha20-Poly1305 dummy tests
+        env:
+          YAAZH_RUN_LIVE_AGE_TEST: "1"
+        run: python3 -m unittest discover -s .github/scripts -p "test_*.py" -v
