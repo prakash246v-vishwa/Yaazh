@@ -81,7 +81,7 @@
                 android:id="@+id/widget_special_icon"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
-                android:contentDescription="@null" />
+                android:contentDescription="@string/yaazh_special_day" />
 
             <TextView
                 android:id="@+id/widget_special_name"
