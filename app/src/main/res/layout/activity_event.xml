@@ -64,7 +64,7 @@
                     android:id="@+id/event_occasion_icon"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:contentDescription="@null" />
+                    android:contentDescription="@string/yaazh_occasion" />
 
                 <LinearLayout
                     android:layout_width="0dp"
