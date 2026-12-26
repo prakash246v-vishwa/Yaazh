@@ -17,6 +17,8 @@ internal object MonthDateBoxGeometry {
     /** Preferred centre of the English date inside the right region (cell fraction). */
     const val FESTIVAL_DATE_CENTER_RATIO = 0.76f
 
+    private const val GEOMETRY_EPSILON = 0.01f
+
     fun festivalArtworkLeft(cellLeft: Float, padPx: Float): Float = cellLeft + padPx
 
     fun festivalArtworkMaxWidth(cellWidth: Float): Float =
@@ -110,7 +112,7 @@ internal object MonthDateBoxGeometry {
         englishTextHeight: Float,
     ): Boolean {
         val englishTop = englishBaselineY - englishTextHeight / 2f
-        return englishTop >= tamilBottomY - 0.01f
+        return englishTop >= tamilBottomY - GEOMETRY_EPSILON
     }
 
     /**
@@ -129,6 +131,6 @@ internal object MonthDateBoxGeometry {
     ): Boolean {
         val englishTop = englishBaselineY - englishTextHeight / 2f
         val englishBottom = englishBaselineY + englishTextHeight / 2f
-        return englishTop >= cellTopY - 0.01f && englishBottom <= cellBottomY + 0.01f
+        return englishTop >= cellTopY - GEOMETRY_EPSILON && englishBottom <= cellBottomY + GEOMETRY_EPSILON
     }
 }

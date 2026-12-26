@@ -72,7 +72,7 @@ internal data class MonthGridGeometry(
     val bgRectF: RectF,
 )
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 internal class MonthTamilOverlayRenderer(private val context: Context) {
     private val res = context.resources
     private val density = res.displayMetrics.density
@@ -88,10 +88,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     /**
      * Gets the measured height of the Tamil date text for a given day.
      * @param tamilInfo the Tamil day info for the day being rendered
-     * @param cellHeight the height of the cell in pixels
      * @return the actual text height in pixels based on Paint font metrics
      */
-    internal fun getTamilTextHeight(tamilInfo: TamilDayInfo?, cellHeight: Float): Float {
+    internal fun getTamilTextHeight(tamilInfo: TamilDayInfo?): Float {
         if (tamilInfo == null) return tamilDatePaint.textSize * 1.3f
         val label = if (tamilInfo.tamilDate.dayOfMonth == 1) {
             "${tamilInfo.tamilDate.month.ta} 1"

@@ -47,8 +47,6 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         private const val DAY_NUMBER_SCALE = 1.18f
         private const val FESTIVAL_NUMBER_SCALE = 0.95f
         private const val NORMAL_NUMBER_SCALE = 1.18f
-        private const val NORMAL_BASELINE_RATIO = 0.52f
-        private const val EVENT_BASELINE_RATIO = 0.36f
     }
 
     private var textPaint: Paint
@@ -474,7 +472,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         val fontMetrics = textPaint.fontMetrics
         val englishTextHeight = fontMetrics.bottom - fontMetrics.top
         // Measure the Tamil date text height using actual Paint metrics
-        val tamilTextHeight = tamilRenderer.getTamilTextHeight(tamilInfoMap[day.code], dayHeight)
+        val tamilTextHeight = tamilRenderer.getTamilTextHeight(tamilInfoMap[day.code])
         // Dimension constants for cell layout
         val tamilTopPadding = resources.getDimension(R.dimen.calendar_cell_tamil_top_padding)
         val minEnglishGap = resources.getDimension(R.dimen.calendar_cell_min_english_gap)
