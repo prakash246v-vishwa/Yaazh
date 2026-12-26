@@ -198,7 +198,7 @@
                     <ImageView
                         android:layout_width="22dp"
                         android:layout_height="22dp"
-                        android:contentDescription="@null"
+                        android:contentDescription="@string/yaazh_sunrise"
                         android:src="@drawable/art_yaazh_sun" />
 
                     <TextView
@@ -367,7 +367,7 @@
                             android:id="@+id/panchangam_sunrise_icon"
                             android:layout_width="26dp"
                             android:layout_height="26dp"
-                            android:contentDescription="@null"
+                            android:contentDescription="@string/yaazh_sunrise"
                             android:src="@drawable/art_yaazh_sun" />
 
                         <TextView
@@ -399,7 +399,7 @@
                         <ImageView
                             android:layout_width="22dp"
                             android:layout_height="22dp"
-                            android:contentDescription="@null"
+                            android:contentDescription="@string/yaazh_sunset"
                             android:src="@drawable/ic_heritage_sunset" />
 
                         <TextView
@@ -625,7 +625,7 @@
                         android:layout_width="30dp"
                         android:layout_height="30dp"
                         android:layout_marginEnd="10dp"
-                        android:contentDescription="@null"
+                        android:contentDescription="@string/yaazh_todays_events"
                         android:src="@drawable/art_yaazh_bell" />
 
                     <TextView
