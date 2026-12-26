@@ -233,9 +233,19 @@ class PanchangamFragment : Fragment() {
             YaazhThemeHelper.styleCard(binding.panchangamSunBox, palette, MINI_BOX_CORNER_DP)
         }
         styleSpecialCard(ctx, palette)
-        binding.panchangamLimbsTitle.text = YaazhLabels.pickCompact(
-            ctx, "இன்றைய பஞ்சாங்கம்", "Today's Panchangam"
-        )
+        val nowForHeading = java.util.Calendar.getInstance()
+        val isTodayForHeading = info.gregorianYear == nowForHeading.get(java.util.Calendar.YEAR) &&
+            info.gregorianMonth == nowForHeading.get(java.util.Calendar.MONTH) + 1 &&
+            info.gregorianDay == nowForHeading.get(java.util.Calendar.DAY_OF_MONTH)
+        binding.panchangamLimbsTitle.text = if (isTodayForHeading) {
+            YaazhLabels.pickCompact(
+                ctx, "இன்றைய பஞ்சாங்கம்", "Today's Panchangam"
+            )
+        } else {
+            YaazhLabels.pickCompact(
+                ctx, "தேர்ந்த தேதி பஞ்சாங்கம்", "Selected Date Panchangam"
+            )
+        }
         binding.panchangamLimbsTitle.setTextColor(palette.primaryColor)
 
         val gmtTitle = YaazhLabels.gregorianMonth(ctx, info.gregorianMonth)

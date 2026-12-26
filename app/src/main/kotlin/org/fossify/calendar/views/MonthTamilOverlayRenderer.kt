@@ -416,7 +416,18 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                     1 -> FESTIVAL_LABEL_STRIP_DP
                     else -> FESTIVAL_LABEL_STRIP_2LINE_DP
                 }
-                drawFestivalIcon(canvas, geom, bitmap, xPos, tileBottom, widthRatio, stripDp)
+                // Intelligent layout: artwork sits middle-left; raise it by the
+                // personal-icon row height when personal icons share the cell
+                // so bottom-left indicators never collide with the artwork.
+                val personalRaisePx = if (personalEvents.isNotEmpty()) {
+                    personalIconSize(geom) + density * PERSONAL_ICON_GAP_DP
+                } else {
+                    0f
+                }
+                drawFestivalIcon(
+                    canvas, geom, bitmap, xPos, tileBottom, widthRatio, stripDp,
+                    bottomRaisePx = personalRaisePx,
+                )
                 drawFestivalName(canvas, geom, xPos, tileBottom, nameLines)
                 displayed++
             }
@@ -593,8 +604,9 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         bitmap: Bitmap,
         xPos: Float,
         tileBottom: Float,
-        maxWidthRatio: Float = FESTIVAL_ICON_MAX_WIDTH_RATIO,
+        maxWidthRatio: Float = MonthDateBoxGeometry.FESTIVAL_ARTWORK_WIDTH_RATIO,
         stripDp: Float = FESTIVAL_LABEL_STRIP_DP,
+        bottomRaisePx: Float = 0f,
     ) {
         val festivalScale = context.config.scalePercent(YAAZH_SCALE_FESTIVAL_ICON) / 100f
         val iconSize = minOf(
@@ -602,8 +614,11 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             geom.dayWidth * maxWidthRatio,
             geom.dayHeight * FESTIVAL_ICON_MAX_HEIGHT_RATIO
         ).toInt().coerceAtLeast(1)
-        val left = xPos + (geom.dayWidth - iconSize) / 2f
-        val bottom = tileBottom - density * stripDp
+        // Middle-left anchor (Intelligent Monthly Date Box Layout): the English
+        // date is drawn in the reserved middle-right region by MonthView, so
+        // artwork and numeral can never intersect.
+        val left = MonthDateBoxGeometry.festivalArtworkLeft(xPos, density * CORNER_PAD_DP)
+        val bottom = tileBottom - density * stripDp - bottomRaisePx
         geom.bgRectF.set(left, bottom - iconSize, left + iconSize, bottom)
         canvas.drawBitmap(bitmap, null, geom.bgRectF, illustrationPaint)
     }
@@ -723,7 +738,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val OVERFLOW_BASELINE_DP = 3f
         private const val FESTIVAL_ICON_MAX_WIDTH_RATIO_PERSONAL = 0.44f
         private const val FESTIVAL_ICON_DP = 28f
-        private const val FESTIVAL_ICON_MAX_WIDTH_RATIO = 0.56f
+        private const val FESTIVAL_ICON_MAX_WIDTH_RATIO = 0.44f
         private const val FESTIVAL_ICON_MAX_HEIGHT_RATIO = 0.5f
         private const val CORNER_PAD_DP = 3f
         private const val FULL_ICON_ALPHA = 255

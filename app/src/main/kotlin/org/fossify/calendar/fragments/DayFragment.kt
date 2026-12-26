@@ -116,7 +116,15 @@ class DayFragment : Fragment() {
                 else -> null
             }
             val gregLabel = "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
-            val panLink = YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
+            val nowForHeading = java.util.Calendar.getInstance()
+            val isTodayForHeading = info.gregorianYear == nowForHeading.get(java.util.Calendar.YEAR) &&
+                info.gregorianMonth == nowForHeading.get(java.util.Calendar.MONTH) + 1 &&
+                info.gregorianDay == nowForHeading.get(java.util.Calendar.DAY_OF_MONTH)
+            val panLink = if (isTodayForHeading) {
+                YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
+            } else {
+                YaazhLabels.pickCompact(ctx, "தேர்ந்த தேதி பஞ்சாங்கம் →", "Selected Date Panchangam →")
+            }
             activity?.runOnUiThread {
                 if (isAdded) {
                     if (specialIconRes != null) {

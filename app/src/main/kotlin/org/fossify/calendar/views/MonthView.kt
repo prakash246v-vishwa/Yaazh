@@ -471,7 +471,21 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         }
         val baselineRatio = if (hasEventVisual) EVENT_BASELINE_RATIO else NORMAL_BASELINE_RATIO
         val drawY = cellTopY + dayHeight * baselineRatio
-        canvas.drawText(dayNumber, xPosCenter, drawY, textPaint)
+        // Intelligent Monthly Date Box Layout: on major-festival days the
+        // artwork sits middle-left (MonthTamilOverlayRenderer), so the English
+        // date moves into the reserved middle-right region. Normal days keep
+        // the date centred and are never shifted for mere viratham icons.
+        val drawX = if (hasEventVisual && dayWidth > 0f) {
+            MonthDateBoxGeometry.festivalDateCenterX(
+                cellLeft = xPosCenter - dayWidth / 2f,
+                cellWidth = dayWidth,
+                textWidth = textPaint.measureText(dayNumber),
+                padPx = smallPadding * 2f,
+            )
+        } else {
+            xPosCenter
+        }
+        canvas.drawText(dayNumber, drawX, drawY, textPaint)
         textPaint.textSize = origDayTextSize /
             (context.config.scalePercent(YAAZH_SCALE_GREGORIAN_TEXT) / 100f)
     }
