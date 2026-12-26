@@ -319,7 +319,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                         // Only major festival artwork shrinks/raises the number;
                         // minor icons and personal reminders never move it.
                         val hasEventVisual = dayInfo != null && tamilRenderer.isFestivalIconDay(dayInfo)
-                        drawDayNumber(canvas, dayNumber, xPosCenter, yPos, textPaint, hasEventVisual)
+                        drawDayNumber(canvas, dayNumber, xPosCenter, yPos, textPaint, hasEventVisual, dayInfo)
                     }
                     val extraTamilOffset = tamilRenderer.drawCellOverlay(
                         canvas, gridGeom, day, tamilInfoMap[day.code], y, xPos, xPosCenter, textY
@@ -459,6 +459,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         cellTopY: Float,
         textPaint: Paint,
         hasEventVisual: Boolean,
+        tamilInfo: TamilDayInfo?,
     ) {
         val origDayTextSize = textPaint.textSize *
             (context.config.scalePercent(YAAZH_SCALE_GREGORIAN_TEXT) / 100f)
@@ -472,7 +473,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         val fontMetrics = textPaint.fontMetrics
         val englishTextHeight = fontMetrics.bottom - fontMetrics.top
         // Measure the Tamil date text height using actual Paint metrics
-        val tamilTextHeight = tamilRenderer.getTamilTextHeight(tamilInfoMap[day.code])
+        val tamilTextHeight = tamilRenderer.getTamilTextHeight(tamilInfo)
         // Dimension constants for cell layout
         val tamilTopPadding = resources.getDimension(R.dimen.calendar_cell_tamil_top_padding)
         val minEnglishGap = resources.getDimension(R.dimen.calendar_cell_min_english_gap)
