@@ -110,11 +110,25 @@
                 android:textSize="@dimen/bigger_text_size"
                 android:textStyle="bold" />
 
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_details_section_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_title"
+                android:layout_marginStart="@dimen/activity_margin"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="@dimen/activity_margin"
+                android:text="@string/yaazh_editor_details"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="@dimen/normal_text_size"
+                android:textStyle="bold" />
+
             <org.fossify.commons.views.MyAutoCompleteTextView
                 android:id="@+id/event_location"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_title"
+                android:layout_below="@+id/event_details_section_label"
                 android:layout_marginStart="@dimen/activity_margin"
                 android:layout_marginTop="10dp"
                 android:layout_toStartOf="@+id/event_show_on_map"
@@ -170,11 +184,24 @@
                 android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_schedule_section_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_description_divider"
+                android:layout_alignStart="@+id/event_all_day_holder"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/yaazh_editor_schedule"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="@dimen/normal_text_size"
+                android:textStyle="bold" />
+
             <ImageView
                 android:id="@+id/event_time_image"
                 android:layout_width="@dimen/smaller_icon_size"
                 android:layout_height="@dimen/smaller_icon_size"
-                android:layout_below="@+id/event_description_divider"
+                android:layout_below="@+id/event_schedule_section_label"
                 android:layout_alignTop="@+id/event_all_day_holder"
                 android:layout_alignBottom="@+id/event_all_day_holder"
                 android:layout_marginStart="@dimen/normal_margin"
@@ -186,7 +213,7 @@
                 android:id="@+id/event_all_day_holder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_description_divider"
+                android:layout_below="@+id/event_schedule_section_label"
                 android:layout_alignParentEnd="true"
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_toEndOf="@+id/event_time_image"
@@ -559,7 +586,8 @@
                 android:layout_marginStart="@dimen/normal_margin"
                 android:layout_marginTop="@dimen/small_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_people_outline_vector" />
+                android:src="@drawable/ic_people_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <LinearLayout
                 android:id="@+id/event_attendees_holder"
@@ -579,21 +607,36 @@
                 android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_more_options_section_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_attendees_divider"
+                android:layout_alignStart="@+id/event_status"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/yaazh_editor_more_options"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="@dimen/normal_text_size"
+                android:textStyle="bold" />
+
             <ImageView
                 android:id="@+id/event_status_image"
                 android:layout_width="@dimen/smaller_icon_size"
                 android:layout_height="@dimen/smaller_icon_size"
+                android:layout_below="@+id/event_more_options_section_label"
                 android:layout_alignTop="@+id/event_status"
                 android:layout_alignBottom="@+id/event_status"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_event_status_outline_vector" />
+                android:src="@drawable/ic_event_status_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_attendees_divider"
+                android:layout_below="@+id/event_more_options_section_label"
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_marginTop="@dimen/medium_margin"
                 android:layout_toEndOf="@+id/event_status_image"
@@ -621,7 +664,8 @@
                 android:layout_alignBottom="@+id/event_access_level"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_lock_outline_vector" />
+                android:src="@drawable/ic_lock_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_access_level"
@@ -655,7 +699,8 @@
                 android:layout_alignBottom="@+id/event_availability"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_work_outline_vector" />
+                android:src="@drawable/ic_work_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_availability"
@@ -681,23 +726,37 @@
                 android:background="@color/yaazh_warm_cream_border"
                 android:importantForAccessibility="no" />
 
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/event_calendar_section_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_availability_divider"
+                android:layout_alignStart="@+id/event_calendar_holder"
+                android:layout_marginTop="@dimen/small_margin"
+                android:text="@string/yaazh_editor_calendar_section"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="@dimen/normal_text_size"
+                android:textStyle="bold" />
+
             <ImageView
                 android:id="@+id/event_calendar_image"
                 android:layout_width="@dimen/smaller_icon_size"
                 android:layout_height="@dimen/smaller_icon_size"
-                android:layout_below="@+id/event_availability_divider"
+                android:layout_below="@+id/event_calendar_section_label"
                 android:layout_alignTop="@+id/event_calendar_holder"
                 android:layout_alignEnd="@+id/event_time_image"
                 android:layout_alignBottom="@+id/event_calendar_holder"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_calendar_vector" />
+                android:src="@drawable/ic_calendar_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <RelativeLayout
                 android:id="@+id/event_calendar_holder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_availability_divider"
+                android:layout_below="@+id/event_calendar_section_label"
                 android:layout_toEndOf="@+id/event_calendar_image"
                 android:background="?attr/selectableItemBackground">
 
@@ -748,7 +807,8 @@
                 android:layout_alignBottom="@+id/event_color_holder"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_color_outline_vector" />
+                android:src="@drawable/ic_color_outline_vector"
+                app:tint="@color/yaazh_emerald_primary" />
 
             <RelativeLayout
                 android:id="@+id/event_color_holder"

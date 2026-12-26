@@ -447,4 +447,8 @@
     <string name="yaazh_converter_to_greg">Convert to Gregorian</string>
     <string name="yaazh_converter_not_found">Date not found for that month/day</string>
     <string name="yaazh_festivals_search_hint">Search festival, Viratham or Tamil month...</string>
+    <string name="yaazh_editor_schedule">Schedule</string>
+    <string name="yaazh_editor_details">Event details</string>
+    <string name="yaazh_editor_more_options">More options</string>
+    <string name="yaazh_editor_calendar_section">Calendar</string>
 </resources>
