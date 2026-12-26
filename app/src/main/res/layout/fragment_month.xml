@@ -75,20 +75,23 @@
             android:id="@+id/month_tamil_hero"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:gravity="center"
-            android:textColor="@color/yaazh_antique_gold_bright" android:fontFamily="sans-serif-thin"
-            android:textSize="18sp"
+            android:letterSpacing="0.01"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/month_tamil_subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
-            android:textSize="11sp" android:textColor="@color/yaazh_text_primary" />
+            android:maxLines="2"
+            android:textColor="@color/yaazh_warm_cream"
+            android:textSize="12sp" />
 
         <!-- Integrated Month Navigation Bar (< ஜனவரி 2027 >) -->
         <RelativeLayout
@@ -126,7 +129,7 @@
             android:orientation="vertical"
             android:paddingBottom="10dp">
 
-    <!-- Selected / Today Panchangam & Vidhi Reminder Card -->
+    <!-- Selected Month Vidhi Reminder & Today Panchangam -->
         <LinearLayout
             android:id="@+id/month_reminder_strip"
             android:layout_width="match_parent"
@@ -160,28 +163,30 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/yaazh_vidhi_reminder"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/month_today_panchangam_line"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:textSize="11sp" android:textColor="@color/yaazh_text_primary" />
+                android:maxLines="3"
+                android:textColor="@color/yaazh_text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/month_reminder_chevron"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingStart="8dp"
             android:text="›"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textColor="@color/yaazh_text_secondary"
+            android:textSize="20sp" />
     </LinearLayout>
 
     <!-- This Month Personal Events Card -->
@@ -190,19 +195,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="10dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp"
-        android:orientation="vertical"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp"
-        android:visibility="visible">
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:visibility="visible">
 
         <TextView
             android:id="@+id/month_personal_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/yaazh_this_month_personal_events"
-            android:textSize="12sp" android:textColor="@color/yaazh_text_primary"
+            android:textColor="@color/yaazh_text_primary"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -218,12 +224,12 @@
             android:id="@+id/month_important_days_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-        android:layout_marginEnd="74dp"
-        android:layout_marginBottom="6dp"
-        android:orientation="vertical"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp">
+            android:layout_marginHorizontal="10dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -237,15 +243,19 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/yaazh_this_month_important_days"
-                android:textSize="12sp" android:textColor="@color/yaazh_text_primary"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/month_important_view_all"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:paddingVertical="8dp"
+                android:paddingStart="8dp"
                 android:text="@string/yaazh_view_all"
-                android:textSize="12sp" android:textColor="@color/yaazh_text_primary"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -265,14 +275,16 @@
 
             <TextView
                 android:id="@+id/month_important_summary"
-                android:lineSpacingMultiplier="1.15"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="52dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
+                android:lineSpacingMultiplier="1.2"
                 android:maxLines="3"
-                android:textSize="12sp" android:textColor="@color/yaazh_text_primary" />
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="13sp" />
         </LinearLayout>
         </LinearLayout>
         </LinearLayout>

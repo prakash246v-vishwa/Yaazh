@@ -76,9 +76,21 @@ class DayFragment : Fragment() {
         val date = TamilFormatter.parseDayCode(mDayCode) ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.dayHolder.setBackgroundColor(palette.backgroundColor)
+        val now = java.util.Calendar.getInstance()
+        val isToday = date.year == now.get(java.util.Calendar.YEAR) &&
+            date.monthOfYear == now.get(java.util.Calendar.MONTH) + 1 &&
+            date.dayOfMonth == now.get(java.util.Calendar.DAY_OF_MONTH)
         binding.dayHeaderTitle.text = YaazhLabels.pickCompact(ctx, "நாள் விவரம்", "Day View")
-        binding.daySpecialHeading.text = YaazhLabels.pickCompact(ctx, "இன்றைய சிறப்பு", "Today's Special")
-        binding.dayEventsHeading.text = YaazhLabels.pickCompact(ctx, "இன்றைய நிகழ்வுகள்", "Today's Events")
+        binding.daySpecialHeading.text = if (isToday) {
+            YaazhLabels.pickCompact(ctx, "இன்றைய சிறப்பு", "Today's Special")
+        } else {
+            YaazhLabels.pickCompact(ctx, "அந்த நாளின் சிறப்பு", "Day's Special")
+        }
+        binding.dayEventsHeading.text = if (isToday) {
+            YaazhLabels.pickCompact(ctx, "இன்றைய நிகழ்வுகள்", "Today's Events")
+        } else {
+            YaazhLabels.pickCompact(ctx, "நிகழ்வுகள்", "Events")
+        }
         binding.dayAddEventCta.text = YaazhLabels.pickCompact(ctx, "+ புதிய நிகழ்வு சேர்க்க", "+ Add New Event")
         YaazhArtworkHelper.applyBannerBackground(
             binding.dayHeroCard,
@@ -237,7 +249,16 @@ class DayFragment : Fragment() {
         if (activity == null)
             return
 
-        binding.dayEventsCount.text = events.size.toString()
+        val eventCount = events.size
+        binding.dayEventsCount.text = if (eventCount == 0) {
+            YaazhLabels.pickCompact(
+                ctx,
+                "இந்தôரு நிகழ்வுகள் இல்லை",
+                "No events"
+            )
+        } else {
+            eventCount.toString()
+        }
         DayEventsAdapter(activity as SimpleActivity, events, binding.dayEvents, mDayCode) {
             editEvent(it as Event)
         }.apply {

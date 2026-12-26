@@ -210,7 +210,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             (activity as? MainActivity)?.openCalendarMenuPopup(view)
         }
         binding.monthReminderStrip.setOnClickListener {
-            (activity as? MainActivity)?.openPanchangamForDay(org.joda.time.LocalDate.now())
+            val date = binding.monthReminderStrip.tag as? org.joda.time.LocalDate
+                ?: org.joda.time.LocalDate.now()
+            (activity as? MainActivity)?.openPanchangamForDay(date)
         }
         binding.monthViewWrapper.monthSwipeCallback = { direction ->
             if (direction > 0) {
@@ -314,6 +316,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val highlights = MonthTamilChrome.buildMonthHighlights(ctx, thisMonthInfos)
             val nextReminderObs = MonthTamilChrome.findNextReminderObservance(thisMonthInfos)
             val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(thisMonthInfos)
+            val nextReminderDate = MonthTamilChrome.findNextReminderDate(thisMonthInfos)
             val topFestivalObs = thisMonthInfos
                 .flatMap { it.observances }
                 .firstOrNull { it.category == ObservanceCategory.FESTIVAL || it.isGovtHoliday }
@@ -324,11 +327,15 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     binding.monthTamilHero.text = heroLabel
                     binding.monthTamilSubtitle.text = subtitle
                     binding.monthTamilSubtitle.beVisible()
-                    val vidhiLabel = YaazhLabels.pickCompact(ctx, "விரத நினைவூட்டல்", "Viratham Reminder")
+                    val vidhiLabel = YaazhLabels.pickCompact(ctx, "விரத நினைவூட்டல்", "Viratham reminder")
                     binding.monthReminderText.text = if (nextReminderHighlight != null) {
                         "$vidhiLabel • $nextReminderHighlight"
                     } else {
-                        vidhiLabel
+                        YaazhLabels.pickCompact(
+                            ctx,
+                            "இந்த மாதத்தில் விரத நினைவூட்டல் இல்லை",
+                            "No viratham reminder this month"
+                        )
                     }
                     val remIconRes = nextReminderObs?.let {
                         YaazhOccasionArtworkRegistry.resolve(it).illustrationRes
@@ -339,8 +346,13 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                     } ?: R.drawable.art_yaazh_sun
                     YaazhArtworkHelper.applyOccasionArtwork(binding.monthImportantSunIcon, festIconRes)
                     binding.monthTodayPanchangamLine.text = todayPanchangamSummary
+                    binding.monthReminderStrip.tag = nextReminderDate
                     binding.monthImportantSummary.text = if (highlights.isEmpty()) {
-                        getString(R.string.yaazh_subtitle)
+                        YaazhLabels.pickCompact(
+                            ctx,
+                            "இந்த மாதத்தில் முக்கிய நாட்கள் இல்லை",
+                            "No major observances this month"
+                        )
                     } else {
                         highlights.joinToString("  •  ")
                     }
@@ -487,10 +499,11 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 }
             }
         }
-        if (items.isEmpty() || !ctx.config.showPersonalSection) {
+        if (!ctx.config.showPersonalSection) {
             binding.monthPersonalCard.beGone()
             return
         }
+        binding.monthPersonalCard.beVisible()
         binding.monthPersonalHeader.text = YaazhLabels.pickCompact(
             ctx, "இந்த மாத தனிப்பட்ட நிகழ்வுகள்", getString(R.string.yaazh_this_month_personal_events)
         )
@@ -498,6 +511,19 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         val density = resources.displayMetrics.density
         val today = org.joda.time.LocalDate.now()
         val maxItems = ctx.config.personalSectionMaxItems.coerceIn(1, 10)
+        if (items.isEmpty()) {
+            container.addView(TextView(ctx).apply {
+                text = YaazhLabels.pickCompact(
+                    ctx,
+                    "இந்த மாதத்தில் தனிப்பட்ட நிகழ்வுகள் இல்லை",
+                    "No personal events this month"
+                )
+                textSize = 12f
+                setTextColor(palette.mutedTextColor)
+                setPadding(0, (6 * density).toInt(), 0, (4 * density).toInt())
+            })
+            return
+        }
         items.take(maxItems).forEach { (day, event) ->
             val date = TamilFormatter.parseDayCode(day.code)
             val dateLabel = if (date != null) {
@@ -525,14 +551,15 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, (3 * density).toInt(), 0, (3 * density).toInt())
+                minimumHeight = (48 * density).toInt()
+                setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
                 setOnClickListener {
                     showEventDetailSheet(event, infoMap[day.code], iconRes, dateLabel)
                 }
             }
             val iconView = ImageView(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(
-                    (24 * density).toInt(), (24 * density).toInt()
+                    (28 * density).toInt(), (28 * density).toInt()
                 )
                 contentDescription = event.title
             }
@@ -540,20 +567,20 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val textColumn = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (8 * density).toInt()
+                    marginStart = (10 * density).toInt()
                 }
             }
             textColumn.addView(TextView(ctx).apply {
                 text = YaazhEventTitleFormatter.displayTitle(ctx, event)
-                textSize = 12f
-                maxLines = 1
+                textSize = 13f
+                maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(palette.textColor)
             })
             textColumn.addView(TextView(ctx).apply {
                 text = dateLabel
-                textSize = 10f
-                maxLines = 1
+                textSize = 11f
+                maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(palette.mutedTextColor)
             })
@@ -627,11 +654,17 @@ private object MonthTamilChrome {
     ): String {
         val todayInfo = repo.getDayInfo(org.joda.time.LocalDate.now(), city)
         val todayPan = todayInfo.panchangam
-        val todayRahu = TamilFormatter.formatWindow(todayPan.rahuKalam, ctx.config.use24HourFormat)
-        return "${YaazhLabels.pickCompact(ctx, "இன்று", "Today")}: " +
-            "${todayInfo.tamilDate.month.ta} ${todayInfo.tamilDate.dayOfMonth} • " +
-            "${todayPan.tithi.name.ta} • ${todayPan.nakshatra.name.ta} • " +
-            "${YaazhLabels.pickCompact(ctx, "ராகு", "Rahu")} $todayRahu"
+        val use24 = ctx.config.use24HourFormat
+        val rahu = TamilFormatter.formatWindow(todayPan.rahuKalam, use24)
+        val yama = TamilFormatter.formatWindow(todayPan.yamagandam, use24)
+        val kuligai = TamilFormatter.formatWindow(todayPan.kuligai, use24)
+        val todayLabel = YaazhLabels.pickCompact(ctx, "இன்று", "Today")
+        val rahuLabel = YaazhLabels.pickCompact(ctx, "ராகு", "Rahu")
+        val yamaLabel = YaazhLabels.pickCompact(ctx, "எமகண்டம்", "Yamagandam")
+        val kuligaiLabel = YaazhLabels.pickCompact(ctx, "குளிகை", "Kuligai")
+        return "$todayLabel: ${todayInfo.tamilDate.month.ta} ${todayInfo.tamilDate.dayOfMonth} • " +
+            "${todayPan.tithi.name.ta} • ${todayPan.nakshatra.name.ta}\n" +
+            "$rahuLabel $rahu • $yamaLabel $yama • $kuligaiLabel $kuligai"
     }
 
     fun buildMonthHighlights(ctx: Context, infos: List<TamilDayInfo>): List<String> {
@@ -661,6 +694,14 @@ private object MonthTamilChrome {
                 .filter { it.virathamType != null || it.isGovtHoliday }
                 .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
         }.firstOrNull()
+    }
+
+    fun findNextReminderDate(infos: List<TamilDayInfo>): org.joda.time.LocalDate? {
+        return infos.firstOrNull { info ->
+            info.observances.any { it.virathamType != null || it.isGovtHoliday }
+        }?.let { info ->
+            org.joda.time.LocalDate(info.gregorianYear, info.gregorianMonth, info.gregorianDay)
+        }
     }
 
     fun applyHeaderAndCards(
