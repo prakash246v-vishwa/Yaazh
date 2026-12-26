@@ -357,7 +357,7 @@
                 android:layout_below="@+id/event_reminder_1"
                 android:layout_alignStart="@+id/event_reminder_1"
                 android:layout_toStartOf="@+id/event_reminder_2_type"
-                android:alpha="0.4"
+                android:alpha="0.72"
                 android:background="?attr/selectableItemBackground"
                 android:ellipsize="end"
                 android:lines="1"
@@ -365,6 +365,7 @@
                 android:paddingEnd="@dimen/activity_margin"
                 android:paddingBottom="@dimen/activity_margin"
                 android:text="@string/add_another_reminder"
+                android:textColor="@color/yaazh_text_secondary"
                 android:textSize="@dimen/day_text_size"
                 android:visibility="gone"
                 tools:text="@string/add_another_reminder" />
@@ -389,7 +390,7 @@
                 android:layout_below="@+id/event_reminder_2"
                 android:layout_alignStart="@+id/event_reminder_1"
                 android:layout_toStartOf="@+id/event_reminder_3_type"
-                android:alpha="0.4"
+                android:alpha="0.72"
                 android:background="?attr/selectableItemBackground"
                 android:ellipsize="end"
                 android:lines="1"
@@ -397,6 +398,7 @@
                 android:paddingEnd="@dimen/activity_margin"
                 android:paddingBottom="@dimen/activity_margin"
                 android:text="@string/add_another_reminder"
+                android:textColor="@color/yaazh_text_secondary"
                 android:textSize="@dimen/day_text_size"
                 android:visibility="gone"
                 tools:text="@string/add_another_reminder" />
