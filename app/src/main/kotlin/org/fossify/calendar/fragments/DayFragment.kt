@@ -100,8 +100,10 @@ class DayFragment : Fragment() {
         val ctx = context ?: return
         val date = TamilFormatter.parseDayCode(mDayCode) ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.dayHolder.setBackgroundColor(palette.backgroundColor)
-        val isToday = isCurrentDate(date)
+        val now = java.util.Calendar.getInstance()
+        val isToday = date.year == now.get(java.util.Calendar.YEAR) &&
+            date.monthOfYear == now.get(java.util.Calendar.MONTH) + 1 &&
+            date.dayOfMonth == now.get(java.util.Calendar.DAY_OF_MONTH)
         setDayHeaderTitles(ctx, isToday)
         setDaySpecialIconAndText(ctx)
         binding.dayEventsHeading.text = if (isToday) {
@@ -121,12 +123,6 @@ class DayFragment : Fragment() {
         loadTamilDaySummaryInner()
     }
 
-    private fun isCurrentDate(date: DayMonthly): Boolean {
-        val now = java.util.Calendar.getInstance()
-        return date.year == now.get(java.util.Calendar.YEAR) &&
-            date.monthOfYear == now.get(java.util.Calendar.MONTH) + 1 &&
-            date.dayOfMonth == now.get(java.util.Calendar.DAY_OF_MONTH)
-    }
 
     private fun setDayHeaderTitles(ctx: android.content.Context, isToday: Boolean) {
         binding.dayHeaderTitle.text = YaazhLabels.pickCompact(ctx, "நாள் விவரம்", "Day View")
