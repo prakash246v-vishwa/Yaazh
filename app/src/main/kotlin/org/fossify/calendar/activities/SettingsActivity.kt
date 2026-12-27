@@ -310,7 +310,8 @@ class SettingsActivity : SimpleActivity() {
         setupYaazhSettings()
         setupScreen9OverviewCards()
 
-        val sectionColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
+        val settingsPalette = YaazhThemeHelper.getPalette(this)
+        val sectionColor = settingsSectionHeaderColor(settingsPalette)
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsYaazhSectionLabel,
@@ -1687,7 +1688,13 @@ class SettingsActivity : SimpleActivity() {
         palette: YaazhThemeHelper.HeritagePalette,
         sectionLabelIds: Set<Int>,
     ): Int {
-        return if (viewId in sectionLabelIds) palette.primaryColor else palette.textColor
+        return if (viewId in sectionLabelIds) settingsSectionHeaderColor(palette) else palette.textColor
+    }
+
+    private fun settingsSectionHeaderColor(palette: YaazhThemeHelper.HeritagePalette): Int {
+        val isLightBackground =
+            androidx.core.graphics.ColorUtils.calculateLuminance(palette.backgroundColor) > LIGHT_LUMINANCE_THRESHOLD
+        return if (isLightBackground) palette.primaryColor else palette.accentColor
     }
 
     private fun colorSettingsDivider(view: View, palette: YaazhThemeHelper.HeritagePalette) {

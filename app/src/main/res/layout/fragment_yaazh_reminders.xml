@@ -49,96 +49,108 @@
         android:layout_height="1dp"
         android:background="@color/yaazh_warm_cream_border" />
 
-    <!-- Pill Filter Chips -->
+    <!-- Pill Filter Chips (two rows so Tamil/English labels stay readable) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:paddingHorizontal="10dp">
 
-        <Button
-            android:id="@+id/reminders_tab_upcoming"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1.3"
-            android:background="@drawable/bg_yaazh_gold_pill"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="2dp"
-            android:text="@string/yaazh_upcoming_tab"
-            android:textAllCaps="false"
-            android:textColor="@color/yaazh_text_primary"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/reminders_tab_completed"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_yaazh_card"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="2dp"
-            android:text="@string/yaazh_completed_tab"
-            android:textAllCaps="false"
-            android:textColor="@color/yaazh_text_primary"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
+            <Button
+                android:id="@+id/reminders_tab_upcoming"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1.25"
+                android:background="@drawable/bg_yaazh_gold_pill"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="@string/yaazh_upcoming_tab"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
 
-        <Button
-            android:id="@+id/reminders_tab_snoozed"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
-            android:layout_weight="0.9"
-            android:background="@drawable/bg_yaazh_card"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="2dp"
-            android:text="@string/yaazh_snoozed_tab"
-            android:textAllCaps="false"
-            android:textColor="@color/yaazh_text_primary"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
+            <Button
+                android:id="@+id/reminders_tab_completed"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="0.95"
+                android:background="@drawable/bg_yaazh_card"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="@string/yaazh_completed_tab"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
 
-        <Button
-            android:id="@+id/reminders_tab_viratham"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
-            android:layout_weight="0.9"
-            android:background="@drawable/bg_yaazh_card"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="2dp"
-            android:text="@string/yaazh_viratham_tab"
-            android:textAllCaps="false"
-            android:textColor="@color/yaazh_text_primary"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
+            <Button
+                android:id="@+id/reminders_tab_snoozed"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1.25"
+                android:background="@drawable/bg_yaazh_card"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="@string/yaazh_snoozed_tab"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/reminders_tab_personal"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1.45"
-            android:background="@drawable/bg_yaazh_card"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingHorizontal="2dp"
-            android:textAllCaps="false"
-            android:textColor="@color/yaazh_text_primary"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/reminders_tab_viratham"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="0.9"
+                android:background="@drawable/bg_yaazh_card"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="@string/yaazh_viratham_tab"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
+
+            <Button
+                android:id="@+id/reminders_tab_personal"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1.35"
+                android:background="@drawable/bg_yaazh_card"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:textAllCaps="false"
+                android:textColor="@color/yaazh_text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView

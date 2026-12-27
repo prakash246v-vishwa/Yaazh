@@ -521,7 +521,12 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = (6 * density).toInt()
                 }
-                setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
+                setPadding(
+                    (6 * density).toInt(),
+                    (8 * density).toInt(),
+                    (6 * density).toInt(),
+                    (8 * density).toInt()
+                )
             }
             val tamilView = TextView(this).apply {
                 text = sampleTamils[index]
