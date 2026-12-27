@@ -143,7 +143,7 @@ class DayFragment : Fragment() {
     }
 
     private fun setDaySpecialIconAndText(ctx: android.content.Context) {
-        binding.dayAddEventCta.text = YaazhLabels.pickCompact(ctx, "+ புதிய நிகழvu சேர்க்க", "+ Add New Event")
+        binding.dayAddEventCta.text = YaazhLabels.pickCompact(ctx, "+ புதிய நிகழ்வు சேர்க்க", "+ Add New Event")
         YaazhArtworkHelper.applyBannerBackground(
             binding.dayHeroCard,
             R.drawable.art_yaazh_day_banner,
@@ -169,86 +169,55 @@ class DayFragment : Fragment() {
             val use24h = ctx.config.use24HourFormat
             val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
-            val specials = buildSpecialsList(info, ctx.config.tamilLanguageMode)
-            val specialIconRes = getSpecialIconRes(info, ctx)
-            val gregLabel = buildGregLabel(ctx, date)
-            val panLink = buildPanLink(ctx, info)
+            val specials = buildList {
+                if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
+                info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
+            }
+            val specialIconRes = when {
+                info.observances.isNotEmpty() -> {
+                    val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
+                        ?: info.observances.first()
+                    YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
+                }
+                info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+                else -> null
+            }
+            val gregLabel = "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
+            val panLink = if (info.gregorianYear == java.util.Calendar.YEAR + 1 && info.gregorianMonth == java.util.Calendar.MONTH + 1 && info.gregorianDay == java.util.Calendar.DAY_OF_MONTH) {
+                YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
+            } else {
+                YaazhLabels.pickCompact(ctx, "தேர்ந்த தேதி பஞ்சாங்கம் →", "Selected Date Panchangam →")
+            }
             activity?.runOnUiThread {
                 if (isAdded) {
-                    updateDaySummaryUI(
-                        binding, specialIconRes, gregLabel, panLink,
-                        p, td, specials
-                    )
+                    if (specialIconRes != null) {
+                        YaazhArtworkHelper.applyOccasionArtwork(binding.daySpecialIcon, specialIconRes)
+                    } else {
+                        YaazhArtworkHelper.applyCutoutIcon(
+                            binding.daySpecialIcon,
+                            R.drawable.art_yaazh_peacock,
+                            PEACOCK_MAX_PX
+                        )
+                    }
+                    binding.dayHeroGregorian.text = gregLabel
+                    binding.dayTamilWeekdaySub.text = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
+                    val monthStr = YaazhThemeHelper.formatBilingual(ctx, td.month)
+                    val yearStr = YaazhThemeHelper.formatBilingual(ctx, td.tamilYear)
+                    binding.dayTamilDateHeader.text = "$monthStr ${td.dayOfMonth} • $yearStr"
+                    binding.dayPanchangamMoreLink.text = panLink
+                    binding.dayCellTithi.text = YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)
+                    binding.dayCellNakshatra.text = YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)
+                    binding.dayCellYogam.text = YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)
+                    binding.dayCellKaranam.text = YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)
+                    binding.dayCellRahu.text = rahu
+                    binding.dayCellYama.text = yama
+                    binding.dayTamilSpecialLine.text = if (specials.isEmpty()) {
+                        "${td.weekday.ta} • ${p.paksha.ta}"
+                    } else {
+                        specials.joinToString("  |  ")
+                    }
                 }
             }
-        }
-    }
-
-    private fun buildSpecialsList(info: Any, tamilLanguageMode: Boolean): List<String> {
-        return buildList {
-            if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
-            info.observances.forEach { add(it.title.format(tamilLanguageMode)) }
-        }
-    }
-
-    private fun getSpecialIconRes(info: Any, ctx: android.content.Context): Int? {
-        return when {
-            info.observances.isNotEmpty() -> {
-                val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
-                    ?: info.observances.first()
-                YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
-            }
-            info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
-            else -> null
-        }
-    }
-
-    private fun buildGregLabel(ctx: android.content.Context, date: DayMonthly): String {
-        return "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
-    }
-
-    private fun buildPanLink(ctx: android.content.Context, info: Any): String {
-        return if (info.gregorianYear == java.util.Calendar.YEAR + 1 && info.gregorianMonth == java.util.Calendar.MONTH + 1 && info.gregorianDay == java.util.Calendar.DAY_OF_MONTH) {
-            YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
-        } else {
-            YaazhLabels.pickCompact(ctx, "தேர்ந்த தேதி பஞ்சாங்கம் →", "Selected Date Panchangam →")
-        }
-    }
-
-    private fun updateDaySummaryUI(
-        binding: FragmentDayBinding,
-        specialIconRes: Int?,
-        gregLabel: String,
-        panLink: String,
-        p: Any,
-        td: Any,
-        specials: List<String>
-    ) {
-        if (specialIconRes != null) {
-            YaazhArtworkHelper.applyOccasionArtwork(binding.daySpecialIcon, specialIconRes)
-        } else {
-            YaazhArtworkHelper.applyCutoutIcon(
-                binding.daySpecialIcon,
-                R.drawable.art_yaazh_peacock,
-                PEACOCK_MAX_PX
-            )
-        }
-        binding.dayHeroGregorian.text = gregLabel
-        binding.dayTamilWeekdaySub.text = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
-        val monthStr = YaazhThemeHelper.formatBilingual(ctx, td.month)
-        val yearStr = YaazhThemeHelper.formatBilingual(ctx, td.tamilYear)
-        binding.dayTamilDateHeader.text = "$monthStr ${td.dayOfMonth} • $yearStr"
-        binding.dayPanchangamMoreLink.text = panLink
-        binding.dayCellTithi.text = YaazhThemeHelper.formatBilingual(ctx, p.tithi.name)
-        binding.dayCellNakshatra.text = YaazhThemeHelper.formatBilingual(ctx, p.nakshatra.name)
-        binding.dayCellYogam.text = YaazhThemeHelper.formatBilingual(ctx, p.yogam.name)
-        binding.dayCellKaranam.text = YaazhThemeHelper.formatBilingual(ctx, p.karanam.name)
-        binding.dayCellRahu.text = rahu
-        binding.dayCellYama.text = yama
-        binding.dayTamilSpecialLine.text = if (specials.isEmpty()) {
-            "${td.weekday.ta} • ${p.paksha.ta}"
-        } else {
-            specials.joinToString("  |  ")
         }
     }
 
