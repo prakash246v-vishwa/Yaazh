@@ -33,6 +33,7 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
     private lateinit var bgValue: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        useDynamicTheme = false
         super.onCreate(savedInstanceState)
         setResult(Activity.RESULT_CANCELED)
         widgetId = intent.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID)
@@ -63,7 +64,7 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
             )
             textSize = 18f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.yaazh_emerald_dark))
+            setTextColor(getColor(R.color.yaazh_text_primary))
             setPadding(0, 0, 0, (12 * density).toInt())
         })
         countValue = addCycleRow(root, "நிகழ்வுகள் எண்ணிக்கை", "Number of Events") {
@@ -91,7 +92,7 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
-            setTextColor(getColor(R.color.yaazh_warm_cream))
+            setTextColor(getColor(R.color.yaazh_emerald_dark))
             background = androidx.core.content.ContextCompat.getDrawable(
                 this@WidgetUpcomingConfigureActivity, R.drawable.bg_yaazh_gold_pill
             )
@@ -99,11 +100,14 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (20 * density).toInt() }
+            minimumHeight = (48 * density).toInt()
+            isFocusable = true
             setOnClickListener { saveConfig() }
         })
 
         val scroll = ScrollView(this).apply { addView(root) }
         setContentView(scroll)
+        setupEdgeToEdge(padTopSystem = listOf(scroll), padBottomSystem = listOf(scroll))
     }
 
     private fun addCycleRow(parent: LinearLayout, ta: String, en: String, onTap: () -> Unit): TextView {
@@ -112,6 +116,8 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, (10 * density).toInt(), 0, (10 * density).toInt())
+            minimumHeight = (48 * density).toInt()
+            isFocusable = true
             setOnClickListener { onTap() }
         }
         row.addView(TextView(this).apply {
@@ -123,7 +129,7 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
         val valueView = TextView(this).apply {
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.yaazh_antique_gold))
+            setTextColor(getColor(R.color.yaazh_text_gold))
         }
         row.addView(valueView)
         parent.addView(row)

@@ -292,6 +292,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_tamil_day_number, View.GONE)
             }
             setTextSize(R.id.day_monthly_number_id, context.getWidgetFontSize() - 3f)
+            setTextColor(R.id.widget_tamil_day_number, textColor)
 
             if (day.isToday) {
                 setTextColor(R.id.day_monthly_number_id, textColor.getContrastColor())

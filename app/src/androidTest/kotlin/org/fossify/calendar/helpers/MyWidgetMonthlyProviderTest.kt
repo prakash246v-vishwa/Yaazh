@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.joda.time.DateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -132,6 +133,14 @@ class MyWidgetMonthlyProviderTest {
         assertEquals("", label(root, 6, 0).text.toString())
         assertEquals("Vacation", label(root, 7, 0).text.toString())
         assertEquals("", label(root, 8, 0).text.toString())
+    }
+
+    @Test
+    fun tamilDayNumberUsesConfiguredTextColor() = instrumentation.runOnMainSync {
+        val root = render(listOf(event(1, 0, 3, "Trip")))
+        val tamilView = day(root, 10).findViewById<TextView>(R.id.widget_tamil_day_number)
+        assertNotNull(tamilView)
+        assertEquals(instrumentation.targetContext.config.widgetTextColor, tamilView!!.currentTextColor)
     }
 
     @Test

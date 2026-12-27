@@ -45,8 +45,7 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                 appWidgetManager.getAppWidgetIds(getComponentName(context)).forEach { widgetId ->
                     RemoteViews(context.packageName, R.layout.widget_date).apply {
                         applyColorFilter(R.id.widget_date_background, context.config.widgetBgColor)
-                        setTextColor(R.id.widget_date, context.config.widgetTextColor)
-                        setTextColor(R.id.widget_month, context.config.widgetTextColor)
+                        applyWidgetTextColors(this, context.config.widgetTextColor)
                         setTextViewText(R.id.widget_date, today.dayOfMonth.toString())
                         setTextViewText(R.id.widget_month, monthShort)
                         setTextViewText(R.id.widget_tamil_date, tamilLabel)
@@ -70,7 +69,6 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                         val tithiName = YaazhThemeHelper.formatBilingual(context, pInfo.tithi.name)
                         val nakName = YaazhThemeHelper.formatBilingual(context, pInfo.nakshatra.name)
                         val rahuTime = TamilFormatter.formatWindow(pInfo.rahuKalam, context.config.use24HourFormat)
-                        setTextColor(R.id.widget_panchangam_line, context.config.widgetTextColor)
                         setTextViewText(
                             R.id.widget_panchangam_line,
                             "${YaazhLabels.pickCompact(context, "திதி", "Tithi")} $tithiName • " +
@@ -86,6 +84,17 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                 pendingResult?.finish()
             }
         }
+    }
+
+    internal fun applyWidgetTextColors(views: RemoteViews, textColor: Int) {
+        val ids = listOf(
+            R.id.widget_date,
+            R.id.widget_month,
+            R.id.widget_tamil_date,
+            R.id.widget_special_name,
+            R.id.widget_panchangam_line,
+        )
+        ids.forEach { views.setTextColor(it, textColor) }
     }
 
     private fun getComponentName(context: Context) = ComponentName(context, MyWidgetDateProvider::class.java)

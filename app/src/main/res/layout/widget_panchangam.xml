@@ -23,7 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="பஞ்சாங்கம்"
+            android:text="@string/widget_panchangam"
             android:textColor="@color/yaazh_antique_gold_bright"
             android:textSize="14sp"
             android:textStyle="bold" />

@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.widget.FrameLayout
+import android.graphics.Color
+import android.widget.ImageView
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
@@ -120,16 +122,54 @@ class WidgetCalendarVerificationTest {
     }
 
     @Test
-    fun upcomingWidgetLayoutInflatesWithReadableEmptyState() {
+    fun upcomingWidgetLayoutInflatesWithResourceBackedDefaults() {
         val views = RemoteViews(context.packageName, R.layout.widget_upcoming_reminders)
-        val parent = FrameLayout(context)
-        val inflated = views.apply(context, parent)
+        val inflated = views.apply(context, FrameLayout(context))
         val title = inflated.findViewById<TextView>(R.id.widget_upcoming_title)
         val empty = inflated.findViewById<TextView>(R.id.widget_upcoming_empty)
         assertNotNull(title)
         assertNotNull(empty)
-        assertTrue(title!!.text.isNotBlank())
-        assertTrue(empty!!.text.isNotBlank())
+        assertEquals(context.getString(R.string.widget_upcoming_reminders), title!!.text.toString())
+        assertEquals(context.getString(R.string.no_upcoming_events), empty!!.text.toString())
+    }
+
+    @Test
+    fun upcomingWidgetAddButtonMeets48dpTouchTarget() {
+        val views = RemoteViews(context.packageName, R.layout.widget_upcoming_reminders)
+        val inflated = views.apply(context, FrameLayout(context))
+        val add = inflated.findViewById<ImageView>(R.id.widget_upcoming_add)
+        assertNotNull(add)
+        val minPx = (48 * context.resources.displayMetrics.density).toInt()
+        assertTrue("Add button must be at least 48dp", add!!.layoutParams.width >= minPx)
+        assertTrue("Add button must be at least 48dp", add!!.layoutParams.height >= minPx)
+    }
+
+    @Test
+    fun panchangamWidgetTitleUsesResourceDefault() {
+        val views = RemoteViews(context.packageName, R.layout.widget_panchangam)
+        val inflated = views.apply(context, FrameLayout(context))
+        val title = inflated.findViewById<TextView>(R.id.widget_panchangam_title)
+        assertNotNull(title)
+        assertEquals(context.getString(R.string.widget_panchangam), title!!.text.toString())
+    }
+
+    @Test
+    fun dateWidgetAppliesConfiguredTextColorToAllDynamicTextFields() {
+        val custom = Color.MAGENTA
+        val views = RemoteViews(context.packageName, R.layout.widget_date)
+        MyWidgetDateProvider().applyWidgetTextColors(views, custom)
+        val inflated = views.apply(context, FrameLayout(context))
+        listOf(
+            R.id.widget_date,
+            R.id.widget_month,
+            R.id.widget_tamil_date,
+            R.id.widget_special_name,
+            R.id.widget_panchangam_line,
+        ).forEach { id ->
+            val text = inflated.findViewById<TextView>(id)
+            assertNotNull("Missing text view for id $id", text)
+            assertEquals(custom, text!!.currentTextColor)
+        }
     }
 
     @Test
