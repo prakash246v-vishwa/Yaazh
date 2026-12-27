@@ -164,7 +164,7 @@ class MyWidgetMonthlyProviderTest {
     private fun days(events: List<Event>) = (0 until 42).map { i ->
         val date = monthStart.plusDays(i)
         DayMonthly(
-            date.dayOfMonth, date.monthOfYear == monthStart.monthOfYear, false, date.toString("yyyyMMdd"), date.weekOfYear,
+            date.dayOfMonth, date.monthOfYear == monthStart.monthOfYear, false, date.toString("yyyyMMdd"), date.weekOfWeekyear,
             ArrayList(events.filter { it.startTS < date.plusDays(1).seconds() && it.endTS >= date.seconds() }),
             i, i % 7 >= 5
         )
