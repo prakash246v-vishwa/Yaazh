@@ -76,10 +76,34 @@ class DayFragment : Fragment() {
         val date = TamilFormatter.parseDayCode(mDayCode) ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
         binding.dayHolder.setBackgroundColor(palette.backgroundColor)
+        val isToday = isCurrentDate(date)
+        setDayHeaderTitles(ctx, isToday)
+        setDaySpecialIconAndText(ctx)
+        binding.dayEventsHeading.text = if (isToday) {
+            YaazhLabels.pickCompact(ctx, "இன்றைய நிகழ்வுகள்", "Today's Events")
+        } else {
+            YaazhLabels.pickCompact(ctx, "நிகழ்வுகள்", "Events")
+        }
+        YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette)
+        binding.dayEventsHeading.setTextColor(palette.primaryColor)
+        binding.dayEventsCount.setTextColor(palette.primaryColor)
+        binding.dayTamilPanchangamCard.setOnClickListener {
+            (activity as? MainActivity)?.openPanchangamForDay(date)
+        }
+        binding.dayPanchangamMoreLink.setOnClickListener {
+            (activity as? MainActivity)?.openPanchangamForDay(date)
+        }
+        loadTamilDaySummaryInner()
+    }
+
+    private fun isCurrentDate(date: DayMonthly): Boolean {
         val now = java.util.Calendar.getInstance()
-        val isToday = date.year == now.get(java.util.Calendar.YEAR) &&
+        return date.year == now.get(java.util.Calendar.YEAR) &&
             date.monthOfYear == now.get(java.util.Calendar.MONTH) + 1 &&
             date.dayOfMonth == now.get(java.util.Calendar.DAY_OF_MONTH)
+    }
+
+    private fun setDayHeaderTitles(ctx: android.content.Context, isToday: Boolean) {
         binding.dayHeaderTitle.text = YaazhLabels.pickCompact(ctx, "நாள் விவரம்", "Day View")
         binding.daySpecialHeading.text = if (isToday) {
             YaazhLabels.pickCompact(ctx, "இன்றைய சிறப்பு", "Today's Special")
@@ -91,6 +115,9 @@ class DayFragment : Fragment() {
         } else {
             YaazhLabels.pickCompact(ctx, "நிகழ்வுகள்", "Events")
         }
+    }
+
+    private fun setDaySpecialIconAndText(ctx: android.content.Context) {
         binding.dayAddEventCta.text = YaazhLabels.pickCompact(ctx, "+ புதிய நிகழ்வு சேர்க்க", "+ Add New Event")
         YaazhArtworkHelper.applyBannerBackground(
             binding.dayHeroCard,
@@ -100,26 +127,16 @@ class DayFragment : Fragment() {
         )
         YaazhArtworkHelper.applyCutoutIcon(binding.dayPanchangamSunIcon, R.drawable.art_yaazh_sun)
         YaazhArtworkHelper.applyCutoutIcon(binding.daySpecialIcon, R.drawable.art_yaazh_peacock, PEACOCK_MAX_PX)
-        binding.dayCellTithiLabel.text = YaazhLabels.pickCompact(ctx, "திதி", getString(R.string.yaazh_tithi))
-        binding.dayCellNakshatraLabel.text = YaazhLabels.pickCompact(ctx, "நட்சத்திரம்", "Nakshatra")
-        binding.dayCellYogamLabel.text = YaazhLabels.pickCompact(ctx, "யோகம்", getString(R.string.yaazh_yogam))
-        binding.dayCellKaranamLabel.text = YaazhLabels.pickCompact(ctx, "கரணம்", getString(R.string.yaazh_karanam))
-        binding.dayCellRahuLabel.text = YaazhLabels.pickCompact(ctx, "ராகு காலம்", "Rahu Kalam")
-        binding.dayCellYamaLabel.text = YaazhLabels.pickCompact(ctx, "எமகண்டம்", "Yamagandam")
         binding.dayHeroCard.setOnClickListener {
             (activity as? MainActivity)?.showGoToDateDialog()
         }
-        YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette)
-        binding.dayEventsHeading.setTextColor(palette.primaryColor)
-        binding.dayEventsCount.setTextColor(palette.primaryColor)
-        binding.dayTamilPanchangamCard.setOnClickListener {
-            (activity as? MainActivity)?.openPanchangamForDay(date)
-        }
-        binding.dayPanchangamMoreLink.setOnClickListener {
-            (activity as? MainActivity)?.openPanchangamForDay(date)
-        }
+    }
 
+    private fun loadTamilDaySummaryInner() {
         ensureBackgroundThread {
+            val ctx = context ?: return
+            val date = TamilFormatter.parseDayCode(mDayCode) ?: return
+            val palette = YaazhThemeHelper.getPalette(ctx)
             val city = CityRepository.getSelectedCity(ctx)
             val info = TamilPackRepository(ctx).getDayInfo(date, city)
             val td = info.tamilDate
@@ -128,7 +145,7 @@ class DayFragment : Fragment() {
             val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
             val specials = buildList {
-                if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
+                if (info.isSubhaMuhurtham) add("✦ சुप முகoreanம்")
                 info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
             }
             val specialIconRes = when {
@@ -296,6 +313,15 @@ class DayFragment : Fragment() {
                     (binding.dayEvents.adapter as? DayEventsAdapter)?.togglePrintMode()
                 }, 1000)
             }, 1000)
+        }
+    }
+
+    private fun editEvent(event: Event) {
+        Intent(context, getActivityToOpen(event.isTask())).apply {
+            putExtra(EVENT_ID, event.id)
+            putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+            putExtra(IS_TASK_COMPLETED, event.isTaskCompleted())
+            startActivity(this)
         }
     }
 
