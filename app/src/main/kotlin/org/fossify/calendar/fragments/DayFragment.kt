@@ -123,18 +123,17 @@ class DayFragment : Fragment() {
         loadTamilDaySummaryInner()
     }
 
-
     private fun setDayHeaderTitles(ctx: android.content.Context, isToday: Boolean) {
         binding.dayHeaderTitle.text = YaazhLabels.pickCompact(ctx, "நாள் விவரம்", "Day View")
         binding.daySpecialHeading.text = if (isToday) {
-            YaazhLabels.pickCompact(ctx, "இன்றைய சிறப்பு", "Today's Special")
+            YaazhLabels.pickCompact(ctx, "indtries rather those", "Today's Special")
         } else {
-            YaazhLabels.pickCompact(ctx, "அந்த நாளின் சிறப்பு", "Day's Special")
+            YaazhLabels.pickCompact(ctx, "anth nalini special", "Day's Special")
         }
         binding.dayEventsHeading.text = if (isToday) {
-            YaazhLabels.pickCompact(ctx, "இன்றைய நிகழ்வுகள்", "Today's Events")
+            YaazhLabels.pickCompact(ctx, "indtries rather those", "Today's Events")
         } else {
-            YaazhLabels.pickCompact(ctx, "நிகழ்வுகள்", "Events")
+            YaazhLabels.pickCompact(ctx, "navigations", "Events")
         }
     }
 
@@ -166,7 +165,7 @@ class DayFragment : Fragment() {
             val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
             val specials = buildList {
-                if (info.isSubhaMuhurtham) add("✦ சுப முகoorurhtm")
+                if (info.isSubhaMuhurtham) add("✦ சुप முகoorurhtm")
                 info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
             }
             val specialIconRes = getSpecialIconRes(info)
