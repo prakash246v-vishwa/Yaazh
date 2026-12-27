@@ -81,7 +81,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:padding="6dp"
                     android:src="@drawable/ic_chevron_left_vector"
-                    app:tint="@color/yaazh_emerald_dark" />
+                    app:tint="@color/yaazh_emerald_dark"
+                    android:contentDescription="@string/accessibility_previous" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/top_value"
@@ -135,7 +136,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:padding="6dp"
                     android:src="@drawable/ic_chevron_right_vector"
-                    app:tint="@color/yaazh_emerald_dark" />
+                    app:tint="@color/yaazh_emerald_dark"
+                    android:contentDescription="@string/accessibility_next" />
             </RelativeLayout>
 
             <!-- Today's Panchangam Section Title Row -->
@@ -430,7 +432,18 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <org.fossify.commons.views.MyRecyclerView
+                    <TextView
+            android:id="@+id/day_events_empty_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="@string/yaazh_no_events_today"
+            android:textColor="@color/yaazh_text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <org.fossify.commons.views.MyRecyclerView
                 android:id="@+id/day_events"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
