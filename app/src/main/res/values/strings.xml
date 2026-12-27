@@ -461,4 +461,19 @@
     <string name="yaazh_sunday">Sunday</string>
     <string name="yaazh_monday">Monday</string>
     <string name="yaazh_tuesday">Tuesday</string>
+    <string name="yaazh_wednesday">Wednesday</string>
+    <string name="yaazh_thursday">Thursday</string>
+    <string name="yaazh_friday">Friday</string>
+    <string name="yaazh_saturday">Saturday</string>
+    <string name="yaazh_repetition">Repeating</string>
+    <string name="yaazh_attendees">Attendees</string>
+    <string name="yaazh_status">Status</string>
+    <string name="yaazh_access_level">Access Level</string>
+    <string name="yaazh_availability">Availability</string>
+    <string name="yaazh_color">Color</string>
+    <string name="yaazh_no_personal_events_this_month">No personal events this month</string>
+    <string name="accessibility_previous">Previous</string>
+    <string name="accessibility_next">Next</string>
+    <string name="mon">Mon</string>
+    <string name="tue">Tue</string>
 </resources>
