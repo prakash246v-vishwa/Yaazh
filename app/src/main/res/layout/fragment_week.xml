@@ -31,6 +31,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_sunday"
+                    android:contentDescription="@string/yaazh_sunday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -41,6 +42,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_monday"
+                    android:contentDescription="@string/yaazh_monday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -51,6 +53,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_tuesday"
+                    android:contentDescription="@string/yaazh_tuesday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -61,6 +64,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_wednesday"
+                    android:contentDescription="@string/yaazh_wednesday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -71,6 +75,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_thursday"
+                    android:contentDescription="@string/yaazh_thursday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -81,6 +86,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_friday"
+                    android:contentDescription="@string/yaazh_friday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -91,6 +97,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="@string/yaazh_saturday"
+                    android:contentDescription="@string/yaazh_saturday"
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -113,6 +120,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/mon"
+                    android:contentDescription="@string/mon"
                 android:textColor="@color/yaazh_text_secondary"
                 android:textSize="8sp"
                 android:textStyle="bold" />
@@ -123,6 +131,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/tue"
+                    android:contentDescription="@string/tue"
                 android:textColor="@color/yaazh_text_secondary"
                 android:textSize="8sp"
                 android:textStyle="bold" />
@@ -143,6 +152,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/thu"
+                    android:contentDescription="@string/thu"
                 android:textColor="@color/yaazh_text_secondary"
                 android:textSize="8sp"
                 android:textStyle="bold" />
@@ -153,6 +163,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/fri"
+                    android:contentDescription="@string/fri"
                 android:textColor="@color/yaazh_text_secondary"
                 android:textSize="8sp"
                 android:textStyle="bold" />
@@ -163,6 +174,7 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/sat"
+                    android:contentDescription="@string/sat"
                 android:textColor="@color/yaazh_text_secondary"
                 android:textSize="8sp"
                 android:textStyle="bold" />
