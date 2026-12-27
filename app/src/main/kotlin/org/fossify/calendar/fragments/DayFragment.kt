@@ -45,44 +45,7 @@ class DayFragment : Fragment() {
         binding = FragmentDayBinding.inflate(inflater, container, false)
         topNavigationBinding = TopNavigationBinding.bind(binding.root)
         mDayCode = requireArguments().getString(DAY_CODE)!!
-        mTextColor = requireContext().getProperTextColor()
-
-        topNavigationBinding.topLeftArrow.apply {
-            applyColorFilter(mTextColor)
-            background = null
-            setOnClickListener {
-                mListener?.goLeft()
-            }
-
-            val pointerLeft = requireContext().getDrawable(org.fossify.commons.R.drawable.ic_chevron_left_vector)
-            pointerLeft?.isAutoMirrored = true
-            setImageDrawable(pointerLeft)
-            contentDescription = getString(R.string.accessibility_previous_day)
-        }
-
-        topNavigationBinding.topRightArrow.apply {
-            applyColorFilter(mTextColor)
-            background = null
-            setOnClickListener {
-                mListener?.goRight()
-            }
-
-            val pointerRight = requireContext().getDrawable(org.fossify.commons.R.drawable.ic_chevron_right_vector)
-            pointerRight?.isAutoMirrored = true
-            setImageDrawable(pointerRight)
-            contentDescription = getString(R.string.accessibility_next_day)
-        }
-
-        val day = Formatter.getDayTitle(requireContext(), mDayCode)
-        topNavigationBinding.topValue.apply {
-            text = day
-            contentDescription = day
-            setOnClickListener {
-                (activity as MainActivity).showGoToDateDialog()
-            }
-            setTextColor(context.getProperTextColor())
-        }
-
+        setupButtons()
         loadTamilDaySummary()
         binding.dayBackBtn.setOnClickListener {
             (activity as? MainActivity)?.returnToMonthlyView()
@@ -96,20 +59,55 @@ class DayFragment : Fragment() {
         return binding.root
     }
 
+    private fun panchangamLinkText(ctx: android.content.Context, info: TamilDayInfo): String {
+        val now = java.util.Calendar.getInstance()
+        val isToday = info.gregorianYear == now.get(java.util.Calendar.YEAR) &&
+            info.gregorianMonth == now.get(java.util.Calendar.MONTH) + 1 &&
+            info.gregorianDay == now.get(java.util.Calendar.DAY_OF_MONTH)
+        return if (isToday) {
+            YaazhLabels.pickCompact(ctx, "இன்றைய பஞ்சாங்கம் →", "Today's Panchangam →")
+        } else {
+            YaazhLabels.pickCompact(ctx, "தேர்ந்த தேதி பஞ்சாங்கம் →", "Selected Date Panchangam →")
+        }
+    }
+
     private fun loadTamilDaySummary() {
         val ctx = context ?: return
         val date = TamilFormatter.parseDayCode(mDayCode) ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.dayHolder.setBackgroundColor(palette.backgroundColor)
         val now = java.util.Calendar.getInstance()
         val isToday = date.year == now.get(java.util.Calendar.YEAR) &&
             date.monthOfYear == now.get(java.util.Calendar.MONTH) + 1 &&
             date.dayOfMonth == now.get(java.util.Calendar.DAY_OF_MONTH)
-        setDayHeaderTitles(ctx, isToday)
-        setDaySpecialIconAndText(ctx)
+        binding.dayHeaderTitle.text = YaazhLabels.pickCompact(ctx, "நாள் விவரம்", "Day View")
+        binding.daySpecialHeading.text = if (isToday) {
+            YaazhLabels.pickCompact(ctx, "இன்றைய சிறப்பு", "Today's Special")
+        } else {
+            YaazhLabels.pickCompact(ctx, "அந்த நாளின் சிறப்பு", "Day's Special")
+        }
         binding.dayEventsHeading.text = if (isToday) {
             YaazhLabels.pickCompact(ctx, "இன்றைய நிகழ்வுகள்", "Today's Events")
         } else {
             YaazhLabels.pickCompact(ctx, "நிகழ்வுகள்", "Events")
+        }
+        binding.dayAddEventCta.text = YaazhLabels.pickCompact(ctx, "+ புதிய நிகழ்வு சேர்க்க", "+ Add New Event")
+        YaazhArtworkHelper.applyBannerBackground(
+            binding.dayHeroCard,
+            R.drawable.art_yaazh_day_banner,
+            topCornerDp = DAY_BANNER_CORNER_DP,
+            bottomCornerDp = DAY_BANNER_CORNER_DP
+        )
+        YaazhArtworkHelper.applyCutoutIcon(binding.dayPanchangamSunIcon, R.drawable.art_yaazh_sun)
+        YaazhArtworkHelper.applyCutoutIcon(binding.daySpecialIcon, R.drawable.art_yaazh_peacock, PEACOCK_MAX_PX)
+        binding.dayCellTithiLabel.text = YaazhLabels.pickCompact(ctx, "திதி", getString(R.string.yaazh_tithi))
+        binding.dayCellNakshatraLabel.text = YaazhLabels.pickCompact(ctx, "நட்சத்திரம்", "Nakshatra")
+        binding.dayCellYogamLabel.text = YaazhLabels.pickCompact(ctx, "யோகம்", getString(R.string.yaazh_yogam))
+        binding.dayCellKaranamLabel.text = YaazhLabels.pickCompact(ctx, "கரணம்", getString(R.string.yaazh_karanam))
+        binding.dayCellRahuLabel.text = YaazhLabels.pickCompact(ctx, "ராகு காலம்", "Rahu Kalam")
+        binding.dayCellYamaLabel.text = YaazhLabels.pickCompact(ctx, "எமகண்டம்", "Yamagandam")
+        binding.dayHeroCard.setOnClickListener {
+            (activity as? MainActivity)?.showGoToDateDialog()
         }
         YaazhThemeHelper.styleCard(binding.dayTamilPanchangamCard, palette)
         binding.dayEventsHeading.setTextColor(palette.primaryColor)
@@ -120,43 +118,8 @@ class DayFragment : Fragment() {
         binding.dayPanchangamMoreLink.setOnClickListener {
             (activity as? MainActivity)?.openPanchangamForDay(date)
         }
-        loadTamilDaySummaryInner()
-    }
 
-    private fun setDayHeaderTitles(ctx: android.content.Context, isToday: Boolean) {
-        binding.dayHeaderTitle.text = YaazhLabels.pickCompact(ctx, "நாள் விவரம்", "Day View")
-        binding.daySpecialHeading.text = if (isToday) {
-            YaazhLabels.pickCompact(ctx, "indtries rather those", "Today's Special")
-        } else {
-            YaazhLabels.pickCompact(ctx, "anth nalini special", "Day's Special")
-        }
-        binding.dayEventsHeading.text = if (isToday) {
-            YaazhLabels.pickCompact(ctx, "indtries rather those", "Today's Events")
-        } else {
-            YaazhLabels.pickCompact(ctx, "navigations", "Events")
-        }
-    }
-
-    private fun setDaySpecialIconAndText(ctx: android.content.Context) {
-        binding.dayAddEventCta.text = YaazhLabels.pickCompact(ctx, "+ புதிய நிகழ்வு சேர்க்க", "+ Add New Event")
-        YaazhArtworkHelper.applyBannerBackground(
-            binding.dayHeroCard,
-            R.drawable.art_yaazh_day_banner,
-            topCornerDp = DAY_BANNER_CORNER_DP,
-            bottomCornerDp = DAY_BANNER_CORNER_DP
-        )
-        YaazhArtworkHelper.applyCutoutIcon(binding.dayPanchangamSunIcon, R.drawable.art_yaazh_sun)
-        YaazhArtworkHelper.applyCutoutIcon(binding.daySpecialIcon, R.drawable.art_yaazh_peacock, PEACOCK_MAX_PX)
-        binding.dayHeroCard.setOnClickListener {
-            (activity as? MainActivity)?.showGoToDateDialog()
-        }
-    }
-
-    private fun loadTamilDaySummaryInner() {
         ensureBackgroundThread {
-            val ctx = context ?: return
-            val date = TamilFormatter.parseDayCode(mDayCode) ?: return
-            val palette = YaazhThemeHelper.getPalette(ctx)
             val city = CityRepository.getSelectedCity(ctx)
             val info = TamilPackRepository(ctx).getDayInfo(date, city)
             val td = info.tamilDate
@@ -165,16 +128,12 @@ class DayFragment : Fragment() {
             val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
             val specials = buildList {
-                if (info.isSubhaMuhurtham) add("✦ சुप முகoorurhtm")
+                if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
                 info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
             }
-            val specialIconRes = getSpecialIconRes(info)
+            val specialIconRes = specialIconResFor(info)
             val gregLabel = "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
-            val panLink = if (info.gregorianYear == java.util.Calendar.YEAR + 1 && info.gregorianMonth == java.util.Calendar.MONTH + 1 && info.gregorianDay == java.util.Calendar.DAY_OF_MONTH) {
-                YaazhLabels.pickCompact(ctx, "indtries rather those", "Today's Panchangam →")
-            } else {
-                YaazhLabels.pickCompact(ctx, "navigations", "Selected Date Panchangam →")
-            }
+            val panLink = panchangamLinkText(ctx, info)
             activity?.runOnUiThread {
                 if (isAdded) {
                     if (specialIconRes != null) {
@@ -208,21 +167,49 @@ class DayFragment : Fragment() {
         }
     }
 
-    private fun getSpecialIconRes(info: Any): Int? {
-        return when {
-            info.observances.isNotEmpty() -> {
-                val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
-                    ?: info.observances.first()
-                YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
-            }
-            info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
-            else -> null
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         updateCalendar()
+    }
+
+    private fun setupButtons() {
+        mTextColor = requireContext().getProperTextColor()
+
+        topNavigationBinding.topLeftArrow.apply {
+            applyColorFilter(mTextColor)
+            background = null
+            setOnClickListener {
+                mListener?.goLeft()
+            }
+
+            val pointerLeft = requireContext().getDrawable(org.fossify.commons.R.drawable.ic_chevron_left_vector)
+            pointerLeft?.isAutoMirrored = true
+            setImageDrawable(pointerLeft)
+            contentDescription = getString(R.string.accessibility_previous_day)
+        }
+
+        topNavigationBinding.topRightArrow.apply {
+            applyColorFilter(mTextColor)
+            background = null
+            setOnClickListener {
+                mListener?.goRight()
+            }
+
+            val pointerRight = requireContext().getDrawable(org.fossify.commons.R.drawable.ic_chevron_right_vector)
+            pointerRight?.isAutoMirrored = true
+            setImageDrawable(pointerRight)
+            contentDescription = getString(R.string.accessibility_next_day)
+        }
+
+        val day = Formatter.getDayTitle(requireContext(), mDayCode)
+        topNavigationBinding.topValue.apply {
+            text = day
+            contentDescription = text
+            setOnClickListener {
+                (activity as MainActivity).showGoToDateDialog()
+            }
+            setTextColor(context.getProperTextColor())
+        }
     }
 
     fun updateCalendar() {
@@ -257,20 +244,15 @@ class DayFragment : Fragment() {
         val eventCount = events.size
         binding.dayEventsCount.text = if (eventCount == 0) {
             YaazhLabels.pickCompact(
-                ctx,
-                "No events",
+                requireContext(),
+                "இந்த நாளில் நிகழ்வுகள் இல்லை",
                 "No events"
             )
         } else {
             eventCount.toString()
         }
         DayEventsAdapter(activity as SimpleActivity, events, binding.dayEvents, mDayCode) {
-            Intent(context, getActivityToOpen(it.isTask())).apply {
-                putExtra(EVENT_ID, it.id)
-                putExtra(EVENT_OCCURRENCE_TS, it.startTS)
-                putExtra(IS_TASK_COMPLETED, it.isTaskCompleted())
-                startActivity(this)
-            }
+            editEvent(it as Event)
         }.apply {
             binding.dayEvents.adapter = this
         }
@@ -280,8 +262,49 @@ class DayFragment : Fragment() {
         }
     }
 
+    private fun editEvent(event: Event) {
+        Intent(context, getActivityToOpen(event.isTask())).apply {
+            putExtra(EVENT_ID, event.id)
+            putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+            putExtra(IS_TASK_COMPLETED, event.isTaskCompleted())
+            startActivity(this)
+        }
+    }
+
+    fun printCurrentView() {
+        topNavigationBinding.apply {
+            topLeftArrow.beGone()
+            topRightArrow.beGone()
+            topValue.setTextColor(resources.getColor(org.fossify.commons.R.color.theme_light_text_color))
+            (binding.dayEvents.adapter as? DayEventsAdapter)?.togglePrintMode()
+
+            Handler().postDelayed({
+                requireContext().printBitmap(binding.dayHolder.getViewBitmap())
+
+                Handler().postDelayed({
+                    topLeftArrow.beVisible()
+                    topRightArrow.beVisible()
+                    topValue.setTextColor(requireContext().getProperTextColor())
+                    (binding.dayEvents.adapter as? DayEventsAdapter)?.togglePrintMode()
+                }, 1000)
+            }, 1000)
+        }
+    }
+
     companion object {
         private const val DAY_BANNER_CORNER_DP = 12f
         private const val PEACOCK_MAX_PX = 240
+    }
+}
+
+private fun specialIconResFor(info: TamilDayInfo): Int? {
+    return when {
+        info.observances.isNotEmpty() -> {
+            val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
+                ?: info.observances.first()
+            YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
+        }
+        info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+        else -> null
     }
 }
