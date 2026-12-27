@@ -453,4 +453,12 @@
     <string name="yaazh_editor_calendar_section">Calendar</string>
     <string name="yaazh_editor_start">Start</string>
     <string name="yaazh_editor_end">End</string>
+    <string name="yaazh_occasion">Occasion</string>
+    <string name="yaazh_show_on_map">Show on map</string>
+    <string name="yaazh_reminder">Reminder</string>
+    <string name="yaazh_no_events_today">No events today</string>
+    <string name="yaazh_important_observance_sun">Important observance</string>
+    <string name="yaazh_sunday">Sunday</string>
+    <string name="yaazh_monday">Monday</string>
+    <string name="yaazh_tuesday">Tuesday</string>
 </resources>
