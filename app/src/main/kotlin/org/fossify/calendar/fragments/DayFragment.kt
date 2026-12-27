@@ -190,6 +190,15 @@ class DayFragment : Fragment() {
             }
             activity?.runOnUiThread {
                 if (isAdded) {
+                    if (specialIconRes != null) {
+                        YaazhArtworkHelper.applyOccasionArtwork(binding.daySpecialIcon, specialIconRes)
+                    } else {
+                        YaazhArtworkHelper.applyCutoutIcon(
+                            binding.daySpecialIcon,
+                            R.drawable.art_yaazh_peacock,
+                            PEACOCK_MAX_PX
+                        )
+                    }
                     binding.dayHeroGregorian.text = gregLabel
                     binding.dayTamilWeekdaySub.text = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
                     val monthStr = YaazhThemeHelper.formatBilingual(ctx, td.month)
