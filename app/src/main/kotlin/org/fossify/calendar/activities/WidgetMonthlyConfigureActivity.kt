@@ -228,11 +228,12 @@ class WidgetMonthlyConfigureActivity : SimpleActivity(), MonthlyCalendar {
                 text = day.value.toString()
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             }
-            widgetTamilDayNumber.setTextColor(textColor)
-
             if (day.isToday) {
                 dayMonthlyNumberBackground.setColorFilter(getProperPrimaryColor())
                 dayMonthlyNumberId.setTextColor(getProperPrimaryColor().getContrastColor())
+                widgetTamilDayNumber.setTextColor(getProperPrimaryColor().getContrastColor())
+            } else {
+                widgetTamilDayNumber.setTextColor(textColor)
             }
         }
     }

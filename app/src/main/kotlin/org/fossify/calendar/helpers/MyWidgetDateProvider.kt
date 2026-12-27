@@ -86,7 +86,7 @@ class MyWidgetDateProvider : AppWidgetProvider() {
         }
     }
 
-    internal fun applyWidgetTextColors(views: RemoteViews, textColor: Int) {
+    fun applyWidgetTextColors(views: RemoteViews, textColor: Int) {
         val ids = listOf(
             R.id.widget_date,
             R.id.widget_month,

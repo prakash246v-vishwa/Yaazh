@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,7 +15,7 @@ import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.MyWidgetUpcomingProvider
 import org.fossify.calendar.tamil.ui.YaazhLabels
-import org.fossify.commons.extensions.toast
+import org.fossify.commons.extensions.*
 
 /**
  * Per-widget configuration for the Upcoming Reminders widget.

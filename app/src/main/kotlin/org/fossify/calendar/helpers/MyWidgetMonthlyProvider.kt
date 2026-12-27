@@ -292,14 +292,14 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_tamil_day_number, View.GONE)
             }
             setTextSize(R.id.day_monthly_number_id, context.getWidgetFontSize() - 3f)
-            setTextColor(R.id.widget_tamil_day_number, textColor)
-
             if (day.isToday) {
                 setTextColor(R.id.day_monthly_number_id, textColor.getContrastColor())
+                setTextColor(R.id.widget_tamil_day_number, textColor.getContrastColor())
                 setViewVisibility(R.id.day_monthly_number_background, View.VISIBLE)
                 setInt(R.id.day_monthly_number_background, "setColorFilter", textColor)
             } else {
                 setTextColor(R.id.day_monthly_number_id, textColor)
+                setTextColor(R.id.widget_tamil_day_number, textColor)
                 setViewVisibility(R.id.day_monthly_number_background, View.GONE)
             }
         }
