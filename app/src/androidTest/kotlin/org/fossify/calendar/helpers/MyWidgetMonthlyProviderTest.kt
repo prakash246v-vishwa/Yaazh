@@ -138,7 +138,7 @@ class MyWidgetMonthlyProviderTest {
     @Test
     fun tamilDayNumberUsesConfiguredTextColor() = instrumentation.runOnMainSync {
         val root = render(listOf(event(1, 0, 3, "Trip")))
-        val tamilView = day(root, 10).findViewById<TextView>(R.id.widget_tamil_day_number)
+        val tamilView = day(root, 0).findViewById<TextView>(R.id.widget_tamil_day_number)
         assertNotNull(tamilView)
         assertEquals(instrumentation.targetContext.config.widgetTextColor, tamilView!!.currentTextColor)
     }
@@ -164,7 +164,7 @@ class MyWidgetMonthlyProviderTest {
     private fun days(events: List<Event>) = (0 until 42).map { i ->
         val date = monthStart.plusDays(i)
         DayMonthly(
-            date.dayOfMonth, date.monthOfYear == 9, false, date.toString("yyyyMMdd"), date.weekOfWeekyear,
+            date.dayOfMonth, date.monthOfYear == monthStart.monthOfYear, false, date.toString("yyyyMMdd"), date.weekOfYear,
             ArrayList(events.filter { it.startTS < date.plusDays(1).seconds() && it.endTS >= date.seconds() }),
             i, i % 7 >= 5
         )
