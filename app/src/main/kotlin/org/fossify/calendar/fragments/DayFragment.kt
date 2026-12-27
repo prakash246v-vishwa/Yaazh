@@ -173,15 +173,7 @@ class DayFragment : Fragment() {
                 if (info.isSubhaMuhurtham) add("✦ சுப முகoorurhtm")
                 info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
             }
-            val specialIconRes = when {
-                info.observances.isNotEmpty() -> {
-                    val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
-                        ?: info.observances.first()
-                    YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
-                }
-                info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
-                else -> null
-            }
+            val specialIconRes = getSpecialIconRes(info)
             val gregLabel = "${YaazhLabels.gregorianMonth(ctx, date.monthOfYear)} ${date.dayOfMonth}, ${date.year}"
             val panLink = if (info.gregorianYear == java.util.Calendar.YEAR + 1 && info.gregorianMonth == java.util.Calendar.MONTH + 1 && info.gregorianDay == java.util.Calendar.DAY_OF_MONTH) {
                 YaazhLabels.pickCompact(ctx, "indtries rather those", "Today's Panchangam →")
@@ -218,6 +210,18 @@ class DayFragment : Fragment() {
                     }
                 }
             }
+        }
+    }
+
+    private fun getSpecialIconRes(info: Any): Int? {
+        return when {
+            info.observances.isNotEmpty() -> {
+                val primary = info.observances.firstOrNull { !it.isGovtHoliday && it.virathamType == null }
+                    ?: info.observances.first()
+                YaazhOccasionArtworkRegistry.resolve(primary).illustrationRes
+            }
+            info.isSubhaMuhurtham -> YaazhOccasionArtworkRegistry.resolveMuhurtham(true).illustrationRes
+            else -> null
         }
     }
 
