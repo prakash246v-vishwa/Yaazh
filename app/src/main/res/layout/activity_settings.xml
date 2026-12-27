@@ -52,7 +52,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/color_customization"
-                    android:contentDescription="@string/color_customization" /> />
+                    android:contentDescription="@string/color_customization" />
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/settings_color_customization_holder"
@@ -66,7 +66,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/customize_colors"
-                    android:contentDescription="@string/customize_colors" />
+                    android:contentDescription="@string/customize_colors"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
@@ -150,7 +150,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/yaazh_language_mode"
-                    android:contentDescription="@string/yaazh_language_mode" /> />
+                    android:contentDescription="@string/yaazh_language_mode" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/settings_yaazh_lang_mode_value"
@@ -172,7 +172,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/yaazh_show_tamil_dates"
-                    android:contentDescription="@string/yaazh_show_tamil_dates" /> />
+                    android:contentDescription="@string/yaazh_show_tamil_dates" />
             </RelativeLayout>
 
             <RelativeLayout
@@ -187,7 +187,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/yaazh_show_viratham_icons"
-                    android:contentDescription="@string/yaazh_show_viratham_icons" /> />
+                    android:contentDescription="@string/yaazh_show_viratham_icons" />
             </RelativeLayout>
 
             <RelativeLayout
@@ -202,7 +202,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/yaazh_online_updates"
-                    android:contentDescription="@string/yaazh_online_updates" /> />
+                    android:contentDescription="@string/yaazh_online_updates" />
             </RelativeLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -217,7 +217,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/yaazh_check_updates_now"
-                    android:contentDescription="@string/yaazh_check_updates_now" />
+                    android:contentDescription="@string/yaazh_check_updates_now"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -232,7 +232,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/general_settings"
-                    android:contentDescription="@string/general_settings" /> />
+                    android:contentDescription="@string/general_settings" />
 
             <org.fossify.commons.views.PurchaseThankYouItem
                 android:id="@+id/settings_purchase_thank_you_holder"
@@ -251,7 +251,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/use_english_language"
-                    android:contentDescription="@string/use_english_language" /> />
+                    android:contentDescription="@string/use_english_language" />
 
             </RelativeLayout>
 
@@ -267,7 +267,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/language"
-                    android:contentDescription="@string/language" /> />
+                    android:contentDescription="@string/language" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/settings_language"
@@ -291,7 +291,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/manage_event_types"
-                    android:contentDescription="@string/manage_event_types" /> />
+                    android:contentDescription="@string/manage_event_types" />
 
             </RelativeLayout>
 
@@ -307,7 +307,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/manage_quick_filter_event_types"
-                    android:contentDescription="@string/manage_quick_filter_event_types" /> />
+                    android:contentDescription="@string/manage_quick_filter_event_types" />
 
             </RelativeLayout>
 
@@ -323,7 +323,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/start_week_on"
-                    android:contentDescription="@string/start_week_on" /> />
+                    android:contentDescription="@string/start_week_on" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/settings_start_week_on"
@@ -347,7 +347,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/use_24_hour_time_format"
-                    android:contentDescription="@string/use_24_hour_time_format" /> />
+                    android:contentDescription="@string/use_24_hour_time_format" />
 
             </RelativeLayout>
 
@@ -363,7 +363,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/highlight_weekends"
-                    android:contentDescription="@string/highlight_weekends" /> />
+                    android:contentDescription="@string/highlight_weekends" />
 
             </RelativeLayout>
 
@@ -383,7 +383,7 @@
                     android:layout_toStartOf="@+id/settings_highlight_weekends_color"
                     android:gravity="center_vertical|start"
                     android:text="@string/highlight_weekends_color"
-                    android:contentDescription="@string/highlight_weekends_color" /> />
+                    android:contentDescription="@string/highlight_weekends_color" />
 
                 <ImageView
                     android:id="@+id/settings_highlight_weekends_color"
@@ -404,7 +404,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/reminders"
-                    android:contentDescription="@string/reminders" /> />
+                    android:contentDescription="@string/reminders" />
 
             <RelativeLayout
                 android:id="@+id/settings_customize_notifications_holder"
@@ -418,7 +418,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/customize_notifications"
-                    android:contentDescription="@string/customize_notifications" /> />
+                    android:contentDescription="@string/customize_notifications" />
 
             </RelativeLayout>
 
@@ -434,7 +434,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/reminder_sound"
-                    android:contentDescription="@string/reminder_sound" /> />
+                    android:contentDescription="@string/reminder_sound" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/settings_reminder_sound"
@@ -458,7 +458,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/reminder_stream"
-                    android:contentDescription="@string/reminder_stream" /> />
+                    android:contentDescription="@string/reminder_stream" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/settings_reminder_audio_stream"

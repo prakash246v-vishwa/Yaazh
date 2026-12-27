@@ -907,7 +907,7 @@
             app:backgroundTint="@color/yaazh_emerald_primary"
             app:cornerRadius="25dp"
             app:strokeColor="@color/yaazh_antique_gold"
-            app:strokeWidth="1.5dp" />
-                android:contentDescription="@string/yaazh_save" />
+            app:strokeWidth="1.5dp"
+            android:contentDescription="@string/yaazh_save" />
     </LinearLayout>
 </LinearLayout>
