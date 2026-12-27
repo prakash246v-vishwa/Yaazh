@@ -216,7 +216,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:orientation="vertical" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/month_personal_empty_state"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/yaazh_no_personal_events_this_month"
+                android:textColor="@color/yaazh_text_secondary"
+                android:textSize="12sp"
+                android:gravity="center"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/month_personal_recycler"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- This Month Important Days Card -->
@@ -270,7 +288,7 @@
                 android:id="@+id/month_important_sun_icon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:contentDescription="@string/yaazh_festivals_tab"
+                android:contentDescription="@string/yaazh_important_observance_sun"
                 android:src="@drawable/art_yaazh_sun" />
 
             <TextView
