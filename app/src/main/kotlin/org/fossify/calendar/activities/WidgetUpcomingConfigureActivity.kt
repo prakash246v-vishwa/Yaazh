@@ -15,7 +15,7 @@ import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.MyWidgetUpcomingProvider
 import org.fossify.calendar.tamil.ui.YaazhLabels
-import org.fossify.commons.extensions.*
+import org.fossify.commons.extensions.toast
 
 /**
  * Per-widget configuration for the Upcoming Reminders widget.
