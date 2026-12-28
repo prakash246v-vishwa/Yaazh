@@ -315,7 +315,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             val todayPanchangamSummary = MonthTamilChrome.buildTodayPanchangamSummary(ctx, repo, city)
             val highlights = MonthTamilChrome.buildMonthHighlights(ctx, thisMonthInfos)
             val nextReminderObs = MonthTamilChrome.findNextReminderObservance(thisMonthInfos)
-            val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(thisMonthInfos)
+            val nextReminderHighlight = MonthTamilChrome.findNextReminderHighlight(ctx, thisMonthInfos)
             val nextReminderDate = MonthTamilChrome.findNextReminderDate(thisMonthInfos)
             val topFestivalObs = thisMonthInfos
                 .flatMap { it.observances }
@@ -507,7 +507,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         binding.monthPersonalHeader.text = YaazhLabels.pickCompact(
             ctx, "இந்த மாத தனிப்பட்ட நிகழ்வுகள்", getString(R.string.yaazh_this_month_personal_events)
         )
-        binding.monthPersonalHeader.setTextColor(palette.primaryColor)
+        binding.monthPersonalHeader.setTextColor(palette.headingColor)
         val density = resources.displayMetrics.density
         val today = org.joda.time.LocalDate.now()
         val maxItems = ctx.config.personalSectionMaxItems.coerceIn(1, 10)
@@ -662,8 +662,11 @@ private object MonthTamilChrome {
         val rahuLabel = YaazhLabels.pickCompact(ctx, "ராகு", "Rahu")
         val yamaLabel = YaazhLabels.pickCompact(ctx, "எமகண்டம்", "Yamagandam")
         val kuligaiLabel = YaazhLabels.pickCompact(ctx, "குளிகை", "Kuligai")
-        return "$todayLabel: ${todayInfo.tamilDate.month.ta} ${todayInfo.tamilDate.dayOfMonth} • " +
-            "${todayPan.tithi.name.ta} • ${todayPan.nakshatra.name.ta}\n" +
+        val monthName = YaazhLabels.pickCompact(ctx, todayInfo.tamilDate.month.ta, todayInfo.tamilDate.month.en)
+        val tithiName = YaazhLabels.pickCompact(ctx, todayPan.tithi.name.ta, todayPan.tithi.name.en)
+        val nakName = YaazhLabels.pickCompact(ctx, todayPan.nakshatra.name.ta, todayPan.nakshatra.name.en)
+        return "$todayLabel: $monthName ${todayInfo.tamilDate.dayOfMonth} • " +
+            "$tithiName • $nakName\n" +
             "$rahuLabel $rahu • $yamaLabel $yama • $kuligaiLabel $kuligai"
     }
 
@@ -683,21 +686,33 @@ private object MonthTamilChrome {
         }.distinct().take(MAX_MONTH_HIGHLIGHTS)
     }
 
+    private fun upcomingOrFirstInfo(infos: List<TamilDayInfo>): List<TamilDayInfo> {
+        val today = org.joda.time.LocalDate.now()
+        val upcoming = infos.filter { info ->
+            val d = org.joda.time.LocalDate(info.gregorianYear, info.gregorianMonth, info.gregorianDay)
+            !d.isBefore(today) && info.observances.any { it.virathamType != null || it.isGovtHoliday }
+        }
+        return upcoming.ifEmpty { infos }
+    }
+
     fun findNextReminderObservance(infos: List<TamilDayInfo>): org.fossify.calendar.tamil.models.DayObservance? {
-        return infos.flatMap { it.observances }
+        return upcomingOrFirstInfo(infos).flatMap { it.observances }
             .firstOrNull { it.virathamType != null || it.isGovtHoliday }
     }
 
-    fun findNextReminderHighlight(infos: List<TamilDayInfo>): String? {
-        return infos.flatMap { info ->
+    fun findNextReminderHighlight(ctx: Context, infos: List<TamilDayInfo>): String? {
+        return upcomingOrFirstInfo(infos).flatMap { info ->
             info.observances
                 .filter { it.virathamType != null || it.isGovtHoliday }
-                .map { obs -> "${obs.title.ta} (${info.gregorianDay}/${info.gregorianMonth})" }
+                .map { obs ->
+                    val label = YaazhLabels.pickCompact(ctx, obs.title.ta, obs.title.en)
+                    "$label (${info.gregorianDay}/${info.gregorianMonth})"
+                }
         }.firstOrNull()
     }
 
     fun findNextReminderDate(infos: List<TamilDayInfo>): org.joda.time.LocalDate? {
-        return infos.firstOrNull { info ->
+        return upcomingOrFirstInfo(infos).firstOrNull { info ->
             info.observances.any { it.virathamType != null || it.isGovtHoliday }
         }?.let { info ->
             org.joda.time.LocalDate(info.gregorianYear, info.gregorianMonth, info.gregorianDay)
@@ -731,14 +746,14 @@ private object MonthTamilChrome {
         YaazhThemeHelper.styleCard(binding.monthReminderStrip, palette, REMINDER_STRIP_CORNER_DP)
         YaazhThemeHelper.styleCard(binding.monthImportantDaysCard, palette)
         YaazhThemeHelper.styleCard(binding.monthPersonalCard, palette)
-        binding.monthReminderText.setTextColor(palette.primaryColor)
+        binding.monthReminderText.setTextColor(palette.headingColor)
         binding.monthTodayPanchangamLine.setTextColor(palette.mutedTextColor)
         binding.monthReminderChevron.setTextColor(palette.accentColor)
         binding.monthImportantHeader.text =
             YaazhLabels.pickCompact(ctx, "இந்த மாத முக்கிய நாட்கள்", "Important Days This Month")
         binding.monthImportantViewAll.text =
             YaazhLabels.pickCompact(ctx, "அனைத்தும் >", "View All >")
-        binding.monthImportantHeader.setTextColor(palette.primaryColor)
+        binding.monthImportantHeader.setTextColor(palette.headingColor)
         binding.monthImportantViewAll.setTextColor(palette.accentColor)
         binding.monthImportantSummary.setTextColor(palette.textColor)
         binding.monthImportantDaysCard.setOnClickListener {

@@ -102,10 +102,10 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:paddingTop="4dp"
             android:textColor="@color/yaazh_text_primary"
-            android:textSize="14sp"
+            android:textSize="13sp"
             tools:text="திதி • நட்சத்திரம் • ராகு" />
     </LinearLayout>
 </RelativeLayout>

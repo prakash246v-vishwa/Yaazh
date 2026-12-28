@@ -35,6 +35,8 @@ object YaazhThemeHelper {
         val mutedTextColor: Int,
         val primaryColor: Int,
         val accentColor: Int,
+        val headingColor: Int = primaryColor,
+        val isDark: Boolean = false,
     )
 
     fun getPalette(context: Context, preset: Int = context.config.heritageBgPreset): HeritagePalette {
@@ -46,7 +48,9 @@ object YaazhThemeHelper {
                 textColor = ContextCompat.getColor(context, R.color.yaazh_dark_text),
                 mutedTextColor = ContextCompat.getColor(context, R.color.yaazh_dark_text_muted),
                 primaryColor = ContextCompat.getColor(context, R.color.yaazh_emerald_light),
-                accentColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold_bright)
+                accentColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold_bright),
+                headingColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold_bright),
+                isDark = true
             )
 
             HERITAGE_BG_EMERALD_MIST -> HeritagePalette(

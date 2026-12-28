@@ -62,6 +62,7 @@ import org.fossify.calendar.models.Event
 import org.fossify.calendar.models.EventWeeklyView
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.calendar.views.CurrentTimeIndicatorView
 import org.fossify.calendar.views.MyScrollView
@@ -333,8 +334,15 @@ class WeekFragment : Fragment(), WeeklyCalendar {
             val daySummaries = (0 until daysCount).map { offset ->
                 val dt = startDay.plusDays(offset)
                 val info = repo.getDayInfo(dt.toLocalDate(), city)
-                val badge = info.observances.firstOrNull()?.title?.ta
-                    ?: if (info.isSubhaMuhurtham) "✦ முகூர்த்தம்" else ""
+                val obsTitle = info.observances.firstOrNull()?.let {
+                    YaazhLabels.pickCompact(ctx, it.title.ta, it.title.en)
+                }
+                val badge = obsTitle
+                    ?: if (info.isSubhaMuhurtham) {
+                        "✦ " + YaazhLabels.pickCompact(ctx, "முகூர்த்தம்", "Muhurtham")
+                    } else {
+                        ""
+                    }
                 Triple(dt, info.tamilDate, badge)
             }
             activity?.runOnUiThread {
@@ -345,14 +353,16 @@ class WeekFragment : Fragment(), WeeklyCalendar {
                         val dayCode = Formatter.getDayCodeFromDateTime(dt)
                         val card = android.widget.TextView(ctx).apply {
                             val label = buildString {
-                                append("${td.weekdayShort.ta} ${dt.dayOfMonth} • ${td.month.ta} ${td.dayOfMonth}")
+                                val weekdayStr = YaazhLabels.pickCompact(ctx, td.weekdayShort.ta, td.weekdayShort.en)
+                                val monthStr = YaazhLabels.pickCompact(ctx, td.month.ta, td.month.en)
+                                append("$weekdayStr ${dt.dayOfMonth} • $monthStr ${td.dayOfMonth}")
                                 if (badge.isNotBlank()) {
                                     append("\n$badge")
                                 }
                             }
                             text = label
                             textSize = STRIP_TEXT_SP
-                            setTextColor(palette.primaryColor)
+                            setTextColor(palette.headingColor)
                             setPadding(
                                 (STRIP_H_PAD_DP * density).toInt(),
                                 (STRIP_V_PAD_DP * density).toInt(),

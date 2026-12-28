@@ -246,7 +246,7 @@ class PanchangamFragment : Fragment() {
                 ctx, "தேர்ந்த தேதி பஞ்சாங்கம்", "Selected Date Panchangam"
             )
         }
-        binding.panchangamLimbsTitle.setTextColor(palette.primaryColor)
+        binding.panchangamLimbsTitle.setTextColor(palette.headingColor)
 
         val gmtTitle = YaazhLabels.gregorianMonth(ctx, info.gregorianMonth)
         val weekdayStr = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
@@ -514,7 +514,7 @@ class PanchangamFragment : Fragment() {
             ctx, HERITAGE_BG_DARK_FOREST
         ).backgroundColor
         binding.panchangamSpecialHeader.setTextColor(
-            if (isDarkSpecial) palette.primaryColor else ctx.getColor(R.color.yaazh_emerald_dark)
+            if (isDarkSpecial) palette.headingColor else ctx.getColor(R.color.yaazh_emerald_dark)
         )
         binding.panchangamSpecialHeader.text = YaazhLabels.pickCompact(
             ctx,
@@ -655,7 +655,7 @@ class PanchangamFragment : Fragment() {
         binding.panchangamDayEventsHeader.text = YaazhLabels.pickCompact(
             ctx, "இந்த நாள் நிகழ்வுகள்", getString(R.string.yaazh_todays_events)
         )
-        binding.panchangamDayEventsHeader.setTextColor(palette.primaryColor)
+        binding.panchangamDayEventsHeader.setTextColor(palette.headingColor)
         YaazhArtworkHelper.applyOccasionArtwork(binding.panchangamDayEventsIcon, R.drawable.art_yaazh_bell)
         binding.panchangamAddEventBtn.text = YaazhLabels.pickCompact(
             ctx, "+ புதிய நிகழ்வு சேர்", "+ " + getString(R.string.create_new_event)
@@ -746,7 +746,7 @@ class PanchangamFragment : Fragment() {
                 )
                 text = timeStr
                 textSize = EVENT_TIME_TEXT_SP
-                setTextColor(palette.primaryColor)
+                setTextColor(palette.headingColor)
             }
             val titleView = TextView(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(

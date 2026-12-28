@@ -170,7 +170,7 @@ internal object YaazhSettingsOverviewBuilder {
                 (ICON_SIZE_DP * density).toInt()
             )
             setImageResource(entry.iconRes)
-            setColorFilter(palette.primaryColor)
+            setColorFilter(palette.headingColor)
         }
         val textCol = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL

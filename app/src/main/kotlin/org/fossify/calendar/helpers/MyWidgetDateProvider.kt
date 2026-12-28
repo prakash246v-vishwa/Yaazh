@@ -33,9 +33,14 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                 val today = LocalDate.now()
                 val city = CityRepository.getSelectedCity(context)
                 val info = TamilPackRepository(context).getDayInfo(today, city)
-                val monthShort = today.toString("MMM")
+                val monthShort = YaazhLabels.gregorianMonth(context, today.monthOfYear)
+                val tamilMonthName = YaazhLabels.pickCompact(
+                    context,
+                    info.tamilDate.month.ta,
+                    info.tamilDate.month.en
+                )
                 val tamilLabel = buildString {
-                    append("${info.tamilDate.month.ta} ${info.tamilDate.dayOfMonth}")
+                    append("$tamilMonthName ${info.tamilDate.dayOfMonth}")
                     val badge = info.observances.firstOrNull { it.virathamType != null }?.virathamType?.badgeSymbol
                     if (badge != null) {
                         append(" $badge")

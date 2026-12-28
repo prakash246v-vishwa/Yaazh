@@ -1554,6 +1554,7 @@ class SettingsActivity : SimpleActivity() {
                 settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
                 setupScreen9OverviewCards()
                 org.fossify.calendar.tamil.ui.YaazhLocaleHelper.applyAppLocale(this@SettingsActivity)
+                updateWidgets()
                 recreate()
             }
         }

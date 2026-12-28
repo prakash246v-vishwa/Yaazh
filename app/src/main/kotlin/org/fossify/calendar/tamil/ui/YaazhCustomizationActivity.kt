@@ -299,6 +299,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
         val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
         binding.customRoot.setBackgroundColor(palette.backgroundColor)
         binding.customScroll.setBackgroundColor(palette.backgroundColor)
+        binding.customHeaderBar.setBackgroundColor(palette.backgroundColor)
+        binding.customHeader.setTextColor(palette.textColor)
+        binding.customBackBtn.setColorFilter(palette.textColor)
         val isDark = selectedThemePreset == HERITAGE_BG_DARK_FOREST
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
 
@@ -323,7 +326,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
         }
 
-        binding.customPreviewTamil.setTextColor(palette.primaryColor)
+        binding.customPreviewTamil.setTextColor(palette.headingColor)
         binding.customPreviewGregorian.setTextColor(palette.textColor)
         val tf = when (selectedFontStyle) {
             FONT_STYLE_BOLD_HERITAGE -> Typeface.DEFAULT_BOLD
@@ -350,7 +353,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
             binding.customBorderLabel,
             binding.customFontLabel,
             binding.customThemeLabel
-        ).forEach { it.setTextColor(palette.primaryColor) }
+        ).forEach { it.setTextColor(palette.headingColor) }
+        sectionHeaderViews.forEach { it.setTextColor(palette.headingColor) }
+        rowLabelViews.forEach { it.setTextColor(palette.textColor) }
+        rowValueViews.forEach { it.setTextColor(palette.accentColor) }
 
         YaazhVisualCardsRenderer.renderAll(
             binding = binding,
@@ -375,8 +381,11 @@ class YaazhCustomizationActivity : SimpleActivity() {
     }
 
 
-    private data class ColorSlot(val key: String, val labelTa: String, val labelEn: String, val defaultColor: Int)
+    private val sectionHeaderViews = mutableListOf<TextView>()
+    private val rowLabelViews = mutableListOf<TextView>()
+    private val rowValueViews = mutableListOf<TextView>()
 
+    private data class ColorSlot(val key: String, val labelTa: String, val labelEn: String, val defaultColor: Int)
     private data class ScaleSlot(val key: String, val labelTa: String, val labelEn: String)
 
     private val colorSlots: List<ColorSlot> = listOf(
@@ -423,13 +432,16 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
     private fun sectionTitle(parent: LinearLayout, ta: String, en: String) {
         val density = resources.displayMetrics.density
-        parent.addView(TextView(this).apply {
+        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
+        val view = TextView(this).apply {
             text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, ta, en)
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(getColor(R.color.yaazh_emerald_dark))
+            setTextColor(palette.headingColor)
             setPadding(0, (18 * density).toInt(), 0, (6 * density).toInt())
-        })
+        }
+        sectionHeaderViews.add(view)
+        parent.addView(view)
     }
 
     private fun cycleRow(
@@ -441,9 +453,11 @@ class YaazhCustomizationActivity : SimpleActivity() {
         onTap: () -> Unit,
     ) {
         val density = resources.displayMetrics.density
+        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * density).toInt()
             setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
             setOnClickListener {
                 onTap()
@@ -451,28 +465,33 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 refreshPreview()
             }
         }
-        row.addView(TextView(this).apply {
+        val labelView = TextView(this).apply {
             text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, ta, en)
             textSize = 13f
-            setTextColor(getColor(R.color.yaazh_text_primary))
+            setTextColor(palette.textColor)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
+        }
+        rowLabelViews.add(labelView)
+        row.addView(labelView)
         val valueView = TextView(this).apply {
             text = valueProvider()
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(getColor(R.color.yaazh_antique_gold))
+            setTextColor(palette.accentColor)
         }
         cycleValueViews[id] = valueView
+        rowValueViews.add(valueView)
         row.addView(valueView)
         parent.addView(row)
     }
 
     private fun colorRow(parent: LinearLayout, slot: ColorSlot) {
         val density = resources.displayMetrics.density
+        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * density).toInt()
             setPadding(0, (7 * density).toInt(), 0, (7 * density).toInt())
             setOnClickListener {
                 val current = colorTemps[slot.key]?.takeIf { it != 0 } ?: slot.defaultColor
@@ -485,12 +504,14 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 }
             }
         }
-        row.addView(TextView(this).apply {
+        val labelView = TextView(this).apply {
             text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, slot.labelTa, slot.labelEn)
             textSize = 13f
-            setTextColor(getColor(R.color.yaazh_text_primary))
+            setTextColor(palette.textColor)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
+        }
+        rowLabelViews.add(labelView)
+        row.addView(labelView)
         val swatch = View(this).apply {
             layoutParams = LinearLayout.LayoutParams((30 * density).toInt(), (30 * density).toInt())
             background = GradientDrawable().apply {

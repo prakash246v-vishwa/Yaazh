@@ -127,7 +127,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="10dp">
+            android:paddingBottom="76dp">
 
     <!-- Selected Month Vidhi Reminder & Today Panchangam -->
         <LinearLayout
@@ -206,6 +206,7 @@
             android:id="@+id/month_personal_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="56dp"
             android:text="@string/yaazh_this_month_personal_events"
             android:textColor="@color/yaazh_text_primary"
             android:textSize="14sp"
@@ -216,6 +217,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:layout_marginEnd="56dp"
             android:orientation="vertical">
 
             <TextView

@@ -31,7 +31,18 @@ fi
 
 python3 .github/scripts/build_contact_sheet.py screenshots screenshots/yaazh_occasion_contact_sheet.png "${GITHUB_SHA:-$(git rev-parse --short=9 HEAD)}"
 
+# Grant widget bind permission so AppWidgetHost binds all YAAZH widgets on the emulator.
+adb shell appwidget grantbind --package com.yaazh.calendar --user 0 || true
+adb shell appwidget grantbind --package com.yaazh.calendar.debug --user 0 || true
+
 # AUD-11: run instrumentation tests while the emulator introduced by this job is still up.
 # Foss flavor is the primary instrumentation flavor (Gplay is compile/JVM-verified in the
 # build job); connected test failures fail this job and upload reports via the workflow step.
 ./gradlew connectedFossDebugAndroidTest --no-daemon
+
+# Pull any rendered widget verification PNGs into screenshots/ for visual inspection.
+adb shell ls /sdcard/Android/data/com.yaazh.calendar.debug/files/widgets/ 2>/dev/null | tr -d '\r' | while IFS= read -r f; do
+  if [[ -n "$f" && "$f" == *.png ]]; then
+    adb pull "/sdcard/Android/data/com.yaazh.calendar.debug/files/widgets/$f" "screenshots/$f" || true
+  fi
+done

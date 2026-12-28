@@ -852,7 +852,7 @@ class EventActivity : SimpleActivity() {
             val label = TextView(this).apply {
                 text = YaazhLabels.pickCompact(this@EventActivity, hintTa, hintEn)
                 textSize = 12f
-                setTextColor(palette.primaryColor)
+                setTextColor(palette.headingColor)
                 setPadding(0, 0, 0, (2 * density).toInt())
             }
             row.addView(label, 0)
@@ -972,6 +972,20 @@ class EventActivity : SimpleActivity() {
         binding.eventCoordinator.setBackgroundColor(palette.backgroundColor)
         binding.eventNestedScrollview.setBackgroundColor(palette.backgroundColor)
         binding.eventHolder.setBackgroundColor(palette.backgroundColor)
+        binding.eventBottomCtaBar.setBackgroundColor(palette.backgroundColor)
+        binding.eventDetailsSectionLabel.setTextColor(palette.headingColor)
+        val dividerIds = setOf(
+            R.id.event_description_divider,
+            R.id.event_time_divider,
+            R.id.event_repeat_divider,
+            R.id.event_reminders_divider,
+            R.id.event_attendees_divider,
+            R.id.event_availability_divider,
+            R.id.event_access_level_divider,
+            R.id.event_status_divider,
+            R.id.calendar_divider,
+            R.id.event_color_divider
+        )
         val cardFieldIds = setOf(
             binding.eventTitle.id,
             binding.eventLocation.id,
@@ -981,15 +995,30 @@ class EventActivity : SimpleActivity() {
             when (view) {
                 is EditText -> {
                     if (view.id in cardFieldIds) {
-                        view.setTextColor(getColor(R.color.yaazh_text_primary))
-                        view.setHintTextColor(getColor(R.color.yaazh_text_secondary))
+                        YaazhThemeHelper.styleCard(view, palette, EVENT_CARD_CORNER_DP)
+                        view.setTextColor(palette.textColor)
+                        view.setHintTextColor(palette.mutedTextColor)
                     } else {
                         view.setTextColor(palette.textColor)
                         view.setHintTextColor(palette.mutedTextColor)
                     }
                 }
                 is SwitchCompat -> view.setTextColor(palette.textColor)
-                is TextView -> view.setTextColor(palette.textColor)
+                is TextView -> {
+                    if (view.id !in setOf(
+                            binding.eventDetailsSectionLabel.id,
+                            binding.eventOccasionTitle.id,
+                            binding.eventOccasionSubtitle.id
+                        )
+                    ) {
+                        view.setTextColor(palette.textColor)
+                    }
+                }
+                is ImageView -> {
+                    if (view.id in dividerIds) {
+                        view.setBackgroundColor(palette.borderColor)
+                    }
+                }
                 is ViewGroup -> {
                     for (i in 0 until view.childCount) {
                         walk(view.getChildAt(i))
@@ -1002,13 +1031,15 @@ class EventActivity : SimpleActivity() {
 
     private fun eventTypeChipBackground(selected: Boolean, palette: YaazhThemeHelper.HeritagePalette): GradientDrawable {
         val density = resources.displayMetrics.density
+        val selectedFill = if (palette.isDark) Color.parseColor("#2B2514") else Color.parseColor("#FBF0C8")
+        val selectedStroke = if (palette.isDark) palette.accentColor else palette.primaryColor
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 12 * density
-            setColor(if (selected) Color.parseColor("#FBF0C8") else palette.cardColor)
+            setColor(if (selected) selectedFill else palette.cardColor)
             setStroke(
                 (if (selected) 2 else 1) * density.toInt().coerceAtLeast(1),
-                if (selected) palette.primaryColor else palette.borderColor
+                if (selected) selectedStroke else palette.borderColor
             )
         }
     }
@@ -1035,7 +1066,7 @@ class EventActivity : SimpleActivity() {
             text = YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு வகை *", "Event Type *")
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(palette.primaryColor)
+            setTextColor(palette.headingColor)
         })
         eventTypeChips.clear()
         YAAZH_EVENT_TYPES.chunked(3).forEach { rowOptions ->
@@ -1198,7 +1229,7 @@ class EventActivity : SimpleActivity() {
                     this@EventActivity, "சேமித்த வகைகள்", "Saved types"
                 )
                 textSize = 12f
-                setTextColor(palette.primaryColor)
+                setTextColor(palette.headingColor)
                 setPadding(0, (8 * density).toInt(), 0, (4 * density).toInt())
             })
             val savedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1217,7 +1248,7 @@ class EventActivity : SimpleActivity() {
         container.addView(TextView(this).apply {
             text = YaazhLabels.pickCompact(this@EventActivity, "ஐகான் தேர்வு", "Choose icon")
             textSize = 12f
-            setTextColor(palette.primaryColor)
+            setTextColor(palette.headingColor)
             setPadding(0, (8 * density).toInt(), 0, (4 * density).toInt())
         })
         val iconRow = LinearLayout(this).apply {
@@ -1462,8 +1493,8 @@ class EventActivity : SimpleActivity() {
     }
 
     private fun setupNewEvent() {
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-        binding.eventTitle.requestFocus()
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
+        binding.eventNestedScrollview.post { binding.eventNestedScrollview.scrollTo(0, 0) }
         binding.eventToolbar.title = getString(R.string.new_event)
 
         val selectedCalendar = mStoredCalendars.firstOrNull { it.id == mCalendarId }

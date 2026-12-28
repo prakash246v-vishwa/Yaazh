@@ -196,6 +196,10 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_yaazh_gold_pill"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:singleLine="true"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null" />
@@ -208,6 +212,10 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_yaazh_gold_pill"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:singleLine="true"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null" />

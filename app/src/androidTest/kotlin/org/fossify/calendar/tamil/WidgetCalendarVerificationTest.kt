@@ -4,8 +4,12 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.widget.FrameLayout
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RemoteViews
 import android.widget.TextView
@@ -29,6 +33,7 @@ import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.models.Event
 import org.joda.time.DateTime
+import org.joda.time.DateTimeConstants
 import org.joda.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,7 +42,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.joda.time.DateTimeConstants
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -216,19 +222,141 @@ class WidgetCalendarVerificationTest {
                 assertTrue(info.updatePeriodMillis > 0)
             }
 
-            // Hosted view verification for the Upcoming widget (primary AUD-01 target).
-            val upcomingId = allocatedIds.last()
-            val upcomingInfo = manager.getAppWidgetInfo(upcomingId)!!
-            MyWidgetUpcomingProvider().onUpdate(context, manager, intArrayOf(upcomingId))
+            // Hosted view verification for all bound widgets when AppWidgetHost permits binding.
             host.startListening()
             try {
-                val view = host.createView(context, upcomingId, upcomingInfo)
-                assertNotNull(view)
+                allocatedIds.zip(providers).forEach { (widgetId, providerClass) ->
+                    val info = manager.getAppWidgetInfo(widgetId)!!
+                    when (providerClass) {
+                        MyWidgetDateProvider::class.java ->
+                            MyWidgetDateProvider().onUpdate(context, manager, intArrayOf(widgetId))
+                        MyWidgetMonthlyProvider::class.java ->
+                            MyWidgetMonthlyProvider().onUpdate(context, manager, intArrayOf(widgetId))
+                        MyWidgetPanchangamProvider::class.java ->
+                            MyWidgetPanchangamProvider().onUpdate(context, manager, intArrayOf(widgetId))
+                        MyWidgetNextFestivalProvider::class.java ->
+                            MyWidgetNextFestivalProvider().onUpdate(context, manager, intArrayOf(widgetId))
+                        MyWidgetUpcomingProvider::class.java ->
+                            MyWidgetUpcomingProvider().onUpdate(context, manager, intArrayOf(widgetId))
+                    }
+                    val view = host.createView(context, widgetId, info)
+                    assertNotNull("Host view null for ${providerClass.simpleName}", view)
+                }
             } finally {
                 host.stopListening()
             }
         } finally {
             allocatedIds.forEach { host.deleteAppWidgetId(it) }
+        }
+    }
+
+    @Test
+    fun renderAllWidgetsLightAndDarkAndCapturePngs() {
+        val outDir = context.getExternalFilesDir("widgets") ?: File(context.filesDir, "widgets")
+        outDir.mkdirs()
+        val oldBg = context.config.widgetBgColor
+        val oldText = context.config.widgetTextColor
+        try {
+            val lightBg = Color.parseColor("#FAF4E6")
+            val lightText = Color.parseColor("#1D241E")
+            val darkBg = Color.parseColor("#0A1712")
+            val darkText = Color.parseColor("#F4ECD8")
+
+            renderWidgetVariants(outDir, "light", lightBg, lightText)
+            renderWidgetVariants(outDir, "dark", darkBg, darkText)
+        } finally {
+            context.config.widgetBgColor = oldBg
+            context.config.widgetTextColor = oldText
+        }
+    }
+
+    private fun renderWidgetVariants(outDir: File, suffix: String, bgColor: Int, textColor: Int) {
+        context.config.widgetBgColor = bgColor
+        context.config.widgetTextColor = textColor
+
+        val dateViews = RemoteViews(context.packageName, R.layout.widget_date).apply {
+            setInt(R.id.widget_date_background, "setColorFilter", bgColor)
+            MyWidgetDateProvider().applyWidgetTextColors(this, textColor)
+            setTextViewText(R.id.widget_date, "27")
+            setTextViewText(R.id.widget_month, "Dec")
+            setTextViewText(R.id.widget_tamil_date, "மார்கழி 12")
+            setTextViewText(R.id.widget_special_name, "சதுர்த்தி")
+            setTextViewText(R.id.widget_panchangam_line, "திதி சதுர்த்தி • நட்சத்திரம் ஆயில்யம்")
+        }
+        renderAndSave(dateViews, 320, 260, File(outDir, "widget_date_$suffix.png"))
+
+        val panchViews = RemoteViews(context.packageName, R.layout.widget_panchangam).apply {
+            setInt(R.id.widget_panchangam_background, "setColorFilter", bgColor)
+            listOf(
+                R.id.widget_panchangam_title,
+                R.id.widget_panchangam_tithi,
+                R.id.widget_panchangam_nakshatra,
+                R.id.widget_panchangam_sun,
+                R.id.widget_panchangam_rahu,
+                R.id.widget_panchangam_yama_kuligai
+            ).forEach { setTextColor(it, textColor) }
+            setTextViewText(R.id.widget_panchangam_title, context.getString(R.string.widget_panchangam))
+            setTextViewText(R.id.widget_panchangam_tithi, "திதி: தேய்பிறை - சதுர்த்தி")
+            setTextViewText(R.id.widget_panchangam_nakshatra, "நட்சத்திரம்: ஆயில்யம் (P2)")
+            setTextViewText(R.id.widget_panchangam_sun, "06:29 AM – 05:51 PM")
+            setTextViewText(R.id.widget_panchangam_rahu, "ராகு காலம்: 04:26 PM - 05:51 PM")
+            setTextViewText(R.id.widget_panchangam_yama_kuligai, "எமகண்டம்: 12:10 PM • குளிகை: 03:01 PM")
+        }
+        renderAndSave(panchViews, 340, 240, File(outDir, "widget_panchangam_$suffix.png"))
+
+        val festViews = RemoteViews(context.packageName, R.layout.widget_next_festival).apply {
+            setInt(R.id.widget_next_festival_background, "setColorFilter", bgColor)
+            setTextColor(R.id.widget_next_festival_name, textColor)
+            setTextColor(R.id.widget_next_festival_date, textColor)
+            setTextColor(R.id.widget_next_festival_countdown, textColor)
+            setImageViewResource(R.id.widget_next_festival_icon, R.drawable.art_yaazh_sun)
+            setTextViewText(R.id.widget_next_festival_name, "தைப் பொங்கல்")
+            setTextViewText(R.id.widget_next_festival_date, "ஜனவரி 14 • தை 1")
+            setTextViewText(R.id.widget_next_festival_countdown, "இன்னும் 18 நாட்கள்")
+        }
+        renderAndSave(festViews, 260, 220, File(outDir, "widget_next_festival_$suffix.png"))
+
+        val upViews = RemoteViews(context.packageName, R.layout.widget_upcoming_reminders).apply {
+            setInt(R.id.widget_upcoming_background, "setColorFilter", bgColor)
+            setTextColor(R.id.widget_upcoming_title, textColor)
+            setTextViewText(R.id.widget_upcoming_title, "வரவிருக்கும் நினைவூட்டல்கள்")
+            setTextColor(R.id.widget_upcoming_1, textColor)
+            setTextViewText(R.id.widget_upcoming_1, "அமாவாசை • இன்னும் 10 நாட்கள்")
+            setViewVisibility(R.id.widget_upcoming_1, View.VISIBLE)
+            setViewVisibility(R.id.widget_upcoming_empty, View.GONE)
+        }
+        renderAndSave(upViews, 340, 220, File(outDir, "widget_upcoming_$suffix.png"))
+
+        val monthlyViews = RemoteViews(context.packageName, R.layout.fragment_month_widget).apply {
+            setInt(R.id.widget_month_background, "setColorFilter", bgColor)
+            setTextColor(R.id.top_value, textColor)
+            setTextViewText(R.id.top_value, "மார்கழி • டிசம்பர் 2026")
+        }
+        renderAndSave(monthlyViews, 380, 380, File(outDir, "widget_monthly_$suffix.png"))
+    }
+
+    private fun renderAndSave(views: RemoteViews, widthDp: Int, heightDp: Int, dest: File) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val density = context.resources.displayMetrics.density
+            val wPx = (widthDp * density).toInt()
+            val hPx = (heightDp * density).toInt()
+            val host = FrameLayout(context)
+            val rendered = views.apply(context, host)
+            assertNotNull(rendered)
+            rendered.measure(
+                View.MeasureSpec.makeMeasureSpec(wPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(hPx, View.MeasureSpec.EXACTLY)
+            )
+            rendered.layout(0, 0, wPx, hPx)
+            assertTrue("Widget width must be positive", rendered.width > 0)
+            assertTrue("Widget height must be positive", rendered.height > 0)
+            val bmp = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            rendered.draw(canvas)
+            FileOutputStream(dest).use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            bmp.recycle()
         }
     }
 
