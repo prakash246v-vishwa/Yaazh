@@ -17,7 +17,7 @@ import org.junit.Test
  * windows, and cross-year Tamil date transitions.
  */
 class YaazhMasterPlanRegressionTest {
-    private val chennai = CityRepository.DEFAULT_CITY
+    private val chennai = CityRepository.DEFAULT_CHENNAI
 
     @Test
     fun `rahu kalam yama and kuligai follow traditional weekday octant order`() {
@@ -58,7 +58,7 @@ class YaazhMasterPlanRegressionTest {
         val pongal = TamilDateCalculator.computeTamilDate(LocalDate(2027, 1, 14), chennai)
         val dec27Format = TamilFormatter.formatEpochTime(
             PanchangamCalculator.computePanchangam(LocalDate(2026, 12, 27), chennai).tithi.endEpochSeconds,
-            chennai.timezoneId,
+            chennai.timeZoneId,
             false
         )
         assertTrue("Pongal 2027 must be Thai 1 or Margazhi end", pongal.monthIndex in setOf(8, 9))
