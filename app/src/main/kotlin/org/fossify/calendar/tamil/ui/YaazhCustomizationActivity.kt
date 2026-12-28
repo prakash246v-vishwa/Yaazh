@@ -96,8 +96,9 @@ import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.extensions.toast
-import org.json.JSONObject
 import org.fossify.commons.extensions.viewBinding
+import org.fossify.commons.helpers.ensureBackgroundThread
+import org.json.JSONObject
 
 @Suppress("LargeClass", "TooManyFunctions")
 class YaazhCustomizationActivity : SimpleActivity() {
@@ -135,12 +136,19 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         val slot = pendingAssetSlot ?: return@registerForActivityResult
+        val isIcon = pendingAssetIsIcon
         pendingAssetSlot = null
-        if (uri != null && YaazhCustomAssets.importFromUri(this, uri, slot, pendingAssetIsIcon)) {
-            refreshAdvancedValues()
-            refreshPreview()
-            updateWidgets()
-            toast(R.string.yaazh_customization_saved)
+        if (uri == null) return@registerForActivityResult
+        ensureBackgroundThread {
+            val imported = YaazhCustomAssets.importFromUri(this, uri, slot, isIcon)
+            runOnUiThread {
+                if (imported && !isFinishing && !isDestroyed) {
+                    refreshAdvancedValues()
+                    refreshPreview()
+                    updateWidgets()
+                    toast(R.string.yaazh_customization_saved)
+                }
+            }
         }
     }
 

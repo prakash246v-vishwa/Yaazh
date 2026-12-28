@@ -7,8 +7,10 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.view.View
-import androidx.core.graphics.ColorUtils
 import org.fossify.calendar.R
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.seconds
@@ -91,10 +93,10 @@ object YaazhThemeHelper {
         val customHeading = cfg.customColor(YAAZH_COLOR_HEADING).takeIf { it != 0 }
 
         val effectiveBg = customBg ?: base.backgroundColor
-        val effectiveIsDark = ColorUtils.calculateLuminance(effectiveBg) < DARK_LUMINANCE_THRESHOLD
+        val effectiveIsDark = relativeLuminance(effectiveBg) < DARK_LUMINANCE_THRESHOLD
         val effectiveCard = customCard?.let { candidate ->
-            if (effectiveIsDark && ColorUtils.calculateLuminance(candidate) > LIGHT_TILE_MAX_LUMINANCE) {
-                ColorUtils.blendARGB(base.cardColor, candidate, 0.25f)
+            if (effectiveIsDark && relativeLuminance(candidate) > LIGHT_TILE_MAX_LUMINANCE) {
+                blendArgb(base.cardColor, candidate, 0.25f)
             } else {
                 candidate
             }
@@ -121,12 +123,38 @@ object YaazhThemeHelper {
         )
     }
 
+    fun relativeLuminance(argb: Int): Double {
+        fun linear(channel: Int): Double {
+            val s = channel / 255.0
+            return if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+        val r = linear((argb shr 16) and 0xFF)
+        val g = linear((argb shr 8) and 0xFF)
+        val b = linear(argb and 0xFF)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    fun contrastRatio(fg: Int, bg: Int): Double {
+        val l1 = relativeLuminance(fg)
+        val l2 = relativeLuminance(bg)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private fun blendArgb(color1: Int, color2: Int, ratio: Float): Int {
+        val inv = 1f - ratio
+        val a = (((color1 ushr 24) and 0xFF) * inv + ((color2 ushr 24) and 0xFF) * ratio).toInt()
+        val r = (((color1 shr 16) and 0xFF) * inv + ((color2 shr 16) and 0xFF) * ratio).toInt()
+        val g = (((color1 shr 8) and 0xFF) * inv + ((color2 shr 8) and 0xFF) * ratio).toInt()
+        val b = ((color1 and 0xFF) * inv + (color2 and 0xFF) * ratio).toInt()
+        return (a shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
     fun ensureReadableInk(candidate: Int, bg: Int, fallback: Int): Int {
-        val contrast = ColorUtils.calculateContrast(candidate, bg)
+        val contrast = contrastRatio(candidate, bg)
         if (contrast >= MIN_CONTRAST_RATIO) return candidate
-        val fallbackContrast = ColorUtils.calculateContrast(fallback, bg)
+        val fallbackContrast = contrastRatio(fallback, bg)
         if (fallbackContrast >= MIN_CONTRAST_RATIO) return fallback
-        return if (ColorUtils.calculateLuminance(bg) < DARK_LUMINANCE_THRESHOLD) {
+        return if (relativeLuminance(bg) < DARK_LUMINANCE_THRESHOLD) {
             0xFFF4ECD8.toInt()
         } else {
             0xFF1D241E.toInt()
@@ -136,7 +164,7 @@ object YaazhThemeHelper {
     /** Prevents saved light-mode tile fills from turning dark-mode grid cells bright white. */
     fun adaptTileFillColor(customColor: Int, palette: HeritagePalette, fallback: Int): Int {
         if (customColor == 0) return fallback
-        val lum = ColorUtils.calculateLuminance(customColor)
+        val lum = relativeLuminance(customColor)
         return when {
             palette.isDark && lum > LIGHT_TILE_MAX_LUMINANCE -> fallback
             !palette.isDark && lum < DARK_INK_MIN_LUMINANCE -> fallback
