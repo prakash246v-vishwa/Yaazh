@@ -144,10 +144,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
         activity?.runOnUiThread {
             topNavigationBinding.topValue.apply {
-                val monthLabel = YaazhLabels.gregorianMonth(requireContext(), currTargetDate.monthOfYear)
-                text = "$monthLabel ${currTargetDate.year}"
-                contentDescription = text
-                setTextColor(resources.getColor(R.color.yaazh_warm_cream_card, null))
+                topValue.text = "$monthLabel ${currTargetDate.year}"
+                topValue.contentDescription = topValue.text
+                topValue.setTextColor(YaazhThemeHelper.HERO_LIGHT_TEXT)
             }
             val monthIndex = currTargetDate.year * 12 + currTargetDate.monthOfYear
             val direction = when {
@@ -163,7 +162,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     private fun setupButtons() {
         mTextColor = requireContext().getProperTextColor()
 
-        val headerArrowTint = resources.getColor(R.color.yaazh_antique_gold_bright, null)
+        val headerArrowTint = YaazhThemeHelper.HERO_GOLD_TEXT
         topNavigationBinding.topLeftArrow.apply {
             applyColorFilter(headerArrowTint)
             background = null
@@ -191,7 +190,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         }
 
         topNavigationBinding.topValue.apply {
-            setTextColor(resources.getColor(R.color.yaazh_warm_cream_card, null))
+            setTextColor(YaazhThemeHelper.HERO_LIGHT_TEXT)
             setOnClickListener {
                 (activity as MainActivity).showGoToDateDialog()
             }
@@ -563,7 +562,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 )
                 contentDescription = event.title
             }
-            YaazhArtworkHelper.applyOccasionArtwork(iconView, iconRes)
+            YaazhArtworkHelper.applyPersonalCategoryArtwork(
+                iconView, event.yaazhEventType, event.title, iconRes, palette.isDark
+            )
             val textColumn = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -727,17 +728,20 @@ private object MonthTamilChrome {
     ) {
         val ctx = fragment.context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        val headerGold = ctx.resources.getColor(R.color.yaazh_antique_gold_bright, null)
-        val headerCream = ctx.resources.getColor(R.color.yaazh_warm_cream_card, null)
-        binding.monthCalendarHolder.setBackgroundColor(palette.backgroundColor)
+        val headerGold = YaazhThemeHelper.HERO_GOLD_TEXT
+        val headerCream = YaazhThemeHelper.HERO_LIGHT_TEXT
+        YaazhArtworkHelper.applyWallpaperBackground(binding.monthCalendarHolder, palette)
         YaazhArtworkHelper.applyBannerBackground(
             binding.monthHeritageBanner,
             R.drawable.art_yaazh_month_header,
-            bottomCornerDp = HEADER_CORNER_DP
+            bottomCornerDp = HEADER_CORNER_DP,
+            customSlot = YaazhCustomAssets.SLOT_MONTH_BANNER
         )
         YaazhArtworkHelper.applyCrest(binding.monthBrandCrest, R.drawable.art_yaazh_crest)
         YaazhArtworkHelper.applyCutoutIcon(binding.monthReminderIcon, R.drawable.art_yaazh_bell)
         YaazhArtworkHelper.applyCutoutIcon(binding.monthImportantSunIcon, R.drawable.art_yaazh_sun)
+        binding.monthTamilHero.setTextColor(headerGold)
+        binding.monthTamilSubtitle.setTextColor(headerCream)
         topNavigationBinding.topValue.setTextColor(headerCream)
         topNavigationBinding.topLeftArrow.applyColorFilter(headerGold)
         topNavigationBinding.topRightArrow.applyColorFilter(headerGold)

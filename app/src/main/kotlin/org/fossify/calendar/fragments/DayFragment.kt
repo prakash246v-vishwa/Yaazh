@@ -26,6 +26,7 @@ import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
+import org.fossify.calendar.tamil.ui.YaazhCustomAssets
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
@@ -273,7 +274,8 @@ private fun applyDayStaticHeaders(
         binding.dayHeroCard,
         R.drawable.art_yaazh_day_banner,
         topCornerDp = DAY_TOP_BANNER_CORNER_DP,
-        bottomCornerDp = DAY_TOP_BANNER_CORNER_DP
+        bottomCornerDp = DAY_TOP_BANNER_CORNER_DP,
+        customSlot = YaazhCustomAssets.SLOT_DAY_BANNER
     )
     YaazhArtworkHelper.applyCutoutIcon(binding.dayPanchangamSunIcon, R.drawable.art_yaazh_sun)
     YaazhArtworkHelper.applyCutoutIcon(binding.daySpecialIcon, R.drawable.art_yaazh_peacock, DAY_PEACOCK_MAX_PX)
@@ -301,7 +303,8 @@ private fun styleDayViewCards(
     bannerCornerDp: Float,
     boxCornerDp: Float,
 ) {
-    binding.dayHolder.setBackgroundColor(palette.backgroundColor)
+    YaazhArtworkHelper.applyWallpaperBackground(binding.dayHolder, palette)
+    binding.dayHeritageHeader.setBackgroundColor(palette.chromeBarColor)
     listOf(
         binding.dayCellTithiLabel, binding.dayCellNakshatraLabel, binding.dayCellYogamLabel,
         binding.dayCellKaranamLabel, binding.dayCellRahuLabel, binding.dayCellYamaLabel
@@ -320,16 +323,20 @@ private fun styleDayViewCards(
     val density = ctx.resources.displayMetrics.density
     if (palette.isDark) {
         binding.daySpecialCard.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(android.graphics.Color.parseColor(DAY_SPECIAL_DARK_FILL_HEX))
+            setColor(palette.specialCardFill)
             setStroke(density.toInt().coerceAtLeast(1), palette.accentColor)
             cornerRadius = bannerCornerDp * density
         }
         binding.daySpecialHeading.setTextColor(palette.accentColor)
         binding.dayTamilSpecialLine.setTextColor(palette.textColor)
     } else {
-        binding.daySpecialCard.setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
+        binding.daySpecialCard.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(palette.specialCardFill)
+            setStroke(density.toInt().coerceAtLeast(1), palette.accentColor)
+            cornerRadius = bannerCornerDp * density
+        }
         binding.daySpecialHeading.setTextColor(palette.headingColor)
-        binding.dayTamilSpecialLine.setTextColor(ctx.getColor(R.color.yaazh_text_primary))
+        binding.dayTamilSpecialLine.setTextColor(palette.textColor)
     }
     binding.dayEventsHeading.setTextColor(palette.headingColor)
     binding.dayEventsCount.setTextColor(palette.headingColor)

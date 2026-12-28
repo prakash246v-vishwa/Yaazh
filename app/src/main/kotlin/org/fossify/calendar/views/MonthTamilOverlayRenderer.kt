@@ -26,13 +26,8 @@ import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_PERSONAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SATURDAY
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SUNDAY
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_VIRATHAM
-import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
-import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
-import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
-import org.fossify.calendar.helpers.YAAZH_COLOR_PERSONAL_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_FESTIVAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_NORMAL
-import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_HEADER_TEXT
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_PILL
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKEND_PILL
@@ -49,7 +44,6 @@ import org.fossify.calendar.helpers.DATE_BOX_MINIMAL
 import org.fossify.calendar.helpers.DATE_BOX_ROUNDED
 import org.fossify.calendar.helpers.FONT_STYLE_BOLD_HERITAGE
 import org.fossify.calendar.helpers.FONT_STYLE_SERIF
-import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.models.DayMonthly
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
@@ -280,38 +274,21 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         isSunday: Boolean,
         isSaturday: Boolean,
     ): Int {
-        fun custom(key: String): Int = cfg.customColor(key)
-        val isDark = palette.isDark
-        val defaultNormalFill = if (isDark) palette.cardColor else Color.parseColor(CREAM_FILL_HEX)
-        val defaultTodayFill = if (isDark) {
-            Color.parseColor(DARK_TODAY_FILL_HEX)
-        } else {
-            Color.parseColor(LIGHT_TODAY_FILL_HEX)
-        }
-        val defaultGovtFill = if (isDark) {
-            Color.parseColor(DARK_GOVT_FILL_HEX)
-        } else {
-            Color.parseColor(GOVT_SOFT_FILL_HEX)
-        }
+        fun customTile(key: String, fallback: Int): Int =
+            YaazhThemeHelper.adaptTileFillColor(cfg.customColor(key), palette, fallback)
+        val defaultNormalFill = palette.tileNormalBg
+        val defaultTodayFill = palette.tileTodayBg
+        val defaultGovtFill = palette.tileGovtBg
         return when {
-            day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL ->
-                if (isDark) Color.parseColor(DARK_GOVT_FILL_HEX) else res.getColor(R.color.yaazh_emerald_surface, null)
-            day.isToday ->
-                defaultTodayFill
-            isGovtHoliday -> custom(YAAZH_COLOR_CELL_BG_GOVT).takeIf { it != 0 }
-                ?: defaultGovtFill
-            isFestival -> custom(YAAZH_COLOR_CELL_BG_FESTIVAL).takeIf { it != 0 }
-                ?: defaultNormalFill
-            isViratham -> custom(YAAZH_COLOR_CELL_BG_VIRATHAM).takeIf { it != 0 }
-                ?: defaultNormalFill
-            hasPersonal -> custom(YAAZH_COLOR_CELL_BG_PERSONAL).takeIf { it != 0 }
-                ?: defaultNormalFill
-            isSunday -> custom(YAAZH_COLOR_CELL_BG_SUNDAY).takeIf { it != 0 }
-                ?: defaultNormalFill
-            isSaturday -> custom(YAAZH_COLOR_CELL_BG_SATURDAY).takeIf { it != 0 }
-                ?: defaultNormalFill
-            else -> custom(YAAZH_COLOR_CELL_BG_NORMAL).takeIf { it != 0 }
-                ?: defaultNormalFill
+            day.isToday && cfg.dateBoxStyle == DATE_BOX_EMERALD_PILL -> defaultGovtFill
+            day.isToday -> defaultTodayFill
+            isGovtHoliday -> customTile(YAAZH_COLOR_CELL_BG_GOVT, defaultGovtFill)
+            isFestival -> customTile(YAAZH_COLOR_CELL_BG_FESTIVAL, defaultNormalFill)
+            isViratham -> customTile(YAAZH_COLOR_CELL_BG_VIRATHAM, defaultNormalFill)
+            hasPersonal -> customTile(YAAZH_COLOR_CELL_BG_PERSONAL, defaultNormalFill)
+            isSunday -> customTile(YAAZH_COLOR_CELL_BG_SUNDAY, defaultNormalFill)
+            isSaturday -> customTile(YAAZH_COLOR_CELL_BG_SATURDAY, defaultNormalFill)
+            else -> customTile(YAAZH_COLOR_CELL_BG_NORMAL, defaultNormalFill)
         }
     }
 
@@ -331,11 +308,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         } else {
             NORMAL_STROKE_DP
         }) * thicknessScale
-        val defaultBorder = if (palette.isDark) {
-            palette.borderColor
-        } else {
-            res.getColor(R.color.yaazh_antique_gold_border, null)
-        }
+        val defaultBorder = palette.borderColor
         tileBorderPaint.color = when {
             day.isToday -> if (palette.isDark) palette.accentColor else cfg.yaazhTileAccentColor
             isGovtHoliday -> cfg.customColor(YAAZH_COLOR_BORDER_HOLIDAY).takeIf { it != 0 }
@@ -389,13 +362,16 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         } else {
             context.config.customColor(YAAZH_COLOR_TAMIL_NORMAL)
         }
+        val tileBg = if (day.isToday) palette.tileTodayBg else palette.tileNormalBg
+        val lightGoldInk = 0xFF8E6411.toInt()
+        val defaultTamilInk = if (palette.isDark) palette.accentColor else lightGoldInk
         val baseColor = when {
             day.isToday && !geom.isPrintVersion ->
-                if (palette.isDark) palette.accentColor else res.getColor(R.color.yaazh_emerald_dark, null)
-            customTamilColor != 0 -> customTamilColor
-            palette.isDark -> palette.accentColor
-            minimalStyle && context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST -> palette.accentColor
-            else -> res.getColor(R.color.yaazh_text_gold, null)
+                if (palette.isDark) palette.accentColor else 0xFF093020.toInt()
+            customTamilColor != 0 ->
+                YaazhThemeHelper.adaptTileInkColor(customTamilColor, tileBg, defaultTamilInk)
+            palette.isDark || minimalStyle -> if (palette.isDark) palette.accentColor else lightGoldInk
+            else -> lightGoldInk
         }
         tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
         val tamilMonthLabel = org.fossify.calendar.tamil.ui.YaazhLabels.pickCompact(
@@ -495,7 +471,10 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         shownPersonal.forEachIndexed { index, event ->
             val iconSize = personalIconSize(geom)
             val left = xPos + density * CORNER_PAD_DP + index * (iconSize + density * PERSONAL_ICON_GAP_DP)
-            drawBitmapAt(canvas, geom, bitmapFor(personalIconRes(event)), left, bottom, iconSize)
+            val bmp = YaazhArtworkHelper.getPersonalEventBitmap(
+                context, event.yaazhEventType, event.title, personalIconRes(event)
+            )
+            drawBitmapAt(canvas, geom, bmp, left, bottom, iconSize)
         }
 
         // Bottom-right: overflow for everything not displayed.
@@ -584,7 +563,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         festivalNamePaint.color = if (palette.isDark) {
             palette.accentColor
         } else {
-            res.getColor(R.color.yaazh_emerald_dark, null)
+            palette.headingColor
         }
         val label = "+$overflowCount"
         val rightEdge = xPos + geom.dayWidth - density * CORNER_PAD_DP
@@ -647,11 +626,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
     ) {
         if (lines.isEmpty()) return
         val palette = YaazhThemeHelper.getPalette(context)
-        festivalNamePaint.color = if (palette.isDark) {
-            palette.textColor
-        } else {
-            res.getColor(R.color.yaazh_emerald_dark, null)
-        }
+        val defaultFestTextInk = if (palette.isDark) palette.textColor else 0xFF093020.toInt()
+        festivalNamePaint.color = defaultFestTextInk
         val availWidth = (geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f - rightReservePx)
             .coerceAtLeast(density * MIN_LABEL_WIDTH_DP)
         val origTextSize = festivalNamePaint.textSize
@@ -856,8 +832,5 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val DASH_INTERVAL = 10f
         private const val TILE_INSET_FACTOR = 1.5f
         private const val HEADER_TEXT_BASELINE = 0.68f
-        private const val LIGHT_TODAY_FILL_HEX = "#FFE8A3"
-        private const val DARK_TODAY_FILL_HEX = "#2B2514"
-        private const val DARK_GOVT_FILL_HEX = "#193429"
     }
 }

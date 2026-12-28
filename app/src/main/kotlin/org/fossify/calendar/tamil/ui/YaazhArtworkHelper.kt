@@ -16,7 +16,10 @@ import android.util.LruCache
 import android.view.View
 import android.widget.ImageView
 import org.fossify.calendar.extensions.config
-import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
+import org.fossify.calendar.helpers.ICON_STYLE_HALO
+import org.fossify.calendar.helpers.ICON_STYLE_ORIGINAL
+import org.fossify.calendar.helpers.ICON_STYLE_SOFT_PILL
+import org.fossify.calendar.helpers.ICON_STYLE_TINT_ACCENT
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -28,6 +31,11 @@ private const val FADE_TOP_RATIO = 0.22f
 private const val DEFAULT_ICON_PX = 180
 private const val DEFAULT_CREST_PX = 520
 private const val DEFAULT_BANNER_PX = 900
+private const val DEFAULT_WALLPAPER_PX = 1280
+private const val MIN_DIM_PERCENT = 10
+private const val MAX_DIM_PERCENT = 90
+private const val FULL_PERCENT = 100f
+private const val PILL_CORNER_DP = 10f
 private const val ALPHA_CHANNEL_SHIFT = 24
 private const val RED_CHANNEL_SHIFT = 16
 private const val GREEN_CHANNEL_SHIFT = 8
@@ -49,6 +57,15 @@ internal object YaazhArtworkHelper {
     }
 
     fun applyCrest(imageView: ImageView, resId: Int) {
+        val customBmp = YaazhCustomAssets.loadBitmap(
+            imageView.context,
+            YaazhCustomAssets.SLOT_BRAND_CREST,
+            DEFAULT_CREST_PX
+        )
+        if (customBmp != null) {
+            imageView.setImageBitmap(customBmp)
+            return
+        }
         val bmp = getOrCreateCutout(imageView.context, resId, DEFAULT_CREST_PX, cropToContent = true)
         if (bmp != null) {
             imageView.setImageBitmap(bmp)
@@ -57,6 +74,53 @@ internal object YaazhArtworkHelper {
 
     fun getOccasionBitmap(context: Context, resId: Int): Bitmap? {
         return getOrCreateCutout(context, resId, DEFAULT_ICON_PX, cropToContent = true)
+    }
+
+    fun getPersonalEventBitmap(
+        context: Context,
+        typeId: String,
+        title: String,
+        fallbackResId: Int,
+    ): Bitmap? {
+        if (typeId.isNotBlank()) {
+            YaazhCustomAssets.loadBitmap(context, YaazhCustomAssets.categorySlot(typeId), DEFAULT_ICON_PX)?.let {
+                return it
+            }
+            val overrideRes = YaazhEventIconPrefs.iconForCategory(context, typeId)
+            if (overrideRes != 0) {
+                return getOccasionBitmap(context, overrideRes)
+            }
+        }
+        val titleRes = YaazhEventIconPrefs.iconForTitle(context, title)
+        if (titleRes != 0) {
+            return getOccasionBitmap(context, titleRes)
+        }
+        return getOccasionBitmap(context, fallbackResId)
+    }
+
+    fun applyPersonalCategoryArtwork(
+        imageView: ImageView,
+        typeId: String,
+        title: String,
+        fallbackResId: Int,
+        isDarkTheme: Boolean = YaazhThemeHelper.getPalette(imageView.context).isDark,
+    ) {
+        val ctx = imageView.context
+        if (typeId.isNotBlank()) {
+            val customBmp = YaazhCustomAssets.loadBitmap(ctx, YaazhCustomAssets.categorySlot(typeId), DEFAULT_ICON_PX)
+            if (customBmp != null) {
+                imageView.clearColorFilter()
+                imageView.setImageBitmap(customBmp)
+                applyIconContainerStyle(imageView, isDarkTheme)
+                return
+            }
+            val overrideRes = YaazhEventIconPrefs.iconForCategory(ctx, typeId)
+            if (overrideRes != 0) {
+                applyOccasionArtwork(imageView, overrideRes, isDarkTheme)
+                return
+            }
+        }
+        applyOccasionArtwork(imageView, fallbackResId, isDarkTheme)
     }
 
     fun applyCutoutIcon(imageView: ImageView, resId: Int, targetMaxPx: Int = DEFAULT_ICON_PX) {
@@ -71,24 +135,68 @@ internal object YaazhArtworkHelper {
     fun applyOccasionArtwork(
         imageView: ImageView,
         resId: Int,
-        isDarkTheme: Boolean = imageView.context.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST,
+        isDarkTheme: Boolean = YaazhThemeHelper.getPalette(imageView.context).isDark,
     ) {
         applyCutoutIcon(imageView, resId)
-        val padPx = if (isDarkTheme) {
+        applyIconContainerStyle(imageView, isDarkTheme)
+    }
+
+    private fun applyIconContainerStyle(imageView: ImageView, isDarkTheme: Boolean) {
+        val ctx = imageView.context
+        val style = ctx.config.yaazhIconStyle
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        if (style == ICON_STYLE_TINT_ACCENT) {
+            imageView.setColorFilter(palette.accentColor)
+        } else {
+            imageView.clearColorFilter()
+        }
+        val showHalo = when (style) {
+            ICON_STYLE_ORIGINAL -> false
+            ICON_STYLE_HALO -> true
+            ICON_STYLE_SOFT_PILL -> true
+            else -> isDarkTheme
+        }
+        val padPx = if (showHalo) {
             (DARK_HALO_PAD_DP * imageView.resources.displayMetrics.density).toInt()
         } else {
             0
         }
         imageView.setPadding(padPx, padPx, padPx, padPx)
-        imageView.background = if (isDarkTheme) {
-            GradientDrawable().apply {
+        imageView.background = when {
+            style == ICON_STYLE_SOFT_PILL -> GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = PILL_CORNER_DP * imageView.resources.displayMetrics.density
+                setColor(palette.elevatedCardColor)
+                setStroke(1, palette.borderColor)
+            }
+            showHalo -> GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.argb(DARK_HALO_ALPHA, COLOR_CREAM_R, COLOR_CREAM_G, COLOR_CREAM_B))
                 setStroke(1, Color.argb(DARK_RIM_ALPHA, DARK_GOLD_R, DARK_GOLD_G, DARK_GOLD_B))
             }
-        } else {
-            null
+            else -> null
         }
+    }
+
+    fun applyWallpaperBackground(view: View, palette: YaazhThemeHelper.HeritagePalette) {
+        val ctx = view.context
+        val bmp = YaazhCustomAssets.loadBitmap(ctx, YaazhCustomAssets.SLOT_WALLPAPER, DEFAULT_WALLPAPER_PX)
+        if (bmp == null) {
+            view.setBackgroundColor(palette.backgroundColor)
+            return
+        }
+        val dimAlpha = ((ctx.config.wallpaperDimPercent.coerceIn(MIN_DIM_PERCENT, MAX_DIM_PERCENT) / FULL_PERCENT) *
+            FEATHER_MAX_ALPHA).toInt()
+        val overlayColor = Color.argb(
+            dimAlpha,
+            Color.red(palette.backgroundColor),
+            Color.green(palette.backgroundColor),
+            Color.blue(palette.backgroundColor)
+        )
+        val drawable = BitmapDrawable(ctx.resources, bmp).apply {
+            setColorFilter(overlayColor, android.graphics.PorterDuff.Mode.SRC_OVER)
+        }
+        view.background = drawable
     }
 
     fun applyBannerBackground(
@@ -98,8 +206,20 @@ internal object YaazhArtworkHelper {
         bottomCornerDp: Float = 0f,
         fadeTopToCream: Boolean = false,
         targetWidthPx: Int = DEFAULT_BANNER_PX,
+        customSlot: String? = null,
     ) {
         val ctx = view.context
+        if (customSlot != null && YaazhCustomAssets.hasCustomAsset(ctx, customSlot)) {
+            val stamp = YaazhCustomAssets.assetFile(ctx, customSlot).lastModified()
+            val key = "custom_${customSlot}_${stamp}_${topCornerDp}_${bottomCornerDp}_$targetWidthPx"
+            val customBmp = cache.get(key) ?: YaazhCustomAssets.loadBitmap(ctx, customSlot, targetWidthPx)?.let { src ->
+                buildRoundedBitmapFromSource(ctx, src, topCornerDp, bottomCornerDp, fadeTopToCream = false)
+            }?.also { cache.put(key, it) }
+            if (customBmp != null) {
+                view.background = BitmapDrawable(ctx.resources, customBmp)
+                return
+            }
+        }
         val key = "banner_${resId}_${topCornerDp}_${bottomCornerDp}_${fadeTopToCream}_$targetWidthPx"
         val bmp = cache.get(key) ?: buildRoundedBanner(
             ctx = ctx,
@@ -141,6 +261,18 @@ internal object YaazhArtworkHelper {
         targetWidthPx: Int,
     ): Bitmap? {
         val src = decodeSampled(ctx, resId, targetWidthPx) ?: return null
+        val out = buildRoundedBitmapFromSource(ctx, src, topCornerDp, bottomCornerDp, fadeTopToCream)
+        src.recycle()
+        return out
+    }
+
+    private fun buildRoundedBitmapFromSource(
+        ctx: Context,
+        src: Bitmap,
+        topCornerDp: Float,
+        bottomCornerDp: Float,
+        fadeTopToCream: Boolean,
+    ): Bitmap {
         val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val density = ctx.resources.displayMetrics.density
@@ -163,7 +295,6 @@ internal object YaazhArtworkHelper {
             canvas.drawRect(0f, 0f, src.width.toFloat(), fadeH, fadePaint)
         }
         canvas.restore()
-        src.recycle()
         return out
     }
 

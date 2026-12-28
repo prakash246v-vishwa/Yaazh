@@ -1032,7 +1032,7 @@ class EventActivity : SimpleActivity() {
 
     private fun eventTypeChipBackground(selected: Boolean, palette: YaazhThemeHelper.HeritagePalette): GradientDrawable {
         val density = resources.displayMetrics.density
-        val selectedFill = if (palette.isDark) Color.parseColor("#2B2514") else Color.parseColor("#FBF0C8")
+        val selectedFill = palette.specialCardFill
         val selectedStroke = if (palette.isDark) palette.accentColor else palette.primaryColor
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -1138,7 +1138,13 @@ class EventActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams((30 * density).toInt(), (30 * density).toInt())
             contentDescription = option.labelEn
         }
-        YaazhArtworkHelper.applyOccasionArtwork(iconView, option.iconRes)
+        YaazhArtworkHelper.applyPersonalCategoryArtwork(
+            iconView,
+            option.id,
+            option.labelEn,
+            option.iconRes,
+            palette.isDark
+        )
         iconView.background = null
         chip.addView(iconView)
         chip.addView(TextView(this).apply {
@@ -1431,11 +1437,19 @@ class EventActivity : SimpleActivity() {
             return
         }
         binding.eventOccasionBanner.visibility = View.VISIBLE
-        val bannerIcon = if (prefIconRes != 0) prefIconRes else artwork!!.illustrationRes
-        org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyOccasionArtwork(
-            binding.eventOccasionIcon,
-            bannerIcon
-        )
+        if (prefIconRes != 0) {
+            org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyOccasionArtwork(
+                binding.eventOccasionIcon,
+                prefIconRes
+            )
+        } else {
+            org.fossify.calendar.tamil.ui.YaazhArtworkHelper.applyPersonalCategoryArtwork(
+                binding.eventOccasionIcon,
+                selectedEventTypeId,
+                titleText,
+                artwork!!.illustrationRes
+            )
+        }
         binding.eventOccasionTitle.text = artwork?.labelTa ?: titleText
         binding.eventOccasionSubtitle.text = artwork?.labelEn ?: titleText
     }

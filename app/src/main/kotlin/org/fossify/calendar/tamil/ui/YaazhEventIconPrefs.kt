@@ -10,8 +10,23 @@ import android.content.Context
 object YaazhEventIconPrefs {
     private const val PREFS_NAME = "yaazh_event_categories"
     private const val KEY_ICON_PREFIX = "icon_title_"
+    private const val KEY_CAT_ICON_PREFIX = "icon_cat_"
     private const val KEY_CUSTOM_TYPES = "custom_event_types"
     private const val CUSTOM_TYPES_SEPARATOR = "|"
+
+    fun saveIconForCategory(context: Context, typeId: String, iconRes: Int) {
+        if (typeId.isBlank()) return
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_CAT_ICON_PREFIX + typeId, iconRes)
+            .apply()
+    }
+
+    fun iconForCategory(context: Context, typeId: String): Int {
+        if (typeId.isBlank()) return 0
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_CAT_ICON_PREFIX + typeId, 0)
+    }
 
     fun saveIconForTitle(context: Context, title: String, iconRes: Int) {
         if (title.isBlank() || iconRes == 0) return

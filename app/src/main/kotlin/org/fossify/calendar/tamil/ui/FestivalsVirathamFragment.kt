@@ -298,7 +298,7 @@ class FestivalsVirathamFragment : Fragment() {
     private fun loadData() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.festivalsRoot.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyWallpaperBackground(binding.festivalsRoot, palette)
         binding.festivalsHeaderBar.setBackgroundColor(palette.backgroundColor)
         val festTitle = YaazhLabels.pickCompact(
             ctx,
@@ -319,16 +319,17 @@ class FestivalsVirathamFragment : Fragment() {
         YaazhThemeHelper.styleCard(binding.festivalsSearchInput, palette, SEARCH_INPUT_CORNER_DP)
         binding.festivalsSearchInput.setTextColor(palette.textColor)
         binding.festivalsSearchInput.setHintTextColor(palette.mutedTextColor)
-        val activeInk = ctx.getColor(R.color.yaazh_emerald_dark)
         listOf(binding.tabFestivals, binding.tabViratham, binding.tabMuhurtham).forEachIndexed { idx, btn ->
             if (idx == activeTab) {
-                btn.setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
-                btn.setTextColor(activeInk)
+                YaazhThemeHelper.stylePill(btn, palette, TAB_PILL_CORNER_DP)
+                btn.setTextColor(palette.pillTextColor)
             } else {
                 YaazhThemeHelper.styleCard(btn, palette, TAB_PILL_CORNER_DP)
                 btn.setTextColor(palette.textColor)
             }
         }
+        YaazhThemeHelper.styleCard(binding.festivalsYearBtn, palette, TAB_PILL_CORNER_DP)
+        binding.festivalsYearBtn.setTextColor(palette.headingColor)
         if (activeTab == TAB_MUHURTHAM) binding.muhurthamFilterBar.beVisible() else binding.muhurthamFilterBar.beGone()
 
         val yearToLoad = selectedYear
@@ -390,6 +391,8 @@ class FestivalsVirathamFragment : Fragment() {
         if (collapsed) {
             val viewFullLbl = YaazhLabels.pickCompact(ctx, "முழு பட்டியலை பார்க்க", "View full list")
             binding.festivalsViewFullBtn.text = "$viewFullLbl (${filtered.size}) →"
+            YaazhThemeHelper.stylePill(binding.festivalsViewFullBtn, palette, TAB_PILL_CORNER_DP)
+            binding.festivalsViewFullBtn.setTextColor(palette.pillTextColor)
             binding.festivalsViewFullBtn.beVisible()
         } else {
             binding.festivalsViewFullBtn.beGone()

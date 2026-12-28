@@ -13,7 +13,6 @@ import org.fossify.calendar.databinding.ActivityMainBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.DAILY_VIEW
 import org.fossify.calendar.helpers.EVENTS_LIST_VIEW
-import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.MONTHLY_DAILY_VIEW
 import org.fossify.calendar.helpers.MONTHLY_VIEW
 import org.fossify.calendar.helpers.WEEKLY_VIEW
@@ -56,7 +55,7 @@ internal object YaazhMainChromeHelper {
 
         binding.mainMenu.beVisibleIf(showSearchToolbar)
         val palette = YaazhThemeHelper.getPalette(activity)
-        val emeraldDark = activity.resources.getColor(R.color.yaazh_emerald_dark, null)
+        val emeraldDark = palette.chromeBarColor
         val useEmeraldStatusBg = !showSearchToolbar && isCalendar
 
         // Event-list keeps the dark emerald chrome so the quick calendar
@@ -85,7 +84,7 @@ internal object YaazhMainChromeHelper {
             0
         )
 
-        val isDarkStatusBg = useEmeraldBg || activity.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST
+        val isDarkStatusBg = useEmeraldBg || palette.isDark
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).isAppearanceLightStatusBars =
             !isDarkStatusBg
     }
@@ -95,9 +94,10 @@ internal object YaazhMainChromeHelper {
         binding: ActivityMainBinding,
         activeBottomTab: Int,
     ) {
-        val gold = activity.resources.getColor(R.color.yaazh_antique_gold_bright, null)
+        val palette = YaazhThemeHelper.getPalette(activity)
+        val gold = YaazhThemeHelper.HERO_GOLD_TEXT
         val goldBorder = activity.resources.getColor(R.color.yaazh_antique_gold, null)
-        val creamInactive = activity.resources.getColor(R.color.yaazh_warm_cream, null)
+        val creamInactive = YaazhThemeHelper.HERO_LIGHT_TEXT
             .adjustAlpha(INACTIVE_NAV_ALPHA)
         val density = activity.resources.displayMetrics.density
 
@@ -130,9 +130,7 @@ internal object YaazhMainChromeHelper {
                 null
             }
         }
-        binding.yaazhBottomNav.setBackgroundColor(
-            activity.resources.getColor(R.color.yaazh_emerald_dark, null)
-        )
+        binding.yaazhBottomNav.setBackgroundColor(palette.chromeBarColor)
     }
 
     fun showOverflowMenu(

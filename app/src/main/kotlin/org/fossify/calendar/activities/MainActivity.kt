@@ -42,14 +42,20 @@ import org.fossify.calendar.fragments.MyFragmentHolder
 import org.fossify.calendar.fragments.WeekFragmentsHolder
 import org.fossify.calendar.fragments.YearFragmentsHolder
 import org.fossify.calendar.helpers.ACCOUNT_BAR_HIDDEN
+import org.fossify.calendar.helpers.YAAZH_COLOR_APP_BG
 import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
+import org.fossify.calendar.helpers.YAAZH_COLOR_CARD_BG
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
+import org.fossify.calendar.helpers.YAAZH_COLOR_HEADING
+import org.fossify.calendar.helpers.YAAZH_COLOR_PRIMARY_TEXT
 import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
 import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
 import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
+import org.fossify.calendar.tamil.ui.YaazhCustomAssets
 import org.fossify.calendar.helpers.ANNIVERSARY_EVENT
 import org.fossify.calendar.helpers.BIRTHDAY_EVENT
 import org.fossify.calendar.helpers.DAILY_VIEW
@@ -500,7 +506,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             "${customColor(YAAZH_COLOR_GOVT_DATE)}:${customColor(YAAZH_COLOR_FESTIVAL_DATE)}:" +
             "${customColor(YAAZH_COLOR_VIRATHAM_DATE)}:${customColor(YAAZH_COLOR_CELL_BG_NORMAL)}:" +
             "${customColor(YAAZH_COLOR_BORDER_NORMAL)}:${scalePercent(YAAZH_SCALE_GREGORIAN_TEXT)}:" +
-            "${scalePercent(YAAZH_SCALE_CELL_HEIGHT)}:${scalePercent(YAAZH_SCALE_TAMIL_TEXT)}"
+            "${scalePercent(YAAZH_SCALE_CELL_HEIGHT)}:${scalePercent(YAAZH_SCALE_TAMIL_TEXT)}:" +
+            "${scalePercent(YAAZH_SCALE_FESTIVAL_NAME)}:$yaazhThemeMode:$yaazhIconStyle:" +
+            "$wallpaperDimPercent:${customColor(YAAZH_COLOR_APP_BG)}:${customColor(YAAZH_COLOR_CARD_BG)}:" +
+            "${customColor(YAAZH_COLOR_HEADING)}:${customColor(YAAZH_COLOR_PRIMARY_TEXT)}:" +
+            "${YaazhCustomAssets.getAssetStamp(this@MainActivity)}"
     }
 
     private fun setupQuickFilter() {

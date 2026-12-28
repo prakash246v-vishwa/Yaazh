@@ -285,6 +285,34 @@ def main(argv: list[str]) -> int:
                                     if tap_by_resource_id(en_root, "com.yaazh.calendar:id/nav_reminders"):
                                         capture(out_dir, "22_english_reminders.png")
 
+    # System Night Mode + Light preset (Cream Heritage) reproduction test
+    adb("shell", "cmd", "uimode", "night", "yes", check=False)
+    time.sleep(1.5)
+    adb("shell", "am", "force-stop", "com.yaazh.calendar")
+    time.sleep(1.0)
+    adb("shell", "am", "start", "-n", "com.yaazh.calendar/org.fossify.calendar.activities.MainActivity")
+    time.sleep(2.5)
+    sys_root = dump_ui()
+    if tap_by_resource_id(sys_root, "com.yaazh.calendar:id/nav_more"):
+        time.sleep(1.0)
+        more_root = dump_ui()
+        if tap_by_resource_id(more_root, "com.yaazh.calendar:id/more_customization_btn"):
+            time.sleep(1.2)
+            cust_root = capture(out_dir, "25_customization_dark.png")
+            if tap_by_resource_id(cust_root, "com.yaazh.calendar:id/theme_cream"):
+                time.sleep(0.8)
+                cust_root = dump_ui()
+                if tap_by_resource_id(cust_root, "com.yaazh.calendar:id/custom_apply_btn"):
+                    time.sleep(2.0)
+                    night_root = dump_ui()
+                    tap_by_resource_id(night_root, "com.yaazh.calendar:id/nav_calendar")
+                    time.sleep(1.5)
+                    night_root = capture(out_dir, "23_system_night_light_preset_month.png")
+                    if tap_by_resource_id(night_root, "com.yaazh.calendar:id/nav_panchangam"):
+                        capture(out_dir, "24_system_night_panchangam.png")
+    adb("shell", "cmd", "uimode", "night", "no", check=False)
+    time.sleep(1.0)
+
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0
 
