@@ -184,6 +184,7 @@ class MyWidgetMonthlyProviderTest {
                 instrumentation.context.getSharedPreferences(name, mode)
         }.apply {
             config.fontSize = fontSize
+            config.widgetTextColor = instrumentation.targetContext.config.widgetTextColor
             config.showWeekNumbers = false
             config.highlightWeekends = false
             config.dimPastEvents = false

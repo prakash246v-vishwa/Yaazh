@@ -66,11 +66,10 @@
             <RelativeLayout
                 android:id="@+id/day_hero_card"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="148dp"
                 android:background="@drawable/bg_yaazh_sunlit_day_banner"
                 android:paddingHorizontal="12dp"
-                android:paddingTop="20dp"
-                android:paddingBottom="12dp">
+                android:paddingVertical="12dp">
 
                 <ImageView
                     android:id="@+id/top_left_arrow"

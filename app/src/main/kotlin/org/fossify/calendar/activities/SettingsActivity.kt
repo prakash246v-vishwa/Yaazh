@@ -1613,7 +1613,11 @@ class SettingsActivity : SimpleActivity() {
             getString(org.fossify.commons.R.string.settings)
         )
         binding.settingsToolbar.setTitleTextColor(palette.textColor)
-        binding.settingsToolbar.navigationIcon?.setTint(palette.textColor)
+        binding.settingsToolbar.setNavigationIconTint(palette.textColor)
+        binding.settingsToolbar.navigationIcon = binding.settingsToolbar.navigationIcon?.mutate()?.apply {
+            clearColorFilter()
+            setTint(palette.textColor)
+        }
         binding.settingsNestedScrollview.setBackgroundColor(palette.backgroundColor)
         binding.settingsHolder.setBackgroundColor(palette.backgroundColor)
         YaazhSettingsOverviewBuilder.populate(
