@@ -490,4 +490,16 @@ class Config(context: Context) : BaseConfig(context) {
     var customThemesJson: String
         get() = prefs.getString(YAAZH_CUSTOM_THEMES_JSON, "") ?: ""
         set(value) = prefs.edit().putString(YAAZH_CUSTOM_THEMES_JSON, value).apply()
+
+    var yaazhThemeMode: Int
+        get() = prefs.getInt(YAAZH_THEME_MODE, THEME_MODE_SYSTEM)
+        set(value) = prefs.edit().putInt(YAAZH_THEME_MODE, value).apply()
+
+    var yaazhIconStyle: Int
+        get() = prefs.getInt(YAAZH_ICON_STYLE, ICON_STYLE_AUTO)
+        set(value) = prefs.edit().putInt(YAAZH_ICON_STYLE, value).apply()
+
+    var wallpaperDimPercent: Int
+        get() = prefs.getInt(YAAZH_WALLPAPER_DIM_PERCENT, DEFAULT_WALLPAPER_DIM_PERCENT)
+        set(value) = prefs.edit().putInt(YAAZH_WALLPAPER_DIM_PERCENT, value).apply()
 }

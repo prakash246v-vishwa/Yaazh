@@ -56,6 +56,15 @@ object YaazhEventCategoryIcons {
 
     fun iconResForType(typeId: String): Int = TYPE_ICONS[typeId] ?: 0
 
+    fun allCategoryTypes(): List<Pair<String, Int>> = TYPE_ICONS.entries.map { it.key to it.value }
+
+    fun allAvailableIcons(): List<Int> = TYPE_ICONS.values.toList() + listOf(
+        R.drawable.art_yaazh_bell,
+        R.drawable.art_yaazh_sun,
+        R.drawable.art_yaazh_peacock,
+        R.drawable.art_yaazh_crest
+    )
+
     fun contentDescriptionForType(context: Context, typeId: String): String {
         val labels = TYPE_LABELS[typeId] ?: return YaazhLabels.pickCompact(context, "நிகழ்வு", "Event")
         return YaazhLabels.pickCompact(context, labels.first, labels.second)

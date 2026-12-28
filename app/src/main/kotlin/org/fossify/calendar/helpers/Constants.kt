@@ -205,6 +205,10 @@ const val YAAZH_COLOR_CELL_BG_PERSONAL = "yaazh_color_cell_bg_personal"
 const val YAAZH_COLOR_BORDER_NORMAL = "yaazh_color_border_normal"
 const val YAAZH_COLOR_BORDER_FESTIVAL = "yaazh_color_border_festival"
 const val YAAZH_COLOR_BORDER_HOLIDAY = "yaazh_color_border_holiday"
+const val YAAZH_COLOR_APP_BG = "yaazh_color_app_bg"
+const val YAAZH_COLOR_CARD_BG = "yaazh_color_card_bg"
+const val YAAZH_COLOR_HEADING = "yaazh_color_heading"
+const val YAAZH_COLOR_PRIMARY_TEXT = "yaazh_color_primary_text"
 const val YAAZH_SCALE_GREGORIAN_TEXT = "yaazh_scale_gregorian_text"
 const val YAAZH_SCALE_TAMIL_TEXT = "yaazh_scale_tamil_text"
 const val YAAZH_SCALE_WEEKDAY_TEXT = "yaazh_scale_weekday_text"
@@ -214,6 +218,9 @@ const val YAAZH_SCALE_FESTIVAL_NAME = "yaazh_scale_festival_name"
 const val YAAZH_SCALE_CELL_HEIGHT = "yaazh_scale_cell_height"
 const val YAAZH_SCALE_BORDER_THICKNESS = "yaazh_scale_border_thickness"
 const val YAAZH_SCALE_CORNER_RADIUS = "yaazh_scale_corner_radius"
+const val YAAZH_THEME_MODE = "yaazh_theme_mode"
+const val YAAZH_ICON_STYLE = "yaazh_icon_style"
+const val YAAZH_WALLPAPER_DIM_PERCENT = "yaazh_wallpaper_dim_percent"
 
 const val ROW_MODE_ADAPTIVE = 0
 const val ROW_MODE_SMART = 1
@@ -268,6 +275,26 @@ const val HERITAGE_BG_CREAM = 0
 const val HERITAGE_BG_TEMPLE_GOLD = 1
 const val HERITAGE_BG_EMERALD_MIST = 2
 const val HERITAGE_BG_DARK_FOREST = 3
+const val HERITAGE_BG_LOTUS_ROSE = 4
+const val HERITAGE_BG_PEACOCK_TEAL = 5
+const val HERITAGE_BG_SAFFRON_SAND = 6
+const val HERITAGE_BG_MIDNIGHT_GOLD = 7
+const val HERITAGE_BG_INDIGO_NIGHT = 8
+const val HERITAGE_BG_ROYAL_CRIMSON = 9
+const val HERITAGE_BG_PEACOCK_NIGHT = 10
+const val HERITAGE_BG_OBSIDIAN = 11
+
+const val THEME_MODE_SYSTEM = 0
+const val THEME_MODE_LIGHT = 1
+const val THEME_MODE_DARK = 2
+
+const val ICON_STYLE_AUTO = 0
+const val ICON_STYLE_ORIGINAL = 1
+const val ICON_STYLE_HALO = 2
+const val ICON_STYLE_SOFT_PILL = 3
+const val ICON_STYLE_TINT_ACCENT = 4
+
+const val DEFAULT_WALLPAPER_DIM_PERCENT = 55
 
 const val VIRATHAM_ALARM_BASE_REQUEST_CODE = 1_000_000
 

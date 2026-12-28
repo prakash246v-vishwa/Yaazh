@@ -65,12 +65,13 @@ class YaazhMoreFragment : Fragment() {
     private fun refreshContent() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.moreScroll.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyWallpaperBackground(binding.moreScroll, palette)
         YaazhArtworkHelper.applyBannerBackground(
             binding.moreHeroBanner,
             org.fossify.calendar.R.drawable.art_yaazh_month_header,
             topCornerDp = BANNER_CORNER_DP,
-            bottomCornerDp = BANNER_CORNER_DP
+            bottomCornerDp = BANNER_CORNER_DP,
+            customSlot = YaazhCustomAssets.SLOT_MORE_BANNER
         )
         YaazhArtworkHelper.applyCrest(binding.moreBrandCrest, org.fossify.calendar.R.drawable.art_yaazh_crest)
         YaazhThemeHelper.styleCard(binding.moreListCard, palette)

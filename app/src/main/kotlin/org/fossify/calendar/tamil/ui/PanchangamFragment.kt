@@ -22,7 +22,6 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.launchNewEventIntent
 import org.fossify.calendar.helpers.EVENT_ID
-import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.EVENT_OCCURRENCE_TS
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
@@ -211,7 +210,7 @@ class PanchangamFragment : Fragment() {
         val p = info.panchangam
 
         lastInfo = info
-        binding.panchangamScroll.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyWallpaperBackground(binding.panchangamScroll, palette)
         binding.panchangamRoot.setBackgroundColor(palette.backgroundColor)
         binding.panchangamHeaderBar.setBackgroundColor(palette.backgroundColor)
         binding.panchangamHeaderDivider.setBackgroundColor(palette.borderColor)
@@ -229,9 +228,14 @@ class PanchangamFragment : Fragment() {
             binding.panchangamRahuBox,
             binding.panchangamYamaBox
         ).forEach { YaazhThemeHelper.styleCard(it, palette, MINI_BOX_CORNER_DP) }
-        if (ctx.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST) {
-            YaazhThemeHelper.styleCard(binding.panchangamSunBox, palette, MINI_BOX_CORNER_DP)
-        }
+        YaazhThemeHelper.styleElevatedBox(binding.panchangamSunBox, palette, MINI_BOX_CORNER_DP)
+        YaazhThemeHelper.styleCard(binding.panchangamCityChip, palette, CHIP_CORNER_DP)
+        binding.panchangamCityChip.setTextColor(palette.textColor)
+        YaazhThemeHelper.stylePill(binding.panchangamTodayChip, palette, CHIP_CORNER_DP)
+        binding.panchangamTodayChip.setTextColor(palette.pillTextColor)
+        YaazhThemeHelper.stylePill(binding.panchangamOpenConverterBtn, palette, CHIP_CORNER_DP)
+        binding.panchangamOpenConverterBtn.setTextColor(palette.pillTextColor)
+        binding.panchangamWeekdayLine.setTextColor(YaazhThemeHelper.HERO_LIGHT_TEXT)
         styleSpecialCard(ctx, palette)
         val nowForHeading = java.util.Calendar.getInstance()
         val isTodayForHeading = info.gregorianYear == nowForHeading.get(java.util.Calendar.YEAR) &&
@@ -276,16 +280,10 @@ class PanchangamFragment : Fragment() {
 
     private fun styleSpecialCard(ctx: android.content.Context, palette: YaazhThemeHelper.HeritagePalette) {
         val density = ctx.resources.displayMetrics.density
-        val isDark = ctx.config.heritageBgPreset == HERITAGE_BG_DARK_FOREST
-        val fillColor = if (isDark) {
-            android.graphics.Color.parseColor(SPECIAL_DARK_FILL_HEX)
-        } else {
-            android.graphics.Color.parseColor(SPECIAL_LIGHT_FILL_HEX)
-        }
         binding.panchangamSpecialCard.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = SPECIAL_CORNER_DP * density
-            setColor(fillColor)
+            setColor(palette.specialCardFill)
             setStroke(density.toInt().coerceAtLeast(1), palette.accentColor)
         }
     }
@@ -412,6 +410,7 @@ class PanchangamFragment : Fragment() {
         use24h: Boolean,
     ) {
         val ctx = requireContext()
+        YaazhArtworkHelper.applyCutoutIcon(binding.panchangamLimbsIcon, R.drawable.art_yaazh_sun)
         val tithiEnd = TamilFormatter.formatEpochTime(p.tithi.endEpochSeconds, tzId, use24h)
         val nakEnd = TamilFormatter.formatEpochTime(p.nakshatra.endEpochSeconds, tzId, use24h)
         val yogaEnd = TamilFormatter.formatEpochTime(p.yogam.endEpochSeconds, tzId, use24h)
@@ -510,12 +509,7 @@ class PanchangamFragment : Fragment() {
 
     private fun renderSpecialSection(info: TamilDayInfo, palette: YaazhThemeHelper.HeritagePalette) {
         val ctx = requireContext()
-        val isDarkSpecial = palette.backgroundColor == YaazhThemeHelper.getPalette(
-            ctx, HERITAGE_BG_DARK_FOREST
-        ).backgroundColor
-        binding.panchangamSpecialHeader.setTextColor(
-            if (isDarkSpecial) palette.headingColor else ctx.getColor(R.color.yaazh_emerald_dark)
-        )
+        binding.panchangamSpecialHeader.setTextColor(palette.headingColor)
         binding.panchangamSpecialHeader.text = YaazhLabels.pickCompact(
             ctx,
             "இன்றைய சிறப்பு",
@@ -547,9 +541,7 @@ class PanchangamFragment : Fragment() {
             val title = YaazhThemeHelper.formatBilingual(ctx, obs.title)
             lines.add("$symbol $title$govtTag — ${obs.description.ta}")
         }
-        binding.panchangamSpecialBody.setTextColor(
-            if (isDarkSpecial) palette.textColor else ctx.getColor(R.color.yaazh_text_primary)
-        )
+        binding.panchangamSpecialBody.setTextColor(palette.textColor)
         binding.panchangamSpecialBody.text = if (lines.isEmpty()) {
             "வழக்கமான சுப நாள் / Regular day"
         } else {
@@ -615,7 +607,13 @@ class PanchangamFragment : Fragment() {
                     val iconPx = (YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt()
                     layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
                     contentDescription = displayTitle
-                    YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+                    YaazhArtworkHelper.applyPersonalCategoryArtwork(
+                        this,
+                        event.yaazhEventType,
+                        event.title,
+                        iconRes,
+                        isDarkTheme = true
+                    )
                 })
                 addView(TextView(ctx).apply {
                     text = "$displayTitle · $timeStr"
@@ -783,9 +781,8 @@ class PanchangamFragment : Fragment() {
         private const val EVENT_TITLE_WEIGHT = 0.68f
         private const val ZERO_DIMENSION = 0
         private const val MINI_BOX_CORNER_DP = 10f
+        private const val CHIP_CORNER_DP = 18f
         private const val SPECIAL_CORNER_DP = 14f
-        private const val SPECIAL_LIGHT_FILL_HEX = "#FBF0C8"
-        private const val SPECIAL_DARK_FILL_HEX = "#2B2514"
         private const val SWIPE_MIN_DISTANCE_DP = 48f
         private const val SWIPE_MIN_VELOCITY_DP_PER_SEC = 120f
         private const val SWIPE_DOMINANCE_FACTOR = 2f

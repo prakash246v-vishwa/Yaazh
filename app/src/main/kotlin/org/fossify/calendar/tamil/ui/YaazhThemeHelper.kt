@@ -1,24 +1,30 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.tamil.ui
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
+import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.view.View
-import androidx.core.content.ContextCompat
 import org.fossify.calendar.R
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsHelper
 import org.fossify.calendar.extensions.seconds
 import org.fossify.calendar.helpers.FLAG_ALL_DAY
-import org.fossify.calendar.helpers.HERITAGE_BG_CREAM
-import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
-import org.fossify.calendar.helpers.HERITAGE_BG_EMERALD_MIST
-import org.fossify.calendar.helpers.HERITAGE_BG_TEMPLE_GOLD
 import org.fossify.calendar.helpers.LOCAL_CALENDAR_ID
 import org.fossify.calendar.helpers.REMINDER_NOTIFICATION
 import org.fossify.calendar.helpers.REMINDER_OFF
 import org.fossify.calendar.helpers.SOURCE_SIMPLE_CALENDAR
+import org.fossify.calendar.helpers.THEME_MODE_DARK
+import org.fossify.calendar.helpers.THEME_MODE_LIGHT
+import org.fossify.calendar.helpers.YAAZH_COLOR_APP_BG
+import org.fossify.calendar.helpers.YAAZH_COLOR_CARD_BG
+import org.fossify.calendar.helpers.YAAZH_COLOR_HEADING
+import org.fossify.calendar.helpers.YAAZH_COLOR_PRIMARY_TEXT
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.models.BilingualText
 import org.fossify.commons.extensions.toast
@@ -26,7 +32,15 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTimeZone
 import org.joda.time.LocalDate
 
+@Suppress("TooManyFunctions")
 object YaazhThemeHelper {
+    const val HERO_LIGHT_TEXT = 0xFFFAF4E6.toInt()
+    const val HERO_GOLD_TEXT = 0xFFE6B84D.toInt()
+    private const val DARK_LUMINANCE_THRESHOLD = 0.35
+    private const val LIGHT_TILE_MAX_LUMINANCE = 0.45
+    private const val DARK_INK_MIN_LUMINANCE = 0.22
+    private const val MIN_CONTRAST_RATIO = 3.2
+
     data class HeritagePalette(
         val backgroundColor: Int,
         val cardColor: Int,
@@ -37,52 +51,131 @@ object YaazhThemeHelper {
         val accentColor: Int,
         val headingColor: Int = primaryColor,
         val isDark: Boolean = false,
+        val elevatedCardColor: Int = cardColor,
+        val pillBgColor: Int = accentColor,
+        val pillTextColor: Int = textColor,
+        val specialCardFill: Int = cardColor,
+        val tileNormalBg: Int = cardColor,
+        val tileTodayBg: Int = elevatedCardColor,
+        val tileGovtBg: Int = elevatedCardColor,
+        val chromeBarColor: Int = 0xFF093020.toInt(),
     )
 
-    fun getPalette(context: Context, preset: Int = context.config.heritageBgPreset): HeritagePalette {
-        return when (preset) {
-            HERITAGE_BG_DARK_FOREST -> HeritagePalette(
-                backgroundColor = ContextCompat.getColor(context, R.color.yaazh_dark_bg),
-                cardColor = ContextCompat.getColor(context, R.color.yaazh_dark_card),
-                borderColor = ContextCompat.getColor(context, R.color.yaazh_dark_border),
-                textColor = ContextCompat.getColor(context, R.color.yaazh_dark_text),
-                mutedTextColor = ContextCompat.getColor(context, R.color.yaazh_dark_text_muted),
-                primaryColor = ContextCompat.getColor(context, R.color.yaazh_emerald_light),
-                accentColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold_bright),
-                headingColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold_bright),
-                isDark = true
-            )
+    fun isSystemNightMode(context: Context): Boolean {
+        val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return uiMode == Configuration.UI_MODE_NIGHT_YES
+    }
 
-            HERITAGE_BG_EMERALD_MIST -> HeritagePalette(
-                backgroundColor = ContextCompat.getColor(context, R.color.yaazh_emerald_surface),
-                cardColor = Color.WHITE,
-                borderColor = ContextCompat.getColor(context, R.color.yaazh_emerald_light),
-                textColor = ContextCompat.getColor(context, R.color.yaazh_text_primary),
-                mutedTextColor = ContextCompat.getColor(context, R.color.yaazh_text_secondary),
-                primaryColor = ContextCompat.getColor(context, R.color.yaazh_emerald_primary),
-                accentColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold)
-            )
-
-            HERITAGE_BG_TEMPLE_GOLD -> HeritagePalette(
-                backgroundColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold_soft),
-                cardColor = ContextCompat.getColor(context, R.color.yaazh_warm_cream_card),
-                borderColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold),
-                textColor = ContextCompat.getColor(context, R.color.yaazh_text_primary),
-                mutedTextColor = ContextCompat.getColor(context, R.color.yaazh_text_gold),
-                primaryColor = ContextCompat.getColor(context, R.color.yaazh_emerald_primary),
-                accentColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold)
-            )
-
-            else -> HeritagePalette(
-                backgroundColor = ContextCompat.getColor(context, R.color.yaazh_warm_cream),
-                cardColor = ContextCompat.getColor(context, R.color.yaazh_warm_cream_card),
-                borderColor = ContextCompat.getColor(context, R.color.yaazh_warm_cream_border),
-                textColor = ContextCompat.getColor(context, R.color.yaazh_text_primary),
-                mutedTextColor = ContextCompat.getColor(context, R.color.yaazh_text_secondary),
-                primaryColor = ContextCompat.getColor(context, R.color.yaazh_emerald_primary),
-                accentColor = ContextCompat.getColor(context, R.color.yaazh_antique_gold)
-            )
+    fun isDarkActive(context: Context, preset: Int = context.config.heritageBgPreset): Boolean {
+        val spec = YaazhThemesCatalog.specFor(preset)
+        return when (context.config.yaazhThemeMode) {
+            THEME_MODE_DARK -> true
+            THEME_MODE_LIGHT -> false
+            else -> spec.isDarkFirst || isSystemNightMode(context)
         }
+    }
+
+    fun getPalette(context: Context, preset: Int = context.config.heritageBgPreset): HeritagePalette {
+        val spec = YaazhThemesCatalog.specFor(preset)
+        val useDark = isDarkActive(context, preset)
+        val base = if (useDark) spec.dark else spec.light
+        return applyCustomPaletteOverrides(context, base)
+    }
+
+    private fun applyCustomPaletteOverrides(
+        context: Context,
+        base: HeritagePalette,
+    ): HeritagePalette {
+        val cfg = context.config
+        val customBg = cfg.customColor(YAAZH_COLOR_APP_BG).takeIf { it != 0 }
+        val customCard = cfg.customColor(YAAZH_COLOR_CARD_BG).takeIf { it != 0 }
+        val customText = cfg.customColor(YAAZH_COLOR_PRIMARY_TEXT).takeIf { it != 0 }
+        val customHeading = cfg.customColor(YAAZH_COLOR_HEADING).takeIf { it != 0 }
+
+        val effectiveBg = customBg ?: base.backgroundColor
+        val effectiveIsDark = relativeLuminance(effectiveBg) < DARK_LUMINANCE_THRESHOLD
+        val effectiveCard = customCard?.let { candidate ->
+            if (effectiveIsDark && relativeLuminance(candidate) > LIGHT_TILE_MAX_LUMINANCE) {
+                blendArgb(base.cardColor, candidate, 0.25f)
+            } else {
+                candidate
+            }
+        } ?: base.cardColor
+
+        val safeText = customText ?: if (effectiveIsDark && !base.isDark) {
+            0xFFF4ECD8.toInt()
+        } else if (!effectiveIsDark && base.isDark) {
+            0xFF1D241E.toInt()
+        } else {
+            base.textColor
+        }
+
+        val effectiveHeading = customHeading?.let {
+            ensureReadableInk(it, effectiveCard, base.headingColor)
+        } ?: ensureReadableInk(base.headingColor, effectiveCard, safeText)
+
+        return base.copy(
+            backgroundColor = effectiveBg,
+            cardColor = effectiveCard,
+            textColor = ensureReadableInk(safeText, effectiveCard, base.textColor),
+            headingColor = effectiveHeading,
+            isDark = effectiveIsDark
+        )
+    }
+
+    fun relativeLuminance(argb: Int): Double {
+        fun linear(channel: Int): Double {
+            val s = channel / 255.0
+            return if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4)
+        }
+        val r = linear((argb shr 16) and 0xFF)
+        val g = linear((argb shr 8) and 0xFF)
+        val b = linear(argb and 0xFF)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    fun contrastRatio(fg: Int, bg: Int): Double {
+        val l1 = relativeLuminance(fg)
+        val l2 = relativeLuminance(bg)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private fun blendArgb(color1: Int, color2: Int, ratio: Float): Int {
+        val inv = 1f - ratio
+        val a = (((color1 ushr 24) and 0xFF) * inv + ((color2 ushr 24) and 0xFF) * ratio).toInt()
+        val r = (((color1 shr 16) and 0xFF) * inv + ((color2 shr 16) and 0xFF) * ratio).toInt()
+        val g = (((color1 shr 8) and 0xFF) * inv + ((color2 shr 8) and 0xFF) * ratio).toInt()
+        val b = ((color1 and 0xFF) * inv + (color2 and 0xFF) * ratio).toInt()
+        return (a shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    fun ensureReadableInk(candidate: Int, bg: Int, fallback: Int): Int {
+        val contrast = contrastRatio(candidate, bg)
+        if (contrast >= MIN_CONTRAST_RATIO) return candidate
+        val fallbackContrast = contrastRatio(fallback, bg)
+        if (fallbackContrast >= MIN_CONTRAST_RATIO) return fallback
+        return if (relativeLuminance(bg) < DARK_LUMINANCE_THRESHOLD) {
+            0xFFF4ECD8.toInt()
+        } else {
+            0xFF1D241E.toInt()
+        }
+    }
+
+    /** Prevents saved light-mode tile fills from turning dark-mode grid cells bright white. */
+    fun adaptTileFillColor(customColor: Int, palette: HeritagePalette, fallback: Int): Int {
+        if (customColor == 0) return fallback
+        val lum = relativeLuminance(customColor)
+        return when {
+            palette.isDark && lum > LIGHT_TILE_MAX_LUMINANCE -> fallback
+            !palette.isDark && lum < DARK_INK_MIN_LUMINANCE -> fallback
+            else -> customColor
+        }
+    }
+
+    /** Ensures customized date ink stays legible against the active tile fill in both light & dark modes. */
+    fun adaptTileInkColor(customColor: Int, tileBg: Int, fallback: Int): Int {
+        if (customColor == 0) return fallback
+        return ensureReadableInk(customColor, tileBg, fallback)
     }
 
     fun styleCard(view: View, palette: HeritagePalette, cornerDp: Float = 14f) {
@@ -94,13 +187,31 @@ object YaazhThemeHelper {
         }
     }
 
+    fun styleElevatedBox(view: View, palette: HeritagePalette, cornerDp: Float = 12f) {
+        val density = view.resources.displayMetrics.density
+        view.background = GradientDrawable().apply {
+            setColor(palette.elevatedCardColor)
+            setStroke((1 * density).toInt().coerceAtLeast(1), palette.borderColor)
+            cornerRadius = cornerDp * density
+        }
+    }
+
+    fun stylePill(view: View, palette: HeritagePalette, cornerDp: Float = 18f) {
+        val density = view.resources.displayMetrics.density
+        view.background = GradientDrawable().apply {
+            setColor(palette.pillBgColor)
+            setStroke((1 * density).toInt().coerceAtLeast(1), palette.accentColor)
+            cornerRadius = cornerDp * density
+        }
+    }
+
     fun formatBilingual(context: Context, text: BilingualText): String {
         return text.format(context.config.tamilLanguageMode)
     }
 
     fun applyPresetToFossifyTheme(context: Context, preset: Int) {
         context.config.heritageBgPreset = preset
-        val palette = getPalette(context)
+        val palette = getPalette(context, preset)
         context.config.backgroundColor = palette.backgroundColor
         context.config.textColor = palette.textColor
         context.config.primaryColor = palette.primaryColor

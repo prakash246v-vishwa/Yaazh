@@ -259,7 +259,7 @@ class ReminderManagerFragment : Fragment() {
     private fun loadData() {
         val ctx = context ?: return
         val palette = YaazhThemeHelper.getPalette(ctx)
-        binding.remindersRoot.setBackgroundColor(palette.backgroundColor)
+        YaazhArtworkHelper.applyWallpaperBackground(binding.remindersRoot, palette)
         binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
         binding.remindersTitle.setTextColor(palette.textColor)
         binding.remindersBackBtn.setColorFilter(palette.textColor)
@@ -293,16 +293,21 @@ class ReminderManagerFragment : Fragment() {
             binding.remindersTabViratham,
             binding.remindersTabPersonal
         )
-        val activeInk = ctx.getColor(R.color.yaazh_emerald_dark)
         buttons.forEachIndexed { idx, btn ->
             if (idx == activeTab) {
-                btn.setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
-                btn.setTextColor(activeInk)
+                YaazhThemeHelper.stylePill(btn, palette, TAB_PILL_CORNER_DP)
+                btn.setTextColor(palette.pillTextColor)
             } else {
                 YaazhThemeHelper.styleCard(btn, palette, TAB_PILL_CORNER_DP)
                 btn.setTextColor(palette.textColor)
             }
         }
+        binding.remindersAddNewBtn.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(palette.chromeBarColor)
+            cornerRadius = TAB_PILL_CORNER_DP * resources.displayMetrics.density
+            setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), palette.accentColor)
+        }
+        binding.remindersAddNewBtn.setTextColor(YaazhThemeHelper.HERO_GOLD_TEXT)
 
         if (activeTab == TAB_VIRATHAM) {
             loadVirathamReminders(palette)
@@ -529,7 +534,13 @@ class ReminderManagerFragment : Fragment() {
                             item.event.importId
                         )?.illustrationRes ?: R.drawable.art_yaazh_bell
                     }
-                    YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, eventIconRes)
+                    YaazhArtworkHelper.applyPersonalCategoryArtwork(
+                        b.reminderItemIcon,
+                        item.event.yaazhEventType,
+                        item.event.title,
+                        eventIconRes,
+                        palette.isDark
+                    )
                     b.reminderItemTitle.text = YaazhEventTitleFormatter.displayTitle(b.root.context, item.event)
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle

@@ -532,21 +532,27 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
             it.category == org.fossify.calendar.tamil.models.ObservanceCategory.FESTIVAL
         } == true
         val isViratham = info?.observances?.any { it.virathamType != null } == true
+        val cellBg = if (startDay.isToday) palette.tileTodayBg else palette.tileNormalBg
+        val todayDefault = if (palette.isDark) palette.accentColor else 0xFF093020.toInt()
+        val normalDefault = if (creamTile || palette.isDark) palette.textColor else textColor
         return when {
-            !isPrintVersion && startDay.isToday && todayColor != 0 -> todayColor
+            !isPrintVersion && startDay.isToday && todayColor != 0 ->
+                YaazhThemeHelper.adaptTileInkColor(todayColor, palette.tileTodayBg, todayDefault)
             !isPrintVersion && startDay.isToday && palette.isDark -> palette.accentColor
-            !isPrintVersion && startDay.isToday && creamTile ->
-                context.getColor(R.color.yaazh_emerald_dark)
+            !isPrintVersion && startDay.isToday && creamTile -> 0xFF093020.toInt()
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
-            isGovt && govtColor != 0 -> govtColor
-            isFestival && festivalColor != 0 -> festivalColor
-            isViratham && virathamColor != 0 -> virathamColor
-            info?.isSubhaMuhurtham == true && muhurthamColor != 0 -> muhurthamColor
-            startDay.isThisMonth && startDay.dayEvents.isNotEmpty() && personalColor != 0 -> personalColor
-            creamTile && highlightWeekends && startDay.isWeekend -> weekendsTextColor
-            creamTile -> context.getColor(R.color.yaazh_text_primary)
-            highlightWeekends && startDay.isWeekend -> weekendsTextColor
-            else -> textColor
+            isGovt && govtColor != 0 -> YaazhThemeHelper.adaptTileInkColor(govtColor, cellBg, weekendsTextColor)
+            isFestival && festivalColor != 0 ->
+                YaazhThemeHelper.adaptTileInkColor(festivalColor, cellBg, normalDefault)
+            isViratham && virathamColor != 0 ->
+                YaazhThemeHelper.adaptTileInkColor(virathamColor, cellBg, normalDefault)
+            info?.isSubhaMuhurtham == true && muhurthamColor != 0 ->
+                YaazhThemeHelper.adaptTileInkColor(muhurthamColor, cellBg, normalDefault)
+            startDay.isThisMonth && startDay.dayEvents.isNotEmpty() && personalColor != 0 ->
+                YaazhThemeHelper.adaptTileInkColor(personalColor, cellBg, normalDefault)
+            highlightWeekends && startDay.isWeekend ->
+                YaazhThemeHelper.ensureReadableInk(weekendsTextColor, cellBg, normalDefault)
+            else -> normalDefault
         }
     }
 

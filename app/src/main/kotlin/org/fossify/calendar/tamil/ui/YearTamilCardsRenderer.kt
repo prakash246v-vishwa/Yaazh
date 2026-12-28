@@ -6,8 +6,6 @@ import android.view.Gravity
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
-import org.fossify.calendar.R
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.engine.TamilDateCalculator
 import org.fossify.calendar.tamil.models.TamilConstants
@@ -70,7 +68,7 @@ internal object YearTamilCardsRenderer {
                     (CARD_V_PAD_DP * density).toInt()
                 )
                 if (isActive) {
-                    setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
+                    YaazhThemeHelper.stylePill(this, palette, CARD_CORNER_DP)
                 } else {
                     YaazhThemeHelper.styleCard(this, palette, CARD_CORNER_DP)
                 }
@@ -83,16 +81,8 @@ internal object YearTamilCardsRenderer {
                 }
                 setOnClickListener { onMonthClick(entry.gregorianMonth) }
             }
-            val titleColor = if (isActive) {
-                ContextCompat.getColor(context, R.color.yaazh_emerald_dark)
-            } else {
-                palette.headingColor
-            }
-            val subColor = if (isActive) {
-                ContextCompat.getColor(context, R.color.yaazh_text_secondary)
-            } else {
-                palette.mutedTextColor
-            }
+            val titleColor = if (isActive) palette.pillTextColor else palette.headingColor
+            val subColor = if (isActive) palette.pillTextColor else palette.mutedTextColor
             card.addView(
                 TextView(context).apply {
                     text = YaazhLabels.pickCompact(context, tamilMonth.ta, tamilMonth.en)

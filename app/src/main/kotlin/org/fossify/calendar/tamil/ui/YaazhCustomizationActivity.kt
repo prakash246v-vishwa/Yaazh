@@ -16,6 +16,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SimpleActivity
@@ -36,6 +37,18 @@ import org.fossify.calendar.helpers.HERITAGE_BG_CREAM
 import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.HERITAGE_BG_EMERALD_MIST
 import org.fossify.calendar.helpers.HERITAGE_BG_TEMPLE_GOLD
+import org.fossify.calendar.helpers.ICON_STYLE_AUTO
+import org.fossify.calendar.helpers.ICON_STYLE_HALO
+import org.fossify.calendar.helpers.ICON_STYLE_ORIGINAL
+import org.fossify.calendar.helpers.ICON_STYLE_SOFT_PILL
+import org.fossify.calendar.helpers.ICON_STYLE_TINT_ACCENT
+import org.fossify.calendar.helpers.THEME_MODE_DARK
+import org.fossify.calendar.helpers.THEME_MODE_LIGHT
+import org.fossify.calendar.helpers.THEME_MODE_SYSTEM
+import org.fossify.calendar.helpers.YAAZH_COLOR_APP_BG
+import org.fossify.calendar.helpers.YAAZH_COLOR_CARD_BG
+import org.fossify.calendar.helpers.YAAZH_COLOR_HEADING
+import org.fossify.calendar.helpers.YAAZH_COLOR_PRIMARY_TEXT
 import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
 import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_NALLA
 import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_KULIGAI
@@ -58,26 +71,18 @@ import org.fossify.calendar.helpers.ANIMATION_DURATION_SLOW
 import org.fossify.calendar.helpers.ANIMATION_FADE
 import org.fossify.calendar.helpers.ANIMATION_NONE
 import org.fossify.calendar.helpers.ANIMATION_SLIDE
-import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_FESTIVAL
-import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_HOLIDAY
 import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_FESTIVAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_GOVT
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_NORMAL
-import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_PERSONAL
-import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SATURDAY
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SUNDAY
-import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_VIRATHAM
 import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
-import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
-import org.fossify.calendar.helpers.YAAZH_COLOR_PERSONAL_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_SELECTED_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_FESTIVAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_TAMIL_NORMAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_TODAY_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_VIRATHAM_DATE
-import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_HEADER_TEXT
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_PILL
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKEND_PILL
 import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
@@ -91,8 +96,9 @@ import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.extensions.toast
-import org.json.JSONObject
 import org.fossify.commons.extensions.viewBinding
+import org.fossify.commons.helpers.ensureBackgroundThread
+import org.json.JSONObject
 
 @Suppress("LargeClass", "TooManyFunctions")
 class YaazhCustomizationActivity : SimpleActivity() {
@@ -111,6 +117,12 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private var selPersonalMax = 4
     private var selWidgetCount = 5
     private var selWidgetCategories = ""
+    private var selThemeMode = THEME_MODE_SYSTEM
+    private var selIconStyle = ICON_STYLE_AUTO
+    private var selWallpaperDim = 55
+    private var pendingAssetSlot: String? = null
+    private var pendingAssetIsIcon: Boolean = false
+    private var themeGalleryContainer: LinearLayout? = null
     private val colorTemps = mutableMapOf<String, Int>()
     private val scaleTemps = mutableMapOf<String, Int>()
     private val panchTemps = mutableMapOf<String, Boolean>()
@@ -119,6 +131,26 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private val sampleCells = mutableListOf<LinearLayout>()
     private val sampleNumberViews = mutableListOf<TextView>()
     private val sampleTamilViews = mutableListOf<TextView>()
+
+    private val pickAssetLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val slot = pendingAssetSlot ?: return@registerForActivityResult
+        val isIcon = pendingAssetIsIcon
+        pendingAssetSlot = null
+        if (uri == null) return@registerForActivityResult
+        ensureBackgroundThread {
+            val imported = YaazhCustomAssets.importFromUri(this, uri, slot, isIcon)
+            runOnUiThread {
+                if (imported && !isFinishing && !isDestroyed) {
+                    refreshAdvancedValues()
+                    refreshPreview()
+                    updateWidgets()
+                    toast(R.string.yaazh_customization_saved)
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -138,6 +170,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selPersonalMax = config.personalSectionMaxItems
         selWidgetCount = config.widgetUpcomingCount
         selWidgetCategories = config.widgetUpcomingCategories
+        selThemeMode = config.yaazhThemeMode
+        selIconStyle = config.yaazhIconStyle
+        selWallpaperDim = config.wallpaperDimPercent
         colorSlots.forEach { slot -> colorTemps[slot.key] = config.customColor(slot.key) }
         scaleSlots.forEach { slot -> scaleTemps[slot.key] = config.scalePercent(slot.key) }
 
@@ -227,6 +262,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ).forEach { (view, value) ->
             view.setOnClickListener {
                 selectedThemePreset = value
+                if (YaazhThemesCatalog.specFor(value).isDarkFirst && selThemeMode == THEME_MODE_LIGHT) {
+                    selThemeMode = THEME_MODE_SYSTEM
+                }
                 refreshPreview()
             }
         }
@@ -237,6 +275,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
             config.yaazhFontStyle = selectedFontStyle
             config.heritageBgPreset = selectedThemePreset
             config.yaazhTileAccentColor = selectedAccentColor
+            config.yaazhThemeMode = selThemeMode
+            config.yaazhIconStyle = selIconStyle
+            config.wallpaperDimPercent = selWallpaperDim
             config.calendarRowMode = selRowMode
             config.accountBarMode = selAccountMode
             config.animationStyle = selAnimStyle
@@ -256,15 +297,38 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
     }
 
+    private fun previewPalette(): YaazhThemeHelper.HeritagePalette {
+        val spec = YaazhThemesCatalog.specFor(selectedThemePreset)
+        val useDark = when (selThemeMode) {
+            THEME_MODE_DARK -> true
+            THEME_MODE_LIGHT -> false
+            else -> spec.isDarkFirst || YaazhThemeHelper.isSystemNightMode(this)
+        }
+        val base = if (useDark) spec.dark else spec.light
+        val bg = colorTemps[YAAZH_COLOR_APP_BG]?.takeIf { it != 0 } ?: base.backgroundColor
+        val card = colorTemps[YAAZH_COLOR_CARD_BG]?.takeIf { it != 0 } ?: base.cardColor
+        val heading = colorTemps[YAAZH_COLOR_HEADING]?.takeIf { it != 0 } ?: base.headingColor
+        val text = colorTemps[YAAZH_COLOR_PRIMARY_TEXT]?.takeIf { it != 0 } ?: base.textColor
+        return base.copy(
+            backgroundColor = bg,
+            cardColor = card,
+            headingColor = YaazhThemeHelper.ensureReadableInk(heading, card, base.headingColor),
+            textColor = YaazhThemeHelper.ensureReadableInk(text, card, base.textColor),
+            isDark = useDark
+        )
+    }
+
     private fun renderColorSwatches() {
+        val palette = previewPalette()
         val swatches = listOf(
-            getColor(R.color.yaazh_antique_gold),
-            getColor(R.color.yaazh_emerald_primary),
-            getColor(R.color.yaazh_viratham_purple),
-            getColor(R.color.yaazh_festival_crimson),
-            getColor(R.color.yaazh_muhurtham_teal),
-            Color.parseColor("#1D4ED8"),
-            getColor(R.color.yaazh_rahu_amber)
+            0xFFC9972C.toInt(),
+            0xFF0F5132.toInt(),
+            0xFF6D28D9.toInt(),
+            0xFFC0392B.toInt(),
+            0xFF0F766E.toInt(),
+            0xFF1D4ED8.toInt(),
+            0xFFD97706.toInt(),
+            0xFFDB2777.toInt()
         )
         val density = resources.displayMetrics.density
         val sizePx = (SWATCH_SIZE_DP * density).toInt()
@@ -275,7 +339,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         for (colorVal in swatches) {
             val selected = colorVal == selectedAccentColor
             val strokePx = if (selected) (SWATCH_SELECTED_STROKE_DP * density).toInt() else 1
-            val strokeColor = if (selected) Color.BLACK else Color.LTGRAY
+            val strokeColor = if (selected) palette.textColor else palette.borderColor
             val bg = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(colorVal)
@@ -292,18 +356,40 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
             row.addView(dot)
         }
+        val customBtn = TextView(this).apply {
+            text = "+"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(palette.textColor)
+            layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(palette.elevatedCardColor)
+                setStroke((1.5f * density).toInt(), palette.accentColor)
+            }
+            setOnClickListener {
+                ColorPickerDialog(this@YaazhCustomizationActivity, selectedAccentColor, true) { ok, picked ->
+                    if (ok) {
+                        selectedAccentColor = picked
+                        renderColorSwatches()
+                        refreshPreview()
+                    }
+                }
+            }
+        }
+        row.addView(customBtn)
     }
 
     @Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
     private fun refreshPreview() {
-        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
-        binding.customRoot.setBackgroundColor(palette.backgroundColor)
-        binding.customScroll.setBackgroundColor(palette.backgroundColor)
+        val palette = previewPalette()
+        YaazhArtworkHelper.applyWallpaperBackground(binding.customRoot, palette)
+        binding.customScroll.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         binding.customHeaderBar.setBackgroundColor(palette.backgroundColor)
         binding.customHeader.setTextColor(palette.textColor)
         binding.customBackBtn.setColorFilter(palette.textColor)
-        val isDark = selectedThemePreset == HERITAGE_BG_DARK_FOREST
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !palette.isDark
 
         val density = resources.displayMetrics.density
         val corner = if (selectedBoxStyle == DATE_BOX_ROUNDED) PREVIEW_ROUND_CORNER_DP else PREVIEW_STD_CORNER_DP
@@ -314,7 +400,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             GradientDrawable().apply {
                 setColor(
                     if (selectedBoxStyle == DATE_BOX_EMERALD_PILL) {
-                        getColor(R.color.yaazh_emerald_surface)
+                        palette.elevatedCardColor
                     } else {
                         palette.cardColor
                     }
@@ -337,8 +423,13 @@ class YaazhCustomizationActivity : SimpleActivity() {
         binding.customPreviewGregorian.typeface = tf
         binding.customPreviewTamil.textSize = 13f * ((scaleTemps[YAAZH_SCALE_TAMIL_TEXT] ?: 100) / 100f)
         binding.customPreviewGregorian.textSize = 15f * ((scaleTemps[YAAZH_SCALE_GREGORIAN_TEXT] ?: 100) / 100f)
+        val cardFill = YaazhThemeHelper.adaptTileFillColor(
+            colorTemps[YAAZH_COLOR_CELL_BG_NORMAL] ?: 0,
+            palette,
+            palette.cardColor
+        )
         binding.customPreviewCard.background = GradientDrawable().apply {
-            setColor(colorTemps[YAAZH_COLOR_CELL_BG_NORMAL]?.takeIf { it != 0 } ?: palette.cardColor)
+            setColor(cardFill)
             cornerRadius = radiusPx
             if (selectedBorderStyle != BORDER_STYLE_NONE) {
                 val borderColor = colorTemps[YAAZH_COLOR_BORDER_NORMAL]?.takeIf { it != 0 } ?: selectedAccentColor
@@ -346,6 +437,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
         }
         refreshPreviewSamples()
+        rebuildThemeGallery(palette)
 
         listOf(
             binding.customDateBoxLabel,
@@ -370,6 +462,23 @@ class YaazhCustomizationActivity : SimpleActivity() {
         )
     }
 
+    private fun rebuildThemeGallery(palette: YaazhThemeHelper.HeritagePalette) {
+        val container = themeGalleryContainer ?: return
+        container.removeAllViews()
+        container.addView(
+            YaazhCustomAssetsUiHelper.buildCuratedThemeStrip(this, selectedThemePreset, palette) { spec ->
+                selectedThemePreset = spec.id
+                if (spec.isDarkFirst && selThemeMode == THEME_MODE_LIGHT) {
+                    selThemeMode = THEME_MODE_SYSTEM
+                }
+                selectedAccentColor = (if (palette.isDark || spec.isDarkFirst) spec.dark else spec.light).accentColor
+                renderColorSwatches()
+                refreshAdvancedValues()
+                refreshPreview()
+            }
+        )
+    }
+
     private fun makeDashedDrawable(strokeColor: Int, radiusPx: Float, density: Float): ShapeDrawable {
         val radii = FloatArray(RADII_COUNT) { radiusPx }
         return ShapeDrawable(RoundRectShape(radii, null, null)).apply {
@@ -389,6 +498,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private data class ScaleSlot(val key: String, val labelTa: String, val labelEn: String)
 
     private val colorSlots: List<ColorSlot> = listOf(
+        ColorSlot(YAAZH_COLOR_APP_BG, "பயன்பாட்டு பின்னணி", "App Background", 0xFFFAF4E6.toInt()),
+        ColorSlot(YAAZH_COLOR_CARD_BG, "அட்டை பின்னணி", "Card Surface", 0xFFFFFDF7.toInt()),
+        ColorSlot(YAAZH_COLOR_HEADING, "தலைப்பு நிறம்", "Heading Accent", 0xFF0F5132.toInt()),
+        ColorSlot(YAAZH_COLOR_PRIMARY_TEXT, "முதன்மை எழுத்து", "Primary Text", 0xFF1D241E.toInt()),
         ColorSlot(YAAZH_COLOR_GOVT_DATE, "அரசு விடுமுறை தேதி", "Govt Holiday Date", 0xFFC0392B.toInt()),
         ColorSlot(YAAZH_COLOR_FESTIVAL_DATE, "பண்டிகை தேதி", "Festival Date", 0xFF2F2A26.toInt()),
         ColorSlot(YAAZH_COLOR_VIRATHAM_DATE, "விரத தேதி", "Viratham Date", 0xFF6D28D9.toInt()),
@@ -423,6 +536,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ScaleSlot(YAAZH_SCALE_GREGORIAN_TEXT, "ஆங்கில தேதி அளவு", "English Date Size"),
         ScaleSlot(YAAZH_SCALE_TAMIL_TEXT, "தமிழ் தேதி அளவு", "Tamil Date Size"),
         ScaleSlot(YAAZH_SCALE_WEEKDAY_TEXT, "வார தலைப்பு அளவு", "Weekday Header Size"),
+        ScaleSlot(YAAZH_SCALE_FESTIVAL_NAME, "பண்டிகை பெயர் அளவு", "Festival Label Size"),
         ScaleSlot(YAAZH_SCALE_FESTIVAL_ICON, "பண்டிகை ஐகான் அளவு", "Festival Icon Size"),
         ScaleSlot(YAAZH_SCALE_PERSONAL_ICON, "தனிப்பட்ட ஐகான் அளவு", "Personal Icon Size"),
         ScaleSlot(YAAZH_SCALE_CELL_HEIGHT, "பெட்டி உயரம்", "Cell Height"),
@@ -432,7 +546,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
     private fun sectionTitle(parent: LinearLayout, ta: String, en: String) {
         val density = resources.displayMetrics.density
-        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
+        val palette = previewPalette()
         val view = TextView(this).apply {
             text = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, ta, en)
             textSize = 15f
@@ -487,14 +601,15 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
     private fun colorRow(parent: LinearLayout, slot: ColorSlot) {
         val density = resources.displayMetrics.density
-        val palette = YaazhThemeHelper.getPalette(this, selectedThemePreset)
+        val palette = previewPalette()
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (48 * density).toInt()
             setPadding(0, (7 * density).toInt(), 0, (7 * density).toInt())
             setOnClickListener {
-                val current = colorTemps[slot.key]?.takeIf { it != 0 } ?: slot.defaultColor
+                val curPalette = previewPalette()
+                val current = colorTemps[slot.key]?.takeIf { it != 0 } ?: defaultForColorSlot(slot, curPalette)
                 ColorPickerDialog(this@YaazhCustomizationActivity, current, true) { wasPositive, newColor ->
                     if (wasPositive) {
                         colorTemps[slot.key] = newColor
@@ -502,6 +617,13 @@ class YaazhCustomizationActivity : SimpleActivity() {
                         refreshPreview()
                     }
                 }
+            }
+            setOnLongClickListener {
+                colorTemps[slot.key] = 0
+                refreshAdvancedValues()
+                refreshPreview()
+                toast(YaazhLabels.pickCompact(this@YaazhCustomizationActivity, "நிறம் மீட்கப்பட்டது", "Color reset"))
+                true
             }
         }
         val labelView = TextView(this).apply {
@@ -516,13 +638,29 @@ class YaazhCustomizationActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams((30 * density).toInt(), (30 * density).toInt())
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(slot.defaultColor)
-                setStroke((1 * density).toInt(), Color.LTGRAY)
+                setColor(defaultForColorSlot(slot, palette))
+                setStroke((1 * density).toInt(), palette.borderColor)
             }
         }
         colorSwatchViews[slot.key] = swatch
         row.addView(swatch)
         parent.addView(row)
+    }
+
+    private fun defaultForColorSlot(slot: ColorSlot, palette: YaazhThemeHelper.HeritagePalette): Int {
+        return when (slot.key) {
+            YAAZH_COLOR_APP_BG -> palette.backgroundColor
+            YAAZH_COLOR_CARD_BG -> palette.cardColor
+            YAAZH_COLOR_HEADING -> palette.headingColor
+            YAAZH_COLOR_PRIMARY_TEXT -> palette.textColor
+            YAAZH_COLOR_CELL_BG_NORMAL, YAAZH_COLOR_CELL_BG_FESTIVAL -> palette.tileNormalBg
+            YAAZH_COLOR_CELL_BG_GOVT -> palette.tileGovtBg
+            YAAZH_COLOR_BORDER_NORMAL -> palette.borderColor
+            YAAZH_COLOR_TODAY_DATE -> if (palette.isDark) palette.accentColor else 0xFF093020.toInt()
+            YAAZH_COLOR_FESTIVAL_DATE -> palette.textColor
+            YAAZH_COLOR_TAMIL_NORMAL, YAAZH_COLOR_TAMIL_FESTIVAL -> palette.accentColor
+            else -> slot.defaultColor
+        }
     }
 
     private fun buildPreviewSamples() {
@@ -574,36 +712,42 @@ class YaazhCustomizationActivity : SimpleActivity() {
     }
 
     private fun refreshPreviewSamples() {
-        fun effective(key: String, fallback: Int) = colorTemps[key]?.takeIf { it != 0 } ?: fallback
+        val palette = previewPalette()
+        fun adaptBg(key: String, fallback: Int): Int =
+            YaazhThemeHelper.adaptTileFillColor(colorTemps[key] ?: 0, palette, fallback)
+        fun adaptInk(key: String, bg: Int, fallback: Int): Int =
+            YaazhThemeHelper.adaptTileInkColor(colorTemps[key] ?: 0, bg, fallback)
         val density = resources.displayMetrics.density
-        val radius = 8 * density
+        val radius = 8 * density * ((scaleTemps[YAAZH_SCALE_CORNER_RADIUS] ?: 100) / 100f)
         val gregScale = (scaleTemps[YAAZH_SCALE_GREGORIAN_TEXT] ?: 100) / 100f
         val tamilScale = (scaleTemps[YAAZH_SCALE_TAMIL_TEXT] ?: 100) / 100f
         val bgs = intArrayOf(
-            effective(YAAZH_COLOR_CELL_BG_NORMAL, Color.parseColor("#FFFDF7")),
-            effective(YAAZH_COLOR_CELL_BG_SUNDAY, Color.parseColor("#FFFDF7")),
-            effective(YAAZH_COLOR_CELL_BG_FESTIVAL, Color.parseColor("#FFFDF7")),
-            Color.parseColor("#FFE8A3")
+            adaptBg(YAAZH_COLOR_CELL_BG_NORMAL, palette.tileNormalBg),
+            adaptBg(YAAZH_COLOR_CELL_BG_SUNDAY, palette.tileNormalBg),
+            adaptBg(YAAZH_COLOR_CELL_BG_FESTIVAL, palette.tileGovtBg),
+            palette.tileTodayBg
         )
         val numbers = intArrayOf(
-            getColor(R.color.yaazh_text_primary),
-            effective(YAAZH_COLOR_GOVT_DATE, Color.parseColor("#C0392B")),
-            effective(YAAZH_COLOR_FESTIVAL_DATE, getColor(R.color.yaazh_text_primary)),
-            effective(YAAZH_COLOR_TODAY_DATE, getColor(R.color.yaazh_emerald_dark))
+            palette.textColor,
+            adaptInk(YAAZH_COLOR_GOVT_DATE, bgs[1], 0xFFE05246.toInt()),
+            adaptInk(YAAZH_COLOR_FESTIVAL_DATE, bgs[2], palette.textColor),
+            adaptInk(YAAZH_COLOR_TODAY_DATE, bgs[3], palette.headingColor)
         )
+        val tamilFallback = if (palette.isDark) palette.accentColor else 0xFF8E6411.toInt()
         val tamils = intArrayOf(
-            effective(YAAZH_COLOR_TAMIL_NORMAL, getColor(R.color.yaazh_text_gold)),
-            effective(YAAZH_COLOR_TAMIL_NORMAL, getColor(R.color.yaazh_text_gold)),
-            effective(YAAZH_COLOR_TAMIL_FESTIVAL, getColor(R.color.yaazh_text_gold)),
-            getColor(R.color.yaazh_emerald_dark)
+            adaptInk(YAAZH_COLOR_TAMIL_NORMAL, bgs[0], tamilFallback),
+            adaptInk(YAAZH_COLOR_TAMIL_NORMAL, bgs[1], tamilFallback),
+            adaptInk(YAAZH_COLOR_TAMIL_FESTIVAL, bgs[2], tamilFallback),
+            palette.headingColor
         )
         sampleCells.forEachIndexed { index, cell ->
             cell.background = GradientDrawable().apply {
                 setColor(bgs[index])
                 cornerRadius = radius
-                if (index == 3) {
-                    setStroke((2 * density).toInt(), selectedAccentColor)
-                }
+                setStroke(
+                    if (index == 3) (2 * density).toInt() else (1 * density).toInt(),
+                    if (index == 3) selectedAccentColor else palette.borderColor
+                )
             }
         }
         sampleNumberViews.forEachIndexed { index, view ->
@@ -620,6 +764,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private fun buildAdvancedSections() {
         val parent = binding.customScroll.getChildAt(0) as LinearLayout
         val density = resources.displayMetrics.density
+
+        buildAppearanceAndAssetSections(parent)
 
         sectionTitle(parent, "நாட்காட்டி அமைப்புகள்", "Calendar Settings")
         cycleRow(parent, "rowMode", "வரிசை முறை", "Calendar Row Mode", {
@@ -781,6 +927,123 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }) { resetAllAppearanceTemps() }
     }
 
+    private fun buildAppearanceAndAssetSections(parent: LinearLayout) {
+        sectionTitle(parent, "பகல் / இரவு & தீம் தொகுப்பு", "Appearance Mode & 12 Curated Themes")
+        themeGalleryContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(themeGalleryContainer)
+
+        cycleRow(parent, "themeMode", "பகல் / இரவு முறை", "Light / Dark Mode", { themeModeLabel() }) {
+            selThemeMode = when (selThemeMode) {
+                THEME_MODE_SYSTEM -> THEME_MODE_LIGHT
+                THEME_MODE_LIGHT -> THEME_MODE_DARK
+                else -> THEME_MODE_SYSTEM
+            }
+        }
+        cycleRow(parent, "iconStyle", "ஐகான் பாணி", "Icon Style", { iconStyleLabel() }) {
+            selIconStyle = when (selIconStyle) {
+                ICON_STYLE_AUTO -> ICON_STYLE_ORIGINAL
+                ICON_STYLE_ORIGINAL -> ICON_STYLE_HALO
+                ICON_STYLE_HALO -> ICON_STYLE_SOFT_PILL
+                ICON_STYLE_SOFT_PILL -> ICON_STYLE_TINT_ACCENT
+                else -> ICON_STYLE_AUTO
+            }
+        }
+        cycleRow(parent, "categoryIcons", "நிகழ்வு வகை ஐகான்கள்", "Event Category Icons", {
+            YaazhLabels.pickCompact(this, "தனிப்பயன்", "Customize")
+        }) {
+            YaazhCustomAssetsUiHelper.showCategoryIconsDialog(
+                context = this,
+                onPickImageForCategory = { typeId ->
+                    launchAssetPicker(YaazhCustomAssets.categorySlot(typeId), isIcon = true)
+                },
+                onChanged = {
+                    updateWidgets()
+                    refreshPreview()
+                }
+            )
+        }
+
+        sectionTitle(parent, "உங்கள் சொந்த படங்கள் & ஐகான்கள்", "Your Own Images & Assets")
+        addCustomAssetRow(parent, YaazhCustomAssets.SLOT_MONTH_BANNER, "மாத முகப்பு படம்", "Month Banner Image")
+        addCustomAssetRow(parent, YaazhCustomAssets.SLOT_DAY_BANNER, "நாள் முகப்பு படம்", "Day Banner Image")
+        addCustomAssetRow(parent, YaazhCustomAssets.SLOT_MORE_BANNER, "மேலும் முகப்பு படம்", "More Banner Image")
+        addCustomAssetRow(parent, YaazhCustomAssets.SLOT_WALLPAPER, "பயன்பாட்டு பின்னணி படம்", "App Wallpaper Photo")
+        cycleRow(parent, "wallpaperDim", "பின்னணி மங்கல்", "Wallpaper Dim Opacity", { "$selWallpaperDim%" }) {
+            val dims = intArrayOf(25, 40, 55, 70, 85)
+            val idx = (dims.indexOf(selWallpaperDim) + 1).mod(dims.size)
+            selWallpaperDim = dims[idx]
+        }
+        addCustomAssetRow(
+            parent,
+            YaazhCustomAssets.SLOT_BRAND_CREST,
+            "யாழ் இலச்சினை (லோகோ)",
+            "Center Brand Crest",
+            isIcon = true
+        )
+    }
+
+    private fun addCustomAssetRow(
+        parent: LinearLayout,
+        slotKey: String,
+        ta: String,
+        en: String,
+        isIcon: Boolean = false,
+    ) {
+        cycleRow(parent, "asset_$slotKey", ta, en, { assetSlotStatusLabel(slotKey) }) {
+            if (YaazhCustomAssets.hasCustomAsset(this, slotKey)) {
+                AlertDialog.Builder(this)
+                    .setTitle(YaazhLabels.pickCompact(this, ta, en))
+                    .setItems(
+                        arrayOf(
+                            YaazhLabels.pickCompact(this, "புதிய படம் தேர்வு", "Choose New Image"),
+                            YaazhLabels.pickCompact(this, "இயல்புநிலைக்கு மீட்டு", "Reset to Default")
+                        )
+                    ) { _, which ->
+                        if (which == 0) {
+                            launchAssetPicker(slotKey, isIcon)
+                        } else {
+                            YaazhCustomAssets.clearAsset(this, slotKey)
+                            refreshAdvancedValues()
+                            refreshPreview()
+                            updateWidgets()
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            } else {
+                launchAssetPicker(slotKey, isIcon)
+            }
+        }
+    }
+
+    private fun launchAssetPicker(slotKey: String, isIcon: Boolean) {
+        pendingAssetSlot = slotKey
+        pendingAssetIsIcon = isIcon
+        pickAssetLauncher.launch(arrayOf("image/*"))
+    }
+
+    private fun assetSlotStatusLabel(slotKey: String): String {
+        return if (YaazhCustomAssets.hasCustomAsset(this, slotKey)) {
+            YaazhLabels.pickCompact(this, "சொந்த படம் ✓", "Custom ✓")
+        } else {
+            YaazhLabels.pickCompact(this, "தேர்வு செய்", "Choose")
+        }
+    }
+
+    private fun themeModeLabel(): String = when (selThemeMode) {
+        THEME_MODE_LIGHT -> YaazhLabels.pickCompact(this, "பகல் (Light)", "Light")
+        THEME_MODE_DARK -> YaazhLabels.pickCompact(this, "இரவு (Dark)", "Dark")
+        else -> YaazhLabels.pickCompact(this, "தானியங்கி (System)", "Auto (System)")
+    }
+
+    private fun iconStyleLabel(): String = when (selIconStyle) {
+        ICON_STYLE_ORIGINAL -> YaazhLabels.pickCompact(this, "அசல்", "Original")
+        ICON_STYLE_HALO -> YaazhLabels.pickCompact(this, "தங்க வளையம்", "Gold Halo")
+        ICON_STYLE_SOFT_PILL -> YaazhLabels.pickCompact(this, "மென் பெட்டி", "Soft Pill")
+        ICON_STYLE_TINT_ACCENT -> YaazhLabels.pickCompact(this, "நிற ஐகான்", "Accent Tint")
+        else -> YaazhLabels.pickCompact(this, "தானியங்கி", "Auto")
+    }
+
     private fun visibilityLabel(visible: Boolean): String {
         return if (visible) {
             YaazhLabels.pickCompact(this, "காட்டு", "Visible")
@@ -835,6 +1098,19 @@ class YaazhCustomizationActivity : SimpleActivity() {
         panchFieldSlots.forEach { slot ->
             cycleValueViews["panch_${slot.key}"]?.text = visibilityLabel(panchTemps[slot.key] ?: true)
         }
+        val palette = previewPalette()
+        cycleValueViews["themeMode"]?.text = themeModeLabel()
+        cycleValueViews["iconStyle"]?.text = iconStyleLabel()
+        cycleValueViews["wallpaperDim"]?.text = "$selWallpaperDim%"
+        listOf(
+            YaazhCustomAssets.SLOT_MONTH_BANNER,
+            YaazhCustomAssets.SLOT_DAY_BANNER,
+            YaazhCustomAssets.SLOT_MORE_BANNER,
+            YaazhCustomAssets.SLOT_WALLPAPER,
+            YaazhCustomAssets.SLOT_BRAND_CREST
+        ).forEach { slot ->
+            cycleValueViews["asset_$slot"]?.text = assetSlotStatusLabel(slot)
+        }
         cycleValueViews["widgetCount"]?.text = selWidgetCount.toString()
         cycleValueViews["widgetCats"]?.text = widgetCategoryLabel()
         scaleSlots.forEach { slot ->
@@ -842,7 +1118,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
         colorSlots.forEach { slot ->
             val swatch = colorSwatchViews[slot.key] ?: return@forEach
-            val colorValue = colorTemps[slot.key]?.takeIf { it != 0 } ?: slot.defaultColor
+            val colorValue = colorTemps[slot.key]?.takeIf { it != 0 } ?: defaultForColorSlot(slot, palette)
             (swatch.background as? GradientDrawable)?.setColor(colorValue)
         }
         refreshPreviewSamples()
@@ -871,6 +1147,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selPersonalMax = 4
         selWidgetCount = 5
         selWidgetCategories = ""
+        selThemeMode = THEME_MODE_SYSTEM
+        selIconStyle = ICON_STYLE_AUTO
+        selWallpaperDim = 55
         panchTemps.keys.forEach { panchTemps[it] = true }
         renderColorSwatches()
         refreshAdvancedValues()
@@ -1114,12 +1393,11 @@ private object YaazhVisualCardsRenderer {
         palette: YaazhThemeHelper.HeritagePalette,
         density: Float,
     ) {
-        val ctx = binding.root.context
         val selStroke = (SELECTED_STROKE_DP * density).toInt()
         val normStroke = (NORMAL_STROKE_DP * density).toInt()
 
-        val goldFill = ctx.getColor(R.color.yaazh_antique_gold_soft)
-        val emeraldFill = ctx.getColor(R.color.yaazh_emerald_surface)
+        val goldFill = palette.pillBgColor
+        val emeraldFill = palette.elevatedCardColor
         val boxItems = listOf(
             Triple(binding.boxRounded, DATE_BOX_ROUNDED, Pair(CORNER_ROUNDED_DP, palette.cardColor)),
             Triple(binding.boxGold, DATE_BOX_GOLD_FRAME, Pair(CORNER_GOLD_DP, goldFill)),
@@ -1128,6 +1406,9 @@ private object YaazhVisualCardsRenderer {
         )
         boxItems.forEach { (view, style, spec) ->
             val isSel = style == selectedBox
+            (view as? TextView)?.setTextColor(
+                if (style == DATE_BOX_GOLD_FRAME) palette.pillTextColor else palette.textColor
+            )
             view.background = GradientDrawable().apply {
                 setColor(spec.second)
                 cornerRadius = spec.first * density
@@ -1188,7 +1469,6 @@ private object YaazhVisualCardsRenderer {
         palette: YaazhThemeHelper.HeritagePalette,
         density: Float,
     ) {
-        val ctx = binding.root.context
         val selStroke = (SELECTED_STROKE_DP * density).toInt()
         val normStroke = (NORMAL_STROKE_DP * density).toInt()
         val radiusPx = CARD_CORNER_DP * density
@@ -1199,9 +1479,9 @@ private object YaazhVisualCardsRenderer {
             binding.fontSerif to FONT_STYLE_SERIF
         ).forEach { (view, fStyle) ->
             val isSel = fStyle == selectedFont
-            view.setTextColor(palette.textColor)
+            view.setTextColor(if (isSel) palette.pillTextColor else palette.textColor)
             view.background = GradientDrawable().apply {
-                setColor(if (isSel) ctx.getColor(R.color.yaazh_antique_gold_soft) else palette.cardColor)
+                setColor(if (isSel) palette.pillBgColor else palette.cardColor)
                 cornerRadius = radiusPx
                 setStroke(if (isSel) selStroke else normStroke, if (isSel) accent else palette.borderColor)
             }

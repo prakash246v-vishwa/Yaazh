@@ -40,6 +40,7 @@ private const val DAY_NUM_SP = 19f
 private const val ITEM_TEXT_SP = 14f
 private const val ICON_SIZE_DP = 18
 private const val DIVIDER_HEIGHT_PX = 2
+private const val TODAY_ROW_CORNER_DP = 12f
 
 internal object WeekHeritageRenderer {
 
@@ -120,7 +121,11 @@ internal object WeekHeritageRenderer {
             val padV = dp(context, ROW_PAD_V_DP)
             setPadding(padH, padV, padH, padV)
             if (row.isToday) {
-                setBackgroundResource(R.drawable.bg_yaazh_gold_pill)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(palette.tileTodayBg)
+                    cornerRadius = TODAY_ROW_CORNER_DP * context.resources.displayMetrics.density
+                    setStroke(dp(context, 1), palette.accentColor)
+                }
             } else {
                 val outValue = TypedValue()
                 context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
@@ -142,16 +147,8 @@ internal object WeekHeritageRenderer {
         val sunBased = if (row.dateTime.dayOfWeek == DateTimeConstants.SUNDAY) 0 else row.dateTime.dayOfWeek
         val weekdayLabel = YaazhLabels.weekdayShort(context, sunBased)
         val isSunday = sunBased == 0
-        val defaultText = if (row.isToday) {
-            ContextCompat.getColor(context, R.color.yaazh_text_primary)
-        } else {
-            palette.textColor
-        }
-        val defaultMuted = if (row.isToday) {
-            ContextCompat.getColor(context, R.color.yaazh_text_secondary)
-        } else {
-            palette.mutedTextColor
-        }
+        val defaultText = palette.textColor
+        val defaultMuted = palette.mutedTextColor
         val dayColor = if (isSunday) {
             ContextCompat.getColor(context, R.color.yaazh_festival_crimson)
         } else {
@@ -198,15 +195,11 @@ internal object WeekHeritageRenderer {
                 marginStart = dp(context, COL_GAP_DP)
             }
         }
-        val itemColor = if (row.isToday) {
-            ContextCompat.getColor(context, R.color.yaazh_text_primary)
-        } else {
-            palette.textColor
-        }
+        val itemColor = palette.textColor
         val mode = context.config.tamilLanguageMode
         row.observances.forEach { obs ->
             val iconRes = YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
-            column.addView(buildItemLine(context, iconRes, obs.title.format(mode), itemColor, null))
+            column.addView(buildItemLine(context, iconRes, obs.title.format(mode), itemColor, onClick = null))
         }
         row.events.forEach { event ->
             val label = YaazhEventTitleFormatter.displayTitle(context, event)
@@ -219,7 +212,14 @@ internal object WeekHeritageRenderer {
                     ?.illustrationRes ?: R.drawable.art_yaazh_bell
             }
             column.addView(
-                buildItemLine(context, iconRes, label, itemColor) {
+                buildItemLine(
+                    context = context,
+                    iconRes = iconRes,
+                    label = label,
+                    textColor = itemColor,
+                    typeId = event.yaazhEventType,
+                    rawTitle = event.title
+                ) {
                     Intent(context, EventActivity::class.java).apply {
                         putExtra(EVENT_ID, event.id)
                         putExtra(EVENT_OCCURRENCE_TS, event.startTS)
@@ -236,6 +236,8 @@ internal object WeekHeritageRenderer {
         iconRes: Int,
         label: String,
         textColor: Int,
+        typeId: String = "",
+        rawTitle: String = "",
         onClick: (() -> Unit)?
     ): View {
         return LinearLayout(context).apply {
@@ -247,7 +249,11 @@ internal object WeekHeritageRenderer {
             }
             addView(
                 ImageView(context).apply {
-                    YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+                    if (typeId.isNotBlank() || rawTitle.isNotBlank()) {
+                        YaazhArtworkHelper.applyPersonalCategoryArtwork(this, typeId, rawTitle, iconRes)
+                    } else {
+                        YaazhArtworkHelper.applyOccasionArtwork(this, iconRes)
+                    }
                     layoutParams = LinearLayout.LayoutParams(dp(context, ICON_SIZE_DP), dp(context, ICON_SIZE_DP))
                 }
             )
