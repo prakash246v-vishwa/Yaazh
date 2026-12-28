@@ -338,7 +338,7 @@ class WidgetCalendarVerificationTest {
             setTextColor(R.id.widget_upcoming_subtitle, style.mutedTextColor)
             setInt(R.id.widget_upcoming_row_1, "setBackgroundResource", style.innerCardDrawableRes)
             setInt(R.id.widget_upcoming_badge_1, "setBackgroundResource", style.badgeBgDrawableRes)
-            setImageViewResource(R.id.widget_upcoming_icon_1, R.drawable.ic_yaazh_birthday)
+            setImageViewResource(R.id.widget_upcoming_icon_1, R.drawable.ic_yaazh2_birthday)
             setTextColor(R.id.widget_upcoming_1, style.primaryTextColor)
             setTextViewText(R.id.widget_upcoming_1, "Murali பிறந்தநாள்\nஜனவரி 3")
             setTextColor(R.id.widget_upcoming_badge_1, style.badgeTextColor)

@@ -64,7 +64,7 @@ internal object YaazhLiveTimeAdvisor {
         calendarDayOfWeek: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK),
     ): LiveAdvice {
         return evaluateRaw(
-            isTamilPrimary = context.config.tamilLanguageMode != 1,
+            isTamilPrimary = !YaazhLabels.isEnglishOnly(context),
             panchangam = panchangam,
             minuteOfDay = minuteOfDay,
             calendarDayOfWeek = calendarDayOfWeek,

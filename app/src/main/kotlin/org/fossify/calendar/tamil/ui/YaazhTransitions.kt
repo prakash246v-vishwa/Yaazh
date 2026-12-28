@@ -24,7 +24,6 @@ import kotlin.math.abs
 internal object YaazhTransitions {
     private const val MIN_PAGE_SCALE = 0.93f
     private const val MIN_PAGE_ALPHA = 0.42f
-    private const val PARALLAX_RATIO = 0.18f
     private const val DEFAULT_SCROLL_MS = 320
     private const val SLOW_SCROLL_MS = 440
     private const val FAST_SCROLL_MS = 200
@@ -32,16 +31,26 @@ internal object YaazhTransitions {
 
     class PalmLeafPageTransformer : ViewPager.PageTransformer {
         override fun transformPage(page: View, position: Float) {
-            val width = page.width.toFloat()
+            val absPos = abs(position)
             when {
-                position < -1f || position > 1f -> page.alpha = 0f
+                absPos >= 0.98f -> {
+                    page.alpha = 0f
+                    page.scaleX = 1f
+                    page.scaleY = 1f
+                    page.translationX = 0f
+                }
+                absPos <= 0.01f -> {
+                    page.alpha = 1f
+                    page.scaleX = 1f
+                    page.scaleY = 1f
+                    page.translationX = 0f
+                }
                 else -> {
-                    val absPos = abs(position)
                     val scale = MIN_PAGE_SCALE + (1f - absPos) * (1f - MIN_PAGE_SCALE)
-                    page.alpha = MIN_PAGE_ALPHA + (1f - absPos) * (1f - MIN_PAGE_ALPHA)
+                    page.alpha = (MIN_PAGE_ALPHA + (1f - absPos) * (1f - MIN_PAGE_ALPHA)).coerceIn(0f, 1f)
                     page.scaleX = scale
                     page.scaleY = scale
-                    page.translationX = -position * width * PARALLAX_RATIO
+                    page.translationX = 0f
                 }
             }
         }
