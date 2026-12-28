@@ -479,7 +479,7 @@ class FestivalsVirathamFragment : Fragment() {
         val city = CityRepository.getSelectedCity(ctx)
         val grouped = cachedRows.filter { it.virathamTypeKey != null }.groupBy { it.virathamTypeKey }
         val nextUpcomingMap = if (selectedYear == today.year) {
-            findCrossYearNextVirathamDates(ctx, city, today)
+            findCrossYearNextVirathamDates(city, today)
         } else {
             emptyMap()
         }
@@ -524,7 +524,6 @@ class FestivalsVirathamFragment : Fragment() {
     }
 
     private fun findCrossYearNextVirathamDates(
-        ctx: Context,
         city: org.fossify.calendar.tamil.models.CityLocation,
         today: LocalDate,
     ): Map<String, LocalDate> {
