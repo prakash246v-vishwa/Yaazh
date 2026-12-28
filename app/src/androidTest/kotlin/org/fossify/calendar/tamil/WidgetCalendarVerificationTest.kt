@@ -252,8 +252,7 @@ class WidgetCalendarVerificationTest {
 
     @Test
     fun renderAllWidgetsLightAndDarkAndCapturePngs() {
-        val outDir = context.getExternalFilesDir("widgets") ?: File(context.filesDir, "widgets")
-        outDir.mkdirs()
+        val outDir = File(context.filesDir, "widgets").apply { mkdirs() }
         val oldBg = context.config.widgetBgColor
         val oldText = context.config.widgetTextColor
         try {
@@ -264,6 +263,7 @@ class WidgetCalendarVerificationTest {
 
             renderWidgetVariants(outDir, "light", lightBg, lightText)
             renderWidgetVariants(outDir, "dark", darkBg, darkText)
+            assertEquals(10, outDir.listFiles { f -> f.extension == "png" && f.length() > 0L }?.size ?: 0)
         } finally {
             context.config.widgetBgColor = oldBg
             context.config.widgetTextColor = oldText

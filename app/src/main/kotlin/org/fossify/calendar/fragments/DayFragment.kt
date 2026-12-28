@@ -92,7 +92,9 @@ class DayFragment : Fragment() {
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
             val extraLine = formatDayExtraLine(ctx, p, use24h)
             val specials = buildList {
-                if (info.isSubhaMuhurtham) add("✦ சுப முகூர்த்தம்")
+                if (info.isSubhaMuhurtham) {
+                    add(YaazhLabels.pickCompact(ctx, "✦ சுப முகூர்த்தம்", "✦ Subha Muhurtham"))
+                }
                 info.observances.forEach { add(it.title.format(ctx.config.tamilLanguageMode)) }
             }
             val specialIconRes = specialIconResFor(info)
@@ -186,7 +188,7 @@ class DayFragment : Fragment() {
         binding.dayEventsCount.text = if (eventCount == 0) {
             YaazhLabels.pickCompact(
                 requireContext(),
-                "இந்த நாளில் நிகழ்வுகள் இல்லை",
+                "நிகழ்வுகள் இல்லை",
                 "No events"
             )
         } else {
@@ -390,7 +392,9 @@ private fun bindDaySummaryUi(
     binding.dayCellYama.text = yama
     binding.dayPanchangamExtraLine.text = extraLine
     binding.dayTamilSpecialLine.text = if (specials.isEmpty()) {
-        "${td.weekday.ta} • ${p.paksha.ta}"
+        val wd = YaazhThemeHelper.formatBilingual(ctx, td.weekday)
+        val pk = YaazhThemeHelper.formatBilingual(ctx, p.paksha)
+        "$wd • $pk"
     } else {
         specials.joinToString("  |  ")
     }
