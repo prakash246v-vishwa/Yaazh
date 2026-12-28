@@ -1398,7 +1398,7 @@ private object YaazhVisualCardsRenderer {
         )
         boxItems.forEach { (view, style, spec) ->
             val isSel = style == selectedBox
-            (view.getChildAt(0) as? TextView)?.setTextColor(
+            (view as? TextView)?.setTextColor(
                 if (style == DATE_BOX_GOLD_FRAME) palette.pillTextColor else palette.textColor
             )
             view.background = GradientDrawable().apply {

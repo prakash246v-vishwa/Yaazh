@@ -52,6 +52,7 @@ import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.ObservanceCategory
 import org.fossify.calendar.tamil.models.TamilDayInfo
 import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
+import org.fossify.calendar.tamil.ui.YaazhCustomAssets
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhEventCategoryIcons
 import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
@@ -144,9 +145,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
 
         activity?.runOnUiThread {
             topNavigationBinding.topValue.apply {
-                topValue.text = "$monthLabel ${currTargetDate.year}"
-                topValue.contentDescription = topValue.text
-                topValue.setTextColor(YaazhThemeHelper.HERO_LIGHT_TEXT)
+                val monthLabel = YaazhLabels.gregorianMonth(requireContext(), currTargetDate.monthOfYear)
+                text = "$monthLabel ${currTargetDate.year}"
+                contentDescription = text
+                setTextColor(YaazhThemeHelper.HERO_LIGHT_TEXT)
             }
             val monthIndex = currTargetDate.year * 12 + currTargetDate.monthOfYear
             val direction = when {

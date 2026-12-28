@@ -199,7 +199,7 @@ internal object WeekHeritageRenderer {
         val mode = context.config.tamilLanguageMode
         row.observances.forEach { obs ->
             val iconRes = YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
-            column.addView(buildItemLine(context, iconRes, obs.title.format(mode), itemColor, null))
+            column.addView(buildItemLine(context, iconRes, obs.title.format(mode), itemColor, onClick = null))
         }
         row.events.forEach { event ->
             val label = YaazhEventTitleFormatter.displayTitle(context, event)
