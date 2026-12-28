@@ -26,6 +26,7 @@ import org.fossify.calendar.helpers.WEEK_START_DATE_TIME
 import org.fossify.calendar.interfaces.WeekFragmentListener
 import org.fossify.calendar.tamil.ui.WeekHeritageRenderer
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.calendar.views.MyScrollView
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.WEEK_SECONDS
@@ -55,11 +56,17 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val textColor = requireContext().getProperTextColor()
+        val ctx = requireContext()
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        val textColor = palette.textColor
         binding = FragmentWeekHolderBinding.inflate(inflater, container, false)
-        val creamColor = ContextCompat.getColor(requireContext(), R.color.yaazh_warm_cream)
-        binding.root.background = ColorDrawable(creamColor)
-        binding.weekViewHolder.background = ColorDrawable(requireContext().getProperBackgroundColor())
+        binding.root.background = ColorDrawable(palette.backgroundColor)
+        binding.weekNavBar.setBackgroundColor(palette.backgroundColor)
+        binding.weekPrevBtn.applyColorFilter(palette.textColor)
+        binding.weekNextBtn.applyColorFilter(palette.textColor)
+        binding.weekMonthYearLabel.setTextColor(palette.textColor)
+        YaazhThemeHelper.styleCard(binding.weekHeritageRowsContainer, palette)
+        binding.weekViewHolder.background = ColorDrawable(palette.backgroundColor)
         binding.weekViewMonthLabel.setTextColor(textColor)
         binding.weekViewWeekNumber.setTextColor(textColor)
         binding.weekHeaderTitle.text = YaazhLabels.pickCompact(
@@ -201,7 +208,15 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
 
     private fun refreshHeritageWeek() {
         if (!isAdded || !::binding.isInitialized) return
-        WeekHeritageRenderer.renderWeek(requireContext(), binding.weekHeritageRowsContainer, currentWeekTS) { dt ->
+        val ctx = requireContext()
+        val palette = YaazhThemeHelper.getPalette(ctx)
+        binding.root.background = ColorDrawable(palette.backgroundColor)
+        binding.weekNavBar.setBackgroundColor(palette.backgroundColor)
+        binding.weekPrevBtn.applyColorFilter(palette.textColor)
+        binding.weekNextBtn.applyColorFilter(palette.textColor)
+        binding.weekMonthYearLabel.setTextColor(palette.textColor)
+        YaazhThemeHelper.styleCard(binding.weekHeritageRowsContainer, palette)
+        WeekHeritageRenderer.renderWeek(ctx, binding.weekHeritageRowsContainer, currentWeekTS) { dt ->
             (activity as? MainActivity)?.openDayFromMonthly(dt)
         }
     }

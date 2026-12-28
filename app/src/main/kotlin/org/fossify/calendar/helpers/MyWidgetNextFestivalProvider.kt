@@ -69,7 +69,12 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                             )
                             val monthLabel = YaazhLabels.gregorianMonth(context, date.monthOfYear)
                             val gregorian = "$monthLabel ${date.dayOfMonth}"
-                            val tamil = "${info.tamilDate.month.ta} ${info.tamilDate.dayOfMonth}"
+                            val tamilMonth = YaazhLabels.pickCompact(
+                                context,
+                                info.tamilDate.month.ta,
+                                info.tamilDate.month.en
+                            )
+                            val tamil = "$tamilMonth ${info.tamilDate.dayOfMonth}"
                             setTextViewText(R.id.widget_next_festival_date, "$gregorian • $tamil")
                             val daysLeft = Days.daysBetween(today, date).days
                             setTextViewText(

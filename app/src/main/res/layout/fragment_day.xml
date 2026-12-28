@@ -13,8 +13,8 @@
         android:background="@color/yaazh_emerald_dark"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="8dp">
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
 
         <ImageButton
             android:id="@+id/day_back_btn"
@@ -66,10 +66,10 @@
             <RelativeLayout
                 android:id="@+id/day_hero_card"
                 android:layout_width="match_parent"
-                android:layout_height="118dp"
+                android:layout_height="148dp"
                 android:background="@drawable/bg_yaazh_sunlit_day_banner"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="10dp">
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="12dp">
 
                 <ImageView
                     android:id="@+id/top_left_arrow"
@@ -80,7 +80,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:padding="6dp"
                     android:src="@drawable/ic_chevron_left_vector"
-                    app:tint="@color/yaazh_emerald_dark" />
+                    app:tint="@color/yaazh_emerald_dark"
+                    android:contentDescription="@string/accessibility_previous" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/top_value"
@@ -103,17 +104,17 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:textColor="@color/yaazh_emerald_dark"
-                        android:textSize="18sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/day_tamil_weekday_sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="4dp"
                         android:gravity="center"
                         android:textColor="@color/yaazh_text_primary"
-                        android:textSize="14sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -122,9 +123,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:gravity="center"
-                        android:textColor="@color/yaazh_text_gold"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:textColor="@color/yaazh_text_primary" android:textSize="15sp" android:textStyle="bold" />
                 </LinearLayout>
 
                 <ImageView
@@ -136,7 +135,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:padding="6dp"
                     android:src="@drawable/ic_chevron_right_vector"
-                    app:tint="@color/yaazh_emerald_dark" />
+                    app:tint="@color/yaazh_emerald_dark"
+                    android:contentDescription="@string/accessibility_next" />
             </RelativeLayout>
 
             <!-- Today's Panchangam Section Title Row -->
@@ -196,7 +196,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/yaazh_tithi"
                             android:textColor="@color/yaazh_text_gold"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -223,7 +223,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/yaazh_nakshatra"
                             android:textColor="@color/yaazh_text_gold"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -256,7 +256,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/yaazh_yogam"
                             android:textColor="@color/yaazh_text_gold"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -283,7 +283,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/yaazh_karanam"
                             android:textColor="@color/yaazh_text_gold"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -316,7 +316,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/yaazh_rahu_kalam"
                             android:textColor="@color/yaazh_rahu_amber"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -343,7 +343,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/yaazh_yamagandam"
                             android:textColor="@color/yaazh_rahu_amber"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -355,6 +355,16 @@
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/day_panchangam_extra_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="3"
+                    android:textColor="@color/yaazh_text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Today's Special Highlight Card -->
@@ -396,6 +406,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="2"
                         android:textColor="@color/yaazh_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -429,7 +441,18 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <org.fossify.commons.views.MyRecyclerView
+                    <TextView
+            android:id="@+id/day_events_empty_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="@string/yaazh_no_events_today"
+            android:textColor="@color/yaazh_text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <org.fossify.commons.views.MyRecyclerView
                 android:id="@+id/day_events"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

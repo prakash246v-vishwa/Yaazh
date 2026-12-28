@@ -83,7 +83,7 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCityPickerBtn,
             binding.moreManageCalendarsBtn
         )
-        titles.forEach { it.setTextColor(palette.primaryColor) }
+        titles.forEach { it.setTextColor(palette.headingColor) }
 
         val subtitles = listOf(
             binding.moreGoogleSyncSubtitle,
@@ -103,7 +103,7 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCityPickerIcon,
             binding.moreManageCalendarsIcon
         )
-        icons.forEach { it.setColorFilter(palette.primaryColor) }
+        icons.forEach { it.setColorFilter(palette.headingColor) }
 
         val chevrons = listOf(
             binding.moreGoogleSyncChevron,

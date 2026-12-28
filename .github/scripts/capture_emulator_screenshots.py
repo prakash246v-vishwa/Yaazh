@@ -179,14 +179,16 @@ def main(argv: list[str]) -> int:
     tap_by_resource_id(root, "com.yaazh.calendar:id/nav_calendar")
     root = capture(out_dir, "09_calendar_returned.png")
 
-    # Screen 5: Add / Edit Event (launch via Month FAB -> Event, hide IME to show full form + CTA)
+    # Screen 5: Add / Edit Event (launch via Month FAB -> Event, hide IME only if shown)
     if tap_by_resource_id(root, "com.yaazh.calendar:id/calendar_fab"):
         time.sleep(1.2)
         fab_root = dump_ui()
         if not tap_by_resource_id(fab_root, "com.yaazh.calendar:id/fab_event_label"):
-            tap_by_text(fab_root, "Event")
+            tap_by_text(fab_root, ("Event", "நிகழ்வு"))
         time.sleep(1.5)
-        adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
+        if "mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False).stdout:
+            adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
+            time.sleep(0.8)
         capture(out_dir, "13_add_event_view.png")
         adb("shell", "input", "keyevent", "KEYCODE_BACK", check=False)
         time.sleep(1.5)
@@ -203,6 +205,7 @@ def main(argv: list[str]) -> int:
         for back_id in (
             "com.yaazh.calendar:id/day_back_btn",
             "com.yaazh.calendar:id/week_back_btn",
+            "com.yaazh.calendar:id/year_back_btn",
             "com.yaazh.calendar:id/panchangam_back_btn",
         ):
             if tap_by_resource_id(cur_root, back_id):
@@ -256,7 +259,31 @@ def main(argv: list[str]) -> int:
                         more_root = dump_ui()
                         if tap_by_resource_id(more_root, "com.yaazh.calendar:id/more_settings_btn"):
                             time.sleep(1.5)
-                            capture(out_dir, "16_dark_theme_settings.png")
+                            settings_root = capture(out_dir, "16_dark_theme_settings.png")
+                            if tap_by_text(settings_root, ("மொழி", "Language")):
+                                time.sleep(1.0)
+                                lang_root = dump_ui()
+                                if tap_by_text(lang_root, "English Only"):
+                                    time.sleep(1.8)
+                                    capture(out_dir, "17_english_settings.png")
+                                    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                                    time.sleep(1.2)
+                                    en_root = dump_ui()
+                                    if tap_by_resource_id(en_root, "com.yaazh.calendar:id/nav_calendar"):
+                                        en_cal = capture(out_dir, "18_english_month.png")
+                                        if open_chooser(en_cal):
+                                            time.sleep(1.2)
+                                            if tap_by_text(dump_ui(), ("Daily", "Daily view")):
+                                                en_day = capture(out_dir, "19_english_day.png")
+                                                tap_by_resource_id(en_day, "com.yaazh.calendar:id/day_back_btn")
+                                                time.sleep(1.2)
+                                        en_root = dump_ui()
+                                    if tap_by_resource_id(en_root, "com.yaazh.calendar:id/nav_panchangam"):
+                                        en_root = capture(out_dir, "20_english_panchangam.png")
+                                    if tap_by_resource_id(en_root, "com.yaazh.calendar:id/nav_festivals"):
+                                        en_root = capture(out_dir, "21_english_festivals.png")
+                                    if tap_by_resource_id(en_root, "com.yaazh.calendar:id/nav_reminders"):
+                                        capture(out_dir, "22_english_reminders.png")
 
     print("All UI screenshots captured cleanly with zero Fossify fake-version dialogs.")
     return 0

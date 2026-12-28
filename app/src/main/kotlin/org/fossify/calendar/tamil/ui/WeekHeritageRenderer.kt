@@ -96,11 +96,12 @@ internal object WeekHeritageRenderer {
         rows: List<WeekDayModel>,
         onDayClick: (DateTime) -> Unit
     ) {
+        val palette = YaazhThemeHelper.getPalette(context)
         container.removeAllViews()
         rows.forEachIndexed { index, row ->
-            container.addView(buildRowView(context, row, onDayClick))
+            container.addView(buildRowView(context, row, palette, onDayClick))
             if (index < rows.lastIndex) {
-                container.addView(buildDivider(context))
+                container.addView(buildDivider(context, palette))
             }
         }
     }
@@ -108,6 +109,7 @@ internal object WeekHeritageRenderer {
     private fun buildRowView(
         context: Context,
         row: WeekDayModel,
+        palette: YaazhThemeHelper.HeritagePalette,
         onDayClick: (DateTime) -> Unit
     ): View {
         val rowLayout = LinearLayout(context).apply {
@@ -127,24 +129,38 @@ internal object WeekHeritageRenderer {
             setOnClickListener { onDayClick(row.dateTime) }
         }
 
-        rowLayout.addView(buildLeftDateColumn(context, row))
-        rowLayout.addView(buildRightContentColumn(context, row))
+        rowLayout.addView(buildLeftDateColumn(context, row, palette))
+        rowLayout.addView(buildRightContentColumn(context, row, palette))
         return rowLayout
     }
 
-    private fun buildLeftDateColumn(context: Context, row: WeekDayModel): LinearLayout {
+    private fun buildLeftDateColumn(
+        context: Context,
+        row: WeekDayModel,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ): LinearLayout {
         val sunBased = if (row.dateTime.dayOfWeek == DateTimeConstants.SUNDAY) 0 else row.dateTime.dayOfWeek
         val weekdayLabel = YaazhLabels.weekdayShort(context, sunBased)
         val isSunday = sunBased == 0
+        val defaultText = if (row.isToday) {
+            ContextCompat.getColor(context, R.color.yaazh_text_primary)
+        } else {
+            palette.textColor
+        }
+        val defaultMuted = if (row.isToday) {
+            ContextCompat.getColor(context, R.color.yaazh_text_secondary)
+        } else {
+            palette.mutedTextColor
+        }
         val dayColor = if (isSunday) {
             ContextCompat.getColor(context, R.color.yaazh_festival_crimson)
         } else {
-            ContextCompat.getColor(context, R.color.yaazh_text_primary)
+            defaultText
         }
         val weekColor = if (isSunday) {
             ContextCompat.getColor(context, R.color.yaazh_festival_crimson)
         } else {
-            ContextCompat.getColor(context, R.color.yaazh_text_secondary)
+            defaultMuted
         }
 
         return LinearLayout(context).apply {
@@ -171,20 +187,29 @@ internal object WeekHeritageRenderer {
         }
     }
 
-    private fun buildRightContentColumn(context: Context, row: WeekDayModel): LinearLayout {
+    private fun buildRightContentColumn(
+        context: Context,
+        row: WeekDayModel,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ): LinearLayout {
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(context, COL_GAP_DP)
             }
         }
+        val itemColor = if (row.isToday) {
+            ContextCompat.getColor(context, R.color.yaazh_text_primary)
+        } else {
+            palette.textColor
+        }
         val mode = context.config.tamilLanguageMode
         row.observances.forEach { obs ->
             val iconRes = YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
-            column.addView(buildItemLine(context, iconRes, obs.title.format(mode), null))
+            column.addView(buildItemLine(context, iconRes, obs.title.format(mode), itemColor, null))
         }
         row.events.forEach { event ->
-            val label = event.title
+            val label = YaazhEventTitleFormatter.displayTitle(context, event)
             val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
             val prefIconRes = YaazhEventIconPrefs.iconForTitle(context, event.title)
             val iconRes = when {
@@ -194,7 +219,7 @@ internal object WeekHeritageRenderer {
                     ?.illustrationRes ?: R.drawable.art_yaazh_bell
             }
             column.addView(
-                buildItemLine(context, iconRes, label) {
+                buildItemLine(context, iconRes, label, itemColor) {
                     Intent(context, EventActivity::class.java).apply {
                         putExtra(EVENT_ID, event.id)
                         putExtra(EVENT_OCCURRENCE_TS, event.startTS)
@@ -210,6 +235,7 @@ internal object WeekHeritageRenderer {
         context: Context,
         iconRes: Int,
         label: String,
+        textColor: Int,
         onClick: (() -> Unit)?
     ): View {
         return LinearLayout(context).apply {
@@ -230,7 +256,7 @@ internal object WeekHeritageRenderer {
                     text = label
                     textSize = ITEM_TEXT_SP
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(context, R.color.yaazh_text_primary))
+                    setTextColor(textColor)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -240,10 +266,10 @@ internal object WeekHeritageRenderer {
         }
     }
 
-    private fun buildDivider(context: Context): View {
+    private fun buildDivider(context: Context, palette: YaazhThemeHelper.HeritagePalette): View {
         return View(context).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, DIVIDER_HEIGHT_PX)
-            setBackgroundColor(ContextCompat.getColor(context, R.color.yaazh_warm_cream_border))
+            setBackgroundColor(palette.borderColor)
         }
     }
 

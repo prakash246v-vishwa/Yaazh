@@ -104,7 +104,7 @@ class GoogleSyncActivity : SimpleActivity() {
             "CalDAV / சிஸ்டம் காலண்டர்கள் (DAVx5 / Nextcloud) →",
             "CalDAV / Non-Google System Calendars (DAVx5 / Nextcloud) →"
         )
-        binding.googleSyncCaldavBtn.setTextColor(palette.primaryColor)
+        binding.googleSyncCaldavBtn.setTextColor(palette.headingColor)
         YaazhThemeHelper.styleCard(binding.googleSyncCaldavBtn, palette)
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
             binding.googleSyncConfigBanner.beVisible()
@@ -294,7 +294,7 @@ class GoogleSyncActivity : SimpleActivity() {
 
     private fun loadProviderAccounts() {
         val palette = YaazhThemeHelper.getPalette(this)
-        binding.googleProviderSectionTitle.setTextColor(palette.primaryColor)
+        binding.googleProviderSectionTitle.setTextColor(palette.headingColor)
         val hasRead = ContextCompat.checkSelfPermission(
             this, Manifest.permission.READ_CALENDAR
         ) == PackageManager.PERMISSION_GRANTED

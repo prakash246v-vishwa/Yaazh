@@ -49,7 +49,12 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private fun setupIntent(context: Context, views: RemoteViews, action: String, id: Int) {
         Intent(context, MyWidgetMonthlyProvider::class.java).apply {
             this.action = action
-            val pendingIntent = PendingIntent.getBroadcast(context, 0, this, PendingIntent.FLAG_IMMUTABLE)
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                id,
+                this,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             views.setOnClickPendingIntent(id, pendingIntent)
         }
     }
@@ -58,7 +63,12 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         (context.getLaunchIntent() ?: Intent(context, SplashActivity::class.java)).apply {
             putExtra(DAY_CODE, dayCode)
             putExtra(VIEW_TO_OPEN, MONTHLY_VIEW)
-            val pendingIntent = PendingIntent.getActivity(context, Integer.parseInt(dayCode.substring(0, 6)), this, PendingIntent.FLAG_IMMUTABLE)
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                Integer.parseInt(dayCode.substring(0, 6)),
+                this,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             views.setOnClickPendingIntent(id, pendingIntent)
         }
     }
@@ -67,7 +77,12 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         (context.getLaunchIntent() ?: Intent(context, SplashActivity::class.java)).apply {
             putExtra(DAY_CODE, dayCode)
             putExtra(VIEW_TO_OPEN, DAILY_VIEW)
-            val pendingIntent = PendingIntent.getActivity(context, Integer.parseInt(dayCode), this, PendingIntent.FLAG_IMMUTABLE)
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                Integer.parseInt(dayCode),
+                this,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             views.setOnClickPendingIntent(id, pendingIntent)
         }
     }
@@ -162,6 +177,8 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
             }
         }
 
+        val tamilRepo = TamilPackRepository(context)
+        val selectedCity = CityRepository.getSelectedCity(context)
         for (i in days.indices) {
             val day = days[i]
             val eventRowHeight = weekRowHeights[i / COLUMN_COUNT]
@@ -174,7 +191,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
             val currTextColor = if (day.isThisMonth) dayTextColor else weakTextColor
             val id = res.getIdentifier("day_$i", "id", packageName)
             views.removeAllViews(id)
-            addDayNumber(context, views, day, currTextColor, id)
+            addDayNumber(context, views, day, currTextColor, id, tamilRepo, selectedCity)
             setupDayOpenIntent(context, views, id, day.code)
 
             for (slotEvent in daySlotLists[i]) {
@@ -276,14 +293,26 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         }
     }
 
-    private fun addDayNumber(context: Context, views: RemoteViews, day: DayMonthly, textColor: Int, id: Int) {
+    private fun addDayNumber(
+        context: Context,
+        views: RemoteViews,
+        day: DayMonthly,
+        textColor: Int,
+        id: Int,
+        tamilRepo: TamilPackRepository,
+        selectedCity: org.fossify.calendar.tamil.models.CityLocation,
+    ) {
         val newRemoteView = RemoteViews(context.packageName, R.layout.day_monthly_number_view).apply {
             setText(R.id.day_monthly_number_id, day.value.toString())
-            val tamilDay = TamilFormatter.parseDayCode(day.code)?.let { date ->
-                runCatching {
-                    TamilPackRepository(context).getDayInfo(date, CityRepository.getSelectedCity(context))
-                        .tamilDate.dayOfMonth.toString()
-                }.getOrNull()
+            val tamilDay = if (day.isThisMonth) {
+                TamilFormatter.parseDayCode(day.code)?.let { date ->
+                    runCatching {
+                        tamilRepo.getDayInfo(date, selectedCity)
+                            .tamilDate.dayOfMonth.toString()
+                    }.getOrNull()
+                }
+            } else {
+                null
             }
             if (tamilDay != null) {
                 setText(R.id.widget_tamil_day_number, tamilDay)
@@ -292,13 +321,14 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_tamil_day_number, View.GONE)
             }
             setTextSize(R.id.day_monthly_number_id, context.getWidgetFontSize() - 3f)
-
             if (day.isToday) {
                 setTextColor(R.id.day_monthly_number_id, textColor.getContrastColor())
+                setTextColor(R.id.widget_tamil_day_number, textColor.getContrastColor())
                 setViewVisibility(R.id.day_monthly_number_background, View.VISIBLE)
                 setInt(R.id.day_monthly_number_background, "setColorFilter", textColor)
             } else {
                 setTextColor(R.id.day_monthly_number_id, textColor)
+                setTextColor(R.id.widget_tamil_day_number, textColor)
                 setViewVisibility(R.id.day_monthly_number_background, View.GONE)
             }
         }
@@ -317,7 +347,16 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 val layoutId = if (showGrid) R.layout.fragment_month_widget_grid else R.layout.fragment_month_widget
 
                 val views = RemoteViews(context.packageName, layoutId)
-                views.setText(R.id.top_value, month)
+                val tamilMonth = runCatching {
+                    val lastInMonth = days.lastOrNull { it.isThisMonth }
+                    lastInMonth?.let { TamilFormatter.parseDayCode(it.code) }?.let { d ->
+                        val city = CityRepository.getSelectedCity(context)
+                        val td = TamilPackRepository(context).getDayInfo(d, city).tamilDate
+                        org.fossify.calendar.tamil.ui.YaazhLabels.pickCompact(context, td.month.ta, td.month.en)
+                    }
+                }.getOrNull()
+                val headerMonth = if (!tamilMonth.isNullOrBlank()) "$tamilMonth • $month" else month
+                views.setText(R.id.top_value, headerMonth)
 
                 views.applyColorFilter(R.id.widget_month_background, context.config.widgetBgColor)
 

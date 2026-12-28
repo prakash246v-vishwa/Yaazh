@@ -476,20 +476,36 @@ class FestivalsVirathamFragment : Fragment() {
     private fun buildVirathamTypeRows(): List<VirathamTypeRow> {
         val ctx = context ?: return emptyList()
         val today = LocalDate.now()
+        val city = CityRepository.getSelectedCity(ctx)
         val grouped = cachedRows.filter { it.virathamTypeKey != null }.groupBy { it.virathamTypeKey }
+        val nextUpcomingMap = if (selectedYear == today.year) {
+            findCrossYearNextVirathamDates(city, today)
+        } else {
+            emptyMap()
+        }
         return VirathamType.entries.map { type ->
             val rowsForType = grouped[type.key].orEmpty().sortedBy { it.date }
             val config = configFor(type.key)
             val dates = rowsForType.map { it.date }
             val enabledCount = VirathamOccurrencePlanner.enabledCount(config, cachedOverrides, dates)
-            val nextRow = rowsForType.firstOrNull { row ->
+            val nextEnabledRow = rowsForType.firstOrNull { row ->
                 !row.date.isBefore(today) &&
                     VirathamOccurrencePlanner.isEnabledForDate(config, cachedOverrides, row.date)
             }
-            val nextText = if (nextRow != null) {
-                YaazhLabels.pickCompact(ctx, "அடுத்தது: ", "Next: ") + nextRow.dateSummary
+            val nextAnyRow = rowsForType.firstOrNull { row -> !row.date.isBefore(today) }
+            val nextSummary = nextEnabledRow?.dateSummary
+                ?: nextAnyRow?.dateSummary
+                ?: nextUpcomingMap[type.key]?.let { d ->
+                    val td = TamilDateCalculator.computeTamilDate(d, city)
+                    val dateStr = "%02d-%02d-%04d".format(d.dayOfMonth, d.monthOfYear, d.year)
+                    val wd = YaazhLabels.pickCompact(ctx, td.weekdayShort.ta, td.weekdayShort.en)
+                    val tm = YaazhLabels.pickCompact(ctx, td.month.ta, td.month.en)
+                    "$dateStr • $tm ${td.dayOfMonth} • $wd"
+                }
+            val nextText = if (nextSummary != null) {
+                YaazhLabels.pickCompact(ctx, "அடுத்தது: ", "Next: ") + nextSummary
             } else {
-                YaazhLabels.pickCompact(ctx, "வரவிருக்கும் தேதி இல்லை", "No upcoming enabled date")
+                YaazhLabels.pickCompact(ctx, "இந்த ஆண்டில் மேலும் இல்லை", "No remaining dates in $selectedYear")
             }
             val countText = YaazhLabels.pickCompact(
                 ctx,
@@ -507,6 +523,24 @@ class FestivalsVirathamFragment : Fragment() {
         }
     }
 
+    private fun findCrossYearNextVirathamDates(
+        city: org.fossify.calendar.tamil.models.CityLocation,
+        today: LocalDate,
+    ): Map<String, LocalDate> {
+        val result = HashMap<String, LocalDate>()
+        val targetCount = VirathamType.entries.size
+        for (offset in 0..CROSS_YEAR_LOOKAHEAD_DAYS) {
+            if (result.size >= targetCount) break
+            val candidate = today.plusDays(offset)
+            val td = TamilDateCalculator.computeTamilDate(candidate, city)
+            val pan = PanchangamCalculator.computePanchangam(candidate, city)
+            VirathamRulesEngine.detectObservances(td, pan)
+                .mapNotNull { it.virathamType?.key }
+                .forEach { key -> result.putIfAbsent(key, candidate) }
+        }
+        return result
+    }
+
     private fun configureDetailBar(palette: YaazhThemeHelper.HeritagePalette, typeKey: String) {
         val ctx = context ?: return
         val config = configFor(typeKey)
@@ -514,7 +548,7 @@ class FestivalsVirathamFragment : Fragment() {
         YaazhThemeHelper.styleCard(binding.virathamDetailBar, palette)
         binding.virathamDetailTitle.text = YaazhThemeHelper.formatBilingual(ctx, type.title)
         binding.virathamDetailTitle.setTextColor(palette.textColor)
-        binding.virathamDetailBackBtn.setTextColor(palette.primaryColor)
+        binding.virathamDetailBackBtn.setTextColor(palette.headingColor)
         binding.virathamAllLabel.text = YaazhLabels.pickCompact(ctx, "அனைத்தும்", "All")
         binding.virathamAllLabel.setTextColor(palette.textColor)
         binding.virathamEveLabel.text = YaazhLabels.pickCompact(ctx, "முதல் நாள் அறிவிப்பு", "Eve reminder")
@@ -665,7 +699,7 @@ class FestivalsVirathamFragment : Fragment() {
             .create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(palette.cardColor))
         dialog.show()
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.primaryColor)
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.headingColor)
         dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(palette.mutedTextColor)
     }
 
@@ -741,7 +775,7 @@ class FestivalsVirathamFragment : Fragment() {
             b.observanceTitle.text = row.title
             b.observanceTitle.setTextColor(palette.textColor)
             b.observanceDates.text = row.dateSummary
-            b.observanceDates.setTextColor(palette.primaryColor)
+            b.observanceDates.setTextColor(palette.headingColor)
             b.observanceDesc.text = row.description
             b.observanceDesc.setTextColor(palette.mutedTextColor)
             b.observanceAddBtn.setTextColor(palette.accentColor)
@@ -779,7 +813,7 @@ class FestivalsVirathamFragment : Fragment() {
             b.virathamTypeTitle.text = YaazhThemeHelper.formatBilingual(ctx, row.type.title)
             b.virathamTypeTitle.setTextColor(palette.textColor)
             b.virathamTypeNext.text = row.nextText
-            b.virathamTypeNext.setTextColor(palette.primaryColor)
+            b.virathamTypeNext.setTextColor(palette.headingColor)
             b.virathamTypeCount.text = row.countText
             b.virathamTypeCount.setTextColor(palette.mutedTextColor)
             b.virathamTypeSwitch.setOnCheckedChangeListener(null)
@@ -829,7 +863,7 @@ class FestivalsVirathamFragment : Fragment() {
             b.virathamOccurrenceTitle.text = row.title
             b.virathamOccurrenceTitle.setTextColor(palette.textColor)
             b.virathamOccurrenceDate.text = row.dateSummary
-            b.virathamOccurrenceDate.setTextColor(palette.primaryColor)
+            b.virathamOccurrenceDate.setTextColor(palette.headingColor)
             val notes = VirathamOccurrencePlanner.resolveNotes(config, overrides, row.date)
             if (notes.isBlank()) {
                 b.virathamOccurrenceNotes.visibility = View.GONE
@@ -864,6 +898,7 @@ class FestivalsVirathamFragment : Fragment() {
         private const val MIN_SUPPORTED_YEAR = 2026
         private const val MAX_SUPPORTED_YEAR = 2028
         private const val COLLAPSED_LIMIT = 15
+        private const val CROSS_YEAR_LOOKAHEAD_DAYS = 120
         private const val TAB_PILL_CORNER_DP = 20f
         private const val SEARCH_INPUT_CORNER_DP = 12f
         private val SUPPORTED_YEARS = listOf(2026, 2027, 2028)
@@ -915,7 +950,7 @@ private object OccasionDetailDialogHelper {
             text = row.dateSummary
             textSize = DATE_SP
             gravity = Gravity.CENTER
-            setTextColor(palette.primaryColor)
+            setTextColor(palette.headingColor)
             setPadding(0, gap / 2, 0, 0)
         }
         root.addView(dateView)
@@ -939,7 +974,7 @@ private object OccasionDetailDialogHelper {
             .create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(palette.cardColor))
         dialog.show()
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.primaryColor)
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.headingColor)
         dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(palette.mutedTextColor)
     }
 }

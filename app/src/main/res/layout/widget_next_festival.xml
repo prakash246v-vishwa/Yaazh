@@ -23,7 +23,7 @@
             android:id="@+id/widget_next_festival_icon"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:contentDescription="@null" />
+            android:contentDescription="@string/yaazh_next_festival" />
 
         <TextView
             android:id="@+id/widget_next_festival_name"

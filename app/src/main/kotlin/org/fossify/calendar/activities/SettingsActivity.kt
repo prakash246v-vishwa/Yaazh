@@ -310,7 +310,8 @@ class SettingsActivity : SimpleActivity() {
         setupYaazhSettings()
         setupScreen9OverviewCards()
 
-        val sectionColor = androidx.core.content.ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
+        val settingsPalette = YaazhThemeHelper.getPalette(this)
+        val sectionColor = settingsSectionHeaderColor(settingsPalette)
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsYaazhSectionLabel,
@@ -1553,6 +1554,7 @@ class SettingsActivity : SimpleActivity() {
                 settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
                 setupScreen9OverviewCards()
                 org.fossify.calendar.tamil.ui.YaazhLocaleHelper.applyAppLocale(this@SettingsActivity)
+                updateWidgets()
                 recreate()
             }
         }
@@ -1611,7 +1613,11 @@ class SettingsActivity : SimpleActivity() {
             getString(org.fossify.commons.R.string.settings)
         )
         binding.settingsToolbar.setTitleTextColor(palette.textColor)
-        binding.settingsToolbar.navigationIcon?.setTint(palette.textColor)
+        binding.settingsToolbar.setNavigationIconTint(palette.textColor)
+        binding.settingsToolbar.navigationIcon = binding.settingsToolbar.navigationIcon?.mutate()?.apply {
+            clearColorFilter()
+            setTint(palette.textColor)
+        }
         binding.settingsNestedScrollview.setBackgroundColor(palette.backgroundColor)
         binding.settingsHolder.setBackgroundColor(palette.backgroundColor)
         YaazhSettingsOverviewBuilder.populate(
@@ -1687,7 +1693,13 @@ class SettingsActivity : SimpleActivity() {
         palette: YaazhThemeHelper.HeritagePalette,
         sectionLabelIds: Set<Int>,
     ): Int {
-        return if (viewId in sectionLabelIds) palette.primaryColor else palette.textColor
+        return if (viewId in sectionLabelIds) settingsSectionHeaderColor(palette) else palette.textColor
+    }
+
+    private fun settingsSectionHeaderColor(palette: YaazhThemeHelper.HeritagePalette): Int {
+        val isLightBackground =
+            androidx.core.graphics.ColorUtils.calculateLuminance(palette.backgroundColor) > LIGHT_LUMINANCE_THRESHOLD
+        return if (isLightBackground) palette.primaryColor else palette.accentColor
     }
 
     private fun colorSettingsDivider(view: View, palette: YaazhThemeHelper.HeritagePalette) {

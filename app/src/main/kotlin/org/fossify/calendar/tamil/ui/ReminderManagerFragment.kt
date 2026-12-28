@@ -52,6 +52,7 @@ private object VirathamNextOccurrence {
     fun buildNextMap(
         ctx: Context,
         configs: List<VirathamReminderEntity>,
+        includeDisabledFallback: Boolean = false,
     ): Map<String, LocalDate> {
         if (configs.isEmpty()) return emptyMap()
         val db = YaazhDatabase.getInstance(ctx)
@@ -59,6 +60,7 @@ private object VirathamNextOccurrence {
             .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
         val configsByKey = configs.associateBy { it.typeKey }
         val result = HashMap<String, LocalDate>()
+        val fallbackDates = HashMap<String, LocalDate>()
         val city = CityRepository.getSelectedCity(ctx)
         val today = LocalDate.now()
         for (offset in 0..LOOKAHEAD_DAYS) {
@@ -72,10 +74,18 @@ private object VirathamNextOccurrence {
                     val typeKey = obs.virathamType!!.key
                     if (typeKey in result) return@forEach
                     val config = configsByKey[typeKey] ?: return@forEach
+                    if (includeDisabledFallback && typeKey !in fallbackDates) {
+                        fallbackDates[typeKey] = candidate
+                    }
                     if (VirathamOccurrencePlanner.isEnabledForDate(config, overrides, candidate)) {
                         result[typeKey] = candidate
                     }
                 }
+        }
+        if (includeDisabledFallback) {
+            fallbackDates.forEach { (key, date) ->
+                result.putIfAbsent(key, date)
+            }
         }
         return result
     }
@@ -161,7 +171,11 @@ private object ReminderEventFilter {
         now: Long,
     ): ReminderManagerFragment.ReminderRow.EventRow {
         val dateStr = Formatter.getDateFromCode(ctx, Formatter.getDayCodeFromTS(ev.startTS))
-        val timeStr = if (ev.getIsAllDay()) "All-day" else Formatter.getTimeFromTS(ctx, ev.startTS)
+        val timeStr = if (ev.getIsAllDay()) {
+            YaazhLabels.pickCompact(ctx, "முழு நாள்", "All-day")
+        } else {
+            Formatter.getTimeFromTS(ctx, ev.startTS)
+        }
         val remCount = ev.getReminders().size
         val remText = if (remCount > 0) " • 🔔 $remCount" else ""
         val snoozeTag = if (state != null && state.snoozedUntilTs > now) {
@@ -265,7 +279,11 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
             ctx,
             "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய நினைவூட்டல்' அழுத்தி சேர்க்கலாம்.",
-            "No reminders in this tab yet. Tap + New Reminder to schedule one."
+            YaazhLabels.pickCompact(
+                requireContext(),
+                "இந்த பிரிவில் நினைவூட்டல்கள் இல்லை. + புதிய நினைவூட்டல் அழுத்தி ஒன்றை சேர்க்கவும்.",
+                "No reminders in this tab yet. Tap + New Reminder to schedule one."
+            )
         )
 
         val buttons = listOf(
@@ -301,7 +319,7 @@ class ReminderManagerFragment : Fragment() {
             val entities = db.virathamReminderDao().getAll()
             val overrides = db.virathamOccurrenceDao().getAll()
                 .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
-            val nextDates = VirathamNextOccurrence.buildNextMap(ctx, entities)
+            val nextDates = VirathamNextOccurrence.buildNextMap(ctx, entities, includeDisabledFallback = true)
             val rows = entities.map { entity ->
                 val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
                 val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
@@ -347,7 +365,9 @@ class ReminderManagerFragment : Fragment() {
                 val virathamRows = if (tab == TAB_UPCOMING) {
                     val overrides = YaazhDatabase.getInstance(ctx).virathamOccurrenceDao().getAll()
                         .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
-                    val nextDates = VirathamNextOccurrence.buildNextMap(ctx, shownVirathams)
+                    val nextDates = VirathamNextOccurrence.buildNextMap(
+                        ctx, shownVirathams, includeDisabledFallback = true
+                    )
                     shownVirathams.map { entity ->
                         val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
                         val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
@@ -395,6 +415,9 @@ class ReminderManagerFragment : Fragment() {
                         ensureBackgroundThread {
                             YaazhDatabase.getInstance(ctx).virathamReminderDao().upsert(entity.copy(enabled = checked))
                             VirathamAlarmScheduler.rescheduleAll(ctx)
+                            activity?.runOnUiThread {
+                                if (_binding != null) loadData()
+                            }
                         }
                     },
                     onVirathamClick = { typeKey ->
@@ -409,10 +432,28 @@ class ReminderManagerFragment : Fragment() {
                         }
                     },
                     onSnoozeEvent = { ev ->
-                        updateReminderState(ev, getNowSeconds() + SNOOZE_ONE_HOUR_SEC, false, "Snoozed 1 hour")
+                        updateReminderState(
+                            ev,
+                            getNowSeconds() + SNOOZE_ONE_HOUR_SEC,
+                            false,
+                            YaazhLabels.pickCompact(
+                                requireContext(),
+                                "1 மணி நேரம் ஒத்திவைக்கப்பட்டது",
+                                "Snoozed 1 hour"
+                            )
+                        )
                     },
                     onCompleteEvent = { ev ->
-                        updateReminderState(ev, 0L, true, "Marked completed")
+                        updateReminderState(
+                            ev,
+                            0L,
+                            true,
+                            YaazhLabels.pickCompact(
+                                requireContext(),
+                                "முடிந்ததாக குறிக்கப்பட்டது",
+                                "Marked completed"
+                            )
+                        )
                     }
                 )
             }

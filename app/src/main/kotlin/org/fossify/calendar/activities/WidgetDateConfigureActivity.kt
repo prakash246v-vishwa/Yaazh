@@ -10,6 +10,7 @@ import org.fossify.calendar.databinding.WidgetConfigDateBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.MyWidgetDateProvider
+import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.commons.dialogs.ColorPickerDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.IS_CUSTOMIZING_COLORS
@@ -45,7 +46,10 @@ class WidgetDateConfigureActivity : SimpleActivity() {
             configTextColor.setOnClickListener { pickTextColor() }
             configBgSeekbar.setColors(mTextColor, primaryColor, primaryColor)
             widgetDateLabel.text = Formatter.getTodayDayNumber()
-            widgetMonthLabel.text = Formatter.getCurrentMonthShort()
+            widgetMonthLabel.text = YaazhLabels.gregorianMonth(
+                this@WidgetDateConfigureActivity,
+                org.joda.time.LocalDate.now().monthOfYear
+            )
         }
     }
 

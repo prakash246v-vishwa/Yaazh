@@ -615,18 +615,10 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         intent.removeExtra(VIEW_TO_OPEN)
         intent.removeExtra(DAY_CODE)
         if (dayCodeToOpen.isNotEmpty()) {
-            binding.calendarFab.beVisible()
-            if (viewToOpen == DAILY_VIEW) {
-                config.storedView = MONTHLY_VIEW
-                val dateTime = Formatter.getDateTimeFromCode(dayCodeToOpen)
-                openPanchangamForDay(
-                    org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
-                )
-                return true
-            }
             if (viewToOpen != LAST_VIEW) {
                 config.storedView = viewToOpen
             }
+            binding.calendarFab.beVisibleIf(shouldShowCalendarFab(config.storedView))
             updateViewPager(dayCodeToOpen)
             return true
         }
@@ -1175,15 +1167,6 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun updateView(view: Int) {
-        if (view == DAILY_VIEW) {
-            val dateCode = getDateCodeToDisplay(DAILY_VIEW)
-            val dateTime = dateCode?.let { Formatter.getDateTimeFromCode(it) } ?: DateTime()
-            config.storedView = MONTHLY_VIEW
-            openPanchangamForDay(
-                org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
-            )
-            return
-        }
         binding.calendarFab.beVisibleIf(shouldShowCalendarFab(view))
         val dateCode = getDateCodeToDisplay(view)
         config.storedView = view
@@ -1330,15 +1313,19 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     fun openDayFromMonthly(dateTime: DateTime) {
-        openPanchangamForDay(
-            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
-        )
+        openDayView(Formatter.getDayCodeFromDateTime(dateTime))
     }
 
     fun openDayFromWeekly(dateTime: DateTime) {
-        openPanchangamForDay(
-            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
-        )
+        openDayView(Formatter.getDayCodeFromDateTime(dateTime))
+    }
+
+    private fun openDayView(dayCode: String) {
+        switchBottomTab(TAB_CALENDAR)
+        binding.calendarFab.beGone()
+        config.storedView = DAILY_VIEW
+        checkSwipeRefreshAvailability()
+        updateViewPager(dayCode)
     }
 
     private fun getFragmentsHolder() = when (config.storedView) {
@@ -1604,11 +1591,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun openDayAt(timestamp: Long) {
         val dayCode = Formatter.getDayCodeFromTS(timestamp / 1000L)
-        val dateTime = Formatter.getDateTimeFromCode(dayCode)
-        config.storedView = MONTHLY_VIEW
-        openPanchangamForDay(
-            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
-        )
+        openDayView(dayCode)
     }
 
     private fun setupYaazhBottomNav() {

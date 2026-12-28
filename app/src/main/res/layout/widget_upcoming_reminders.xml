@@ -29,17 +29,19 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="வரவிரclinginningினi events"
+                android:text="@string/widget_upcoming_reminders"
                 android:textColor="@color/yaazh_antique_gold_bright"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/widget_upcoming_add"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@null"
                 android:contentDescription="@string/create_new_event"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
                 tools:ignore="ContentDescription" />
         </LinearLayout>
 
@@ -49,7 +51,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="வரவिरunning events"
+            android:text="@string/no_upcoming_events"
             android:textColor="@color/yaazh_text_secondary"
             android:textSize="13sp" />
 

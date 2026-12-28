@@ -25,7 +25,11 @@ class DateConverterActivity : SimpleActivity() {
 
         val palette = YaazhThemeHelper.getPalette(this)
         binding.converterScroll.setBackgroundColor(palette.backgroundColor)
-        binding.converterTitle.setTextColor(palette.primaryColor)
+        binding.converterTitle.setTextColor(palette.headingColor)
+        binding.converterGregResult.setTextColor(palette.textColor)
+        binding.converterTamilResult.setTextColor(palette.textColor)
+        binding.converterTamilDayInput.setTextColor(palette.textColor)
+        binding.converterTamilYearInput.setTextColor(palette.textColor)
         YaazhThemeHelper.styleCard(binding.converterGregCard, palette)
         YaazhThemeHelper.styleCard(binding.converterTamilCard, palette)
 

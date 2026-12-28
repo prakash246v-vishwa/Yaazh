@@ -515,7 +515,11 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     @Suppress("CyclomaticComplexMethod", "MagicNumber")
-    private fun resolveDayNumberColor(startDay: DayMonthly, creamTile: Boolean): Int {
+    private fun resolveDayNumberColor(
+        startDay: DayMonthly,
+        creamTile: Boolean,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ): Int {
         val info = if (startDay.isThisMonth) tamilInfoMap[startDay.code] else null
         val govtColor = config.customColor(YAAZH_COLOR_GOVT_DATE)
         val festivalColor = config.customColor(YAAZH_COLOR_FESTIVAL_DATE)
@@ -530,6 +534,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         val isViratham = info?.observances?.any { it.virathamType != null } == true
         return when {
             !isPrintVersion && startDay.isToday && todayColor != 0 -> todayColor
+            !isPrintVersion && startDay.isToday && palette.isDark -> palette.accentColor
             !isPrintVersion && startDay.isToday && creamTile ->
                 context.getColor(R.color.yaazh_emerald_dark)
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()
@@ -546,8 +551,10 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
     }
 
     private fun getTextPaint(startDay: DayMonthly): Paint {
+        val palette = YaazhThemeHelper.getPalette(context)
         val useHeritageTodayTile = !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
-        var paintColor = resolveDayNumberColor(startDay, useHeritageTodayTile)
+        val creamTile = useHeritageTodayTile && !palette.isDark
+        var paintColor = resolveDayNumberColor(startDay, creamTile, palette)
 
         if (!startDay.isThisMonth) {
             paintColor = paintColor.adjustAlpha(MEDIUM_ALPHA)

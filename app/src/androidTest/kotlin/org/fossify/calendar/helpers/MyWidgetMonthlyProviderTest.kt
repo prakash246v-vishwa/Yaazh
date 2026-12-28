@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.joda.time.DateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -135,6 +136,14 @@ class MyWidgetMonthlyProviderTest {
     }
 
     @Test
+    fun tamilDayNumberUsesConfiguredTextColor() = instrumentation.runOnMainSync {
+        val root = render(listOf(event(1, 0, 3, "Trip")))
+        val tamilView = day(root, 0).findViewById<TextView>(R.id.widget_tamil_day_number)
+        assertNotNull(tamilView)
+        assertEquals(instrumentation.targetContext.config.widgetTextColor, tamilView!!.currentTextColor)
+    }
+
+    @Test
     fun updateCanBeBuiltOnTheEventLoaderThread() {
         assertNull(Looper.myLooper())
         val context = widgetContext(FONT_SIZE_MEDIUM, false, 1f)
@@ -155,7 +164,7 @@ class MyWidgetMonthlyProviderTest {
     private fun days(events: List<Event>) = (0 until 42).map { i ->
         val date = monthStart.plusDays(i)
         DayMonthly(
-            date.dayOfMonth, date.monthOfYear == 9, false, date.toString("yyyyMMdd"), date.weekOfWeekyear,
+            date.dayOfMonth, date.monthOfYear == monthStart.monthOfYear, false, date.toString("yyyyMMdd"), date.weekOfWeekyear,
             ArrayList(events.filter { it.startTS < date.plusDays(1).seconds() && it.endTS >= date.seconds() }),
             i, i % 7 >= 5
         )
@@ -175,6 +184,7 @@ class MyWidgetMonthlyProviderTest {
                 instrumentation.context.getSharedPreferences(name, mode)
         }.apply {
             config.fontSize = fontSize
+            config.widgetTextColor = instrumentation.targetContext.config.widgetTextColor
             config.showWeekNumbers = false
             config.highlightWeekends = false
             config.dimPastEvents = false
