@@ -28,6 +28,15 @@ internal object YaazhLiveTimeAdvisor {
         val compactChip: String,
     )
 
+    private data class WindowSpec(
+        val window: TimeWindow,
+        val kind: StatusKind,
+        val headTa: String,
+        val headEn: String,
+        val chipTa: String,
+        val chipEn: String,
+    )
+
     private val CHALDEAN_ORDER = listOf(
         Pair("சூரிய ஓரை", "Sun Hora") to false,
         Pair("சுக்கிர ஓரை", "Venus Hora") to true,
@@ -38,7 +47,6 @@ internal object YaazhLiveTimeAdvisor {
         Pair("செவ்வாய் ஓரை", "Mars Hora") to false
     )
 
-    // Mapping Calendar.SUNDAY(1)..Calendar.SATURDAY(7) to starting ruler index in CHALDEAN_ORDER
     private val DAY_LORD_INDEX = mapOf(
         Calendar.SUNDAY to 0,
         Calendar.MONDAY to 3,
@@ -55,13 +63,12 @@ internal object YaazhLiveTimeAdvisor {
         minuteOfDay: Int = currentMinuteOfDay(),
         calendarDayOfWeek: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK),
     ): LiveAdvice {
-        val use24h = context.config.use24HourFormat
         return evaluateRaw(
             isTamilPrimary = context.config.tamilLanguageMode != 1,
             panchangam = panchangam,
             minuteOfDay = minuteOfDay,
             calendarDayOfWeek = calendarDayOfWeek,
-            use24h = use24h
+            use24h = context.config.use24HourFormat
         )
     }
 
@@ -73,86 +80,85 @@ internal object YaazhLiveTimeAdvisor {
         use24h: Boolean,
     ): LiveAdvice {
         fun pick(ta: String, en: String): String = if (isTamilPrimary) ta else en
-        fun remainingText(window: TimeWindow): String {
-            val mins = (window.endMinutes - minuteOfDay).coerceAtLeast(1)
-            return pick("இன்னும் $mins நிமி.", "${mins}m left")
-        }
-
         val horaLabel = currentHoraLabel(isTamilPrimary, panchangam.sunriseMinutes, minuteOfDay, calendarDayOfWeek)
-        val nextGood = nextGoodWindow(panchangam, minuteOfDay)
-        val nextGoodStr = nextGood?.let { TamilFormatter.formatWindow(it, use24h) }
-
-        return when {
-            inWindow(panchangam.rahuKalam, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.CAUTION,
-                headline = pick("ராகு காலம் நடப்பில்", "Rahu Kalam Active"),
-                detail = buildString {
-                    append(remainingText(panchangam.rahuKalam))
-                    if (nextGoodStr != null) append(" • ${pick("அடுத்த நல்ல நேரம்", "Next Good")}: $nextGoodStr")
-                },
-                compactChip = pick("⚠ ராகு காலம்", "⚠ Rahu Active")
-            )
-            inWindow(panchangam.yamagandam, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.CAUTION,
-                headline = pick("எமகண்டம் நடப்பில்", "Yamagandam Active"),
-                detail = buildString {
-                    append(remainingText(panchangam.yamagandam))
-                    if (nextGoodStr != null) append(" • ${pick("அடுத்த நல்ல நேரம்", "Next Good")}: $nextGoodStr")
-                },
-                compactChip = pick("⚠ எமகண்டம்", "⚠ Yamagandam")
-            )
-            inWindow(panchangam.nallaNeramMorning, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.AUSPICIOUS,
-                headline = pick("நல்ல நேரம் நடப்பில் ✨", "Nalla Neram Active ✨"),
-                detail = "${remainingText(panchangam.nallaNeramMorning)} • $horaLabel",
-                compactChip = pick("✦ நல்ல நேரம்", "✦ Nalla Neram")
-            )
-            inWindow(panchangam.nallaNeramEvening, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.AUSPICIOUS,
-                headline = pick("மாலை நல்ல நேரம் ✨", "Evening Nalla Neram ✨"),
-                detail = "${remainingText(panchangam.nallaNeramEvening)} • $horaLabel",
-                compactChip = pick("✦ நல்ல நேரம்", "✦ Nalla Neram")
-            )
-            inWindow(panchangam.gowriMorning, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.AUSPICIOUS,
-                headline = pick("கௌரி நல்ல நேரம் ✨", "Gowri Nalla Neram ✨"),
-                detail = "${remainingText(panchangam.gowriMorning)} • $horaLabel",
-                compactChip = pick("✦ கௌரி நேரம்", "✦ Gowri Good")
-            )
-            inWindow(panchangam.gowriEvening, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.AUSPICIOUS,
-                headline = pick("மாலை கௌரி நல்ல நேரம் ✨", "Evening Gowri Active ✨"),
-                detail = "${remainingText(panchangam.gowriEvening)} • $horaLabel",
-                compactChip = pick("✦ கௌரி நேரம்", "✦ Gowri Good")
-            )
-            inWindow(panchangam.kuligai, minuteOfDay) -> LiveAdvice(
-                kind = StatusKind.NEUTRAL,
-                headline = pick("குளிகை நேரம்", "Kuligai Time"),
-                detail = "${remainingText(panchangam.kuligai)} • $horaLabel",
-                compactChip = pick("● குளிகை", "● Kuligai")
-            )
-            else -> {
-                val (namePair, isSubhaHora) = horaEntry(panchangam.sunriseMinutes, minuteOfDay, calendarDayOfWeek)
-                val horaName = pick(namePair.first, namePair.second)
-                val kind = if (isSubhaHora) StatusKind.AUSPICIOUS else StatusKind.NEUTRAL
-                val subhaTag = if (isSubhaHora) {
-                    pick("சுப ஓரை", "Auspicious Hora")
-                } else {
-                    pick("சாதாரண ஓரை", "Planetary Hora")
-                }
-                LiveAdvice(
-                    kind = kind,
-                    headline = "$horaName • $subhaTag",
-                    detail = if (nextGoodStr != null) {
-                        "${pick("அடுத்த நல்ல நேரம்", "Next Nalla Neram")}: $nextGoodStr"
-                    } else {
-                        horaName
-                    },
-                    compactChip = if (isSubhaHora) "✦ $horaName" else horaName
-                )
-            }
+        val nextGoodStr = nextGoodWindow(panchangam, minuteOfDay)?.let { TamilFormatter.formatWindow(it, use24h) }
+        val activeSpec = windowSpecs(panchangam).firstOrNull { inWindow(it.window, minuteOfDay) }
+        if (activeSpec != null) {
+            return formatActiveWindow(activeSpec, isTamilPrimary, minuteOfDay, horaLabel, nextGoodStr)
         }
+        val (namePair, isSubhaHora) = horaEntry(panchangam.sunriseMinutes, minuteOfDay, calendarDayOfWeek)
+        val horaName = pick(namePair.first, namePair.second)
+        val subhaTag = if (isSubhaHora) {
+            pick("சுப ஓரை", "Auspicious Hora")
+        } else {
+            pick("சாதாரண ஓரை", "Planetary Hora")
+        }
+        return LiveAdvice(
+            kind = if (isSubhaHora) StatusKind.AUSPICIOUS else StatusKind.NEUTRAL,
+            headline = "$horaName • $subhaTag",
+            detail = nextGoodStr?.let { "${pick("அடுத்த நல்ல நேரம்", "Next Nalla Neram")}: $it" } ?: horaName,
+            compactChip = if (isSubhaHora) "✦ $horaName" else horaName
+        )
     }
+
+    private fun formatActiveWindow(
+        spec: WindowSpec,
+        isTamilPrimary: Boolean,
+        minuteOfDay: Int,
+        horaLabel: String,
+        nextGoodStr: String?,
+    ): LiveAdvice {
+        val mins = (spec.window.endMinutes - minuteOfDay).coerceAtLeast(1)
+        val left = if (isTamilPrimary) "இன்னும் $mins நிமி." else "${mins}m left"
+        val detail = if (spec.kind == StatusKind.CAUTION) {
+            buildString {
+                append(left)
+                if (nextGoodStr != null) {
+                    val label = if (isTamilPrimary) "அடுத்த நல்ல நேரம்" else "Next Good"
+                    append(" • $label: $nextGoodStr")
+                }
+            }
+        } else {
+            "$left • $horaLabel"
+        }
+        return LiveAdvice(
+            kind = spec.kind,
+            headline = if (isTamilPrimary) spec.headTa else spec.headEn,
+            detail = detail,
+            compactChip = if (isTamilPrimary) spec.chipTa else spec.chipEn
+        )
+    }
+
+    private fun windowSpecs(p: PanchangamInfo): List<WindowSpec> = listOf(
+        WindowSpec(
+            p.rahuKalam, StatusKind.CAUTION,
+            "ராகு காலம் நடப்பில்", "Rahu Kalam Active", "⚠ ராகு காலம்", "⚠ Rahu Active"
+        ),
+        WindowSpec(
+            p.yamagandam, StatusKind.CAUTION,
+            "எமகண்டம் நடப்பில்", "Yamagandam Active", "⚠ எமகண்டம்", "⚠ Yamagandam"
+        ),
+        WindowSpec(
+            p.nallaNeramMorning, StatusKind.AUSPICIOUS,
+            "நல்ல நேரம் நடப்பில் ✨", "Nalla Neram Active ✨", "✦ நல்ல நேரம்", "✦ Nalla Neram"
+        ),
+        WindowSpec(
+            p.nallaNeramEvening, StatusKind.AUSPICIOUS,
+            "மாலை நல்ல நேரம் ✨", "Evening Nalla Neram ✨", "✦ நல்ல நேரம்", "✦ Nalla Neram"
+        ),
+        WindowSpec(
+            p.gowriMorning, StatusKind.AUSPICIOUS,
+            "கௌரி நல்ல நேரம் ✨", "Gowri Nalla Neram ✨", "✦ கௌரி நேரம்", "✦ Gowri Good"
+        ),
+        WindowSpec(
+            p.gowriEvening, StatusKind.AUSPICIOUS,
+            "மாலை கௌரி நல்ல நேரம் ✨", "Evening Gowri Active ✨", "✦ கௌரி நேரம்", "✦ Gowri Good"
+        ),
+        WindowSpec(
+            p.kuligai, StatusKind.NEUTRAL,
+            "குளிகை நேரம்", "Kuligai Time", "● குளிகை", "● Kuligai"
+        )
+    )
 
     private fun currentMinuteOfDay(): Int {
         val cal = Calendar.getInstance()

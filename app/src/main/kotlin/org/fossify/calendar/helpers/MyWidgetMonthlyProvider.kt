@@ -33,6 +33,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private val NEW_EVENT = "new_event"
 
     companion object {
+        private const val RGB_COLOR_MASK = 0x00FFFFFF
         private var targetDate = DateTime.now().withDayOfMonth(1)
     }
 
@@ -359,7 +360,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 views.setText(R.id.top_value, headerMonth)
 
                 val cfgBg = context.config.widgetBgColor
-                val untouchedWhite = (cfgBg and 0x00FFFFFF) == 0x00FFFFFF
+                val untouchedWhite = (cfgBg and RGB_COLOR_MASK) == RGB_COLOR_MASK
                 if (untouchedWhite) {
                     val style = YaazhWidgetStyleHelper.resolveForTextColor(context, textColor)
                     YaazhWidgetStyleHelper.applyCardBackground(views, R.id.widget_month_background, style)

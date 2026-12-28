@@ -169,7 +169,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
                     if (event == null) {
                         setViewVisibility(containerId, View.GONE)
                     } else {
-                        bindEventRow(
+                        bindUpcomingEventRow(
                             context = context,
                             views = this,
                             today = today,
@@ -184,48 +184,6 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
                 }
             }
         }
-    }
-
-    private fun bindEventRow(
-        context: Context,
-        views: RemoteViews,
-        today: LocalDate,
-        event: Event,
-        containerId: Int,
-        iconId: Int,
-        textId: Int,
-        badgeId: Int,
-        style: YaazhWidgetStyleHelper.WidgetStyle,
-    ) {
-        val eventDate = Formatter.getDateTimeFromTS(event.startTS).toLocalDate()
-        val daysLeft = Days.daysBetween(today, eventDate).days
-        val whenLabel = YaazhLabels.countdownLabel(context, daysLeft)
-        val rawTitle = YaazhEventTitleFormatter.displayTitle(context, event)
-        val title = rawTitle.ifBlank {
-            YaazhEventCategoryIcons.contentDescriptionForType(context, event.yaazhEventType)
-        }
-        val monthShort = YaazhLabels.gregorianMonth(context, eventDate.monthOfYear)
-        val fallbackIcon = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType).takeIf { it != 0 }
-            ?: YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
-            ?: R.drawable.art_yaazh_bell
-
-        views.setInt(containerId, "setBackgroundResource", style.innerCardDrawableRes)
-        views.setTextColor(textId, style.primaryTextColor)
-        views.setTextViewText(textId, "$title\n$monthShort ${eventDate.dayOfMonth}")
-        views.setInt(textId, "setMaxLines", 2)
-        views.setInt(badgeId, "setBackgroundResource", style.badgeBgDrawableRes)
-        views.setTextColor(badgeId, style.badgeTextColor)
-        views.setTextViewText(badgeId, whenLabel)
-
-        val bmp = YaazhArtworkHelper.getPersonalEventBitmap(
-            context, event.yaazhEventType, event.title, fallbackIcon
-        )
-        if (bmp != null) {
-            views.setImageViewBitmap(iconId, bmp)
-        } else {
-            views.setImageViewResource(iconId, fallbackIcon)
-        }
-        views.setViewVisibility(containerId, View.VISIBLE)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -305,4 +263,47 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         private const val KEY_CATEGORIES = "categories_"
         private const val KEY_BG = "bg_"
     }
+}
+
+@Suppress("LongParameterList")
+private fun bindUpcomingEventRow(
+    context: Context,
+    views: RemoteViews,
+    today: LocalDate,
+    event: Event,
+    containerId: Int,
+    iconId: Int,
+    textId: Int,
+    badgeId: Int,
+    style: YaazhWidgetStyleHelper.WidgetStyle,
+) {
+    val eventDate = Formatter.getDateTimeFromTS(event.startTS).toLocalDate()
+    val daysLeft = Days.daysBetween(today, eventDate).days
+    val whenLabel = YaazhLabels.countdownLabel(context, daysLeft)
+    val rawTitle = YaazhEventTitleFormatter.displayTitle(context, event)
+    val title = rawTitle.ifBlank {
+        YaazhEventCategoryIcons.contentDescriptionForType(context, event.yaazhEventType)
+    }
+    val monthShort = YaazhLabels.gregorianMonth(context, eventDate.monthOfYear)
+    val fallbackIcon = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType).takeIf { it != 0 }
+        ?: YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
+        ?: R.drawable.art_yaazh_bell
+
+    views.setInt(containerId, "setBackgroundResource", style.innerCardDrawableRes)
+    views.setTextColor(textId, style.primaryTextColor)
+    views.setTextViewText(textId, "$title\n$monthShort ${eventDate.dayOfMonth}")
+    views.setInt(textId, "setMaxLines", 2)
+    views.setInt(badgeId, "setBackgroundResource", style.badgeBgDrawableRes)
+    views.setTextColor(badgeId, style.badgeTextColor)
+    views.setTextViewText(badgeId, whenLabel)
+
+    val bmp = YaazhArtworkHelper.getPersonalEventBitmap(
+        context, event.yaazhEventType, event.title, fallbackIcon
+    )
+    if (bmp != null) {
+        views.setImageViewBitmap(iconId, bmp)
+    } else {
+        views.setImageViewResource(iconId, fallbackIcon)
+    }
+    views.setViewVisibility(containerId, View.VISIBLE)
 }

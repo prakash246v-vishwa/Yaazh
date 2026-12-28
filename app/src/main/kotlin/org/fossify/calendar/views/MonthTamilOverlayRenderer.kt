@@ -153,6 +153,19 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             else -> FontHelper.getTypeface(context)
         }
         goldBoxPaint.color = cfg.yaazhTileAccentColor
+        updateWeekdayPillPalette(cfg)
+        tamilDatePaint.textSize = smallerTextSize * TAMIL_TEXT_SCALE *
+            (cfg.scalePercent(YAAZH_SCALE_TAMIL_TEXT) / 100f)
+        festivalNamePaint.textSize = density * FESTIVAL_NAME_TEXT_DP *
+            (cfg.scalePercent(YAAZH_SCALE_FESTIVAL_NAME) / 100f)
+        tileBorderPaint.pathEffect = if (cfg.borderStyle == BORDER_STYLE_DASHED) {
+            DashPathEffect(floatArrayOf(DASH_INTERVAL, DASH_INTERVAL), 0f)
+        } else {
+            null
+        }
+    }
+
+    private fun updateWeekdayPillPalette(cfg: org.fossify.calendar.helpers.Config) {
         val weekdayPill = cfg.customColor(YAAZH_COLOR_WEEKDAY_PILL)
         val weekendPill = cfg.customColor(YAAZH_COLOR_WEEKEND_PILL)
         val isDark = YaazhThemeHelper.getPalette(context).isDark
@@ -165,15 +178,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                 weekdayPill != 0 -> weekdayPill
                 else -> defaultWeekday
             }
-        }
-        tamilDatePaint.textSize = smallerTextSize * TAMIL_TEXT_SCALE *
-            (cfg.scalePercent(YAAZH_SCALE_TAMIL_TEXT) / 100f)
-        festivalNamePaint.textSize = density * FESTIVAL_NAME_TEXT_DP *
-            (cfg.scalePercent(YAAZH_SCALE_FESTIVAL_NAME) / 100f)
-        tileBorderPaint.pathEffect = if (cfg.borderStyle == BORDER_STYLE_DASHED) {
-            DashPathEffect(floatArrayOf(DASH_INTERVAL, DASH_INTERVAL), 0f)
-        } else {
-            null
         }
     }
 
