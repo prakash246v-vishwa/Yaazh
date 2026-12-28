@@ -440,44 +440,49 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val festivalPick = pickFestivalIcon(tInfo)
         val secondaryPick = pickSecondaryIcon(tInfo)
         val personalEvents = eligiblePersonalEvents(day, geom)
-        var displayed = 0
+        val shownPersonal = personalEvents.take(MAX_PERSONAL_ICONS)
+        val festivalBitmap = festivalPick?.let { bitmapFor(it.res) }
+        val displayed = (if (secondaryPick != null) 1 else 0) +
+            (if (festivalBitmap != null) 1 else 0) +
+            shownPersonal.size
+        val overflowCount = computeOverflowCount(tInfo, personalEvents.size, displayed)
+        val rightReservePx = if (overflowCount > 0 && festivalBitmap != null) {
+            festivalNamePaint.measureText("+$overflowCount") + density * OVERFLOW_GAP_DP
+        } else {
+            0f
+        }
 
         // Top-left: minor viratham / muhurtham indicator (never moves the date number).
         if (secondaryPick != null) {
             drawTopLeftIcon(canvas, geom, bitmapFor(secondaryPick.res), xPos, tileTop)
-            displayed++
         }
 
         // Bottom-centre: major festival illustration + name.
-        if (festivalPick != null) {
-            val bitmap = bitmapFor(festivalPick.res)
-            if (bitmap != null) {
-                val widthRatio = if (personalEvents.isNotEmpty()) {
-                    FESTIVAL_ICON_MAX_WIDTH_RATIO_PERSONAL
-                } else {
-                    FESTIVAL_ICON_MAX_WIDTH_RATIO
-                }
-                val nameLines = festivalNameLines(festivalPick, geom)
-                val stripDp = when (nameLines.size) {
-                    0 -> FESTIVAL_ICON_STRIP_NO_NAME_DP
-                    1 -> FESTIVAL_LABEL_STRIP_DP
-                    else -> FESTIVAL_LABEL_STRIP_2LINE_DP
-                }
-                // Intelligent layout: artwork sits middle-left; raise it by the
-                // personal-icon row height when personal icons share the cell
-                // so bottom-left indicators never collide with the artwork.
-                val personalRaisePx = if (personalEvents.isNotEmpty()) {
-                    personalIconSize(geom) + density * PERSONAL_ICON_GAP_DP
-                } else {
-                    0f
-                }
-                drawFestivalIcon(
-                    canvas, geom, bitmap, xPos, tileBottom, widthRatio, stripDp,
-                    bottomRaisePx = personalRaisePx,
-                )
-                drawFestivalName(canvas, geom, xPos, tileBottom, nameLines)
-                displayed++
+        if (festivalPick != null && festivalBitmap != null) {
+            val widthRatio = if (personalEvents.isNotEmpty()) {
+                FESTIVAL_ICON_MAX_WIDTH_RATIO_PERSONAL
+            } else {
+                FESTIVAL_ICON_MAX_WIDTH_RATIO
             }
+            val nameLines = festivalNameLines(festivalPick, geom, rightReservePx)
+            val stripDp = when (nameLines.size) {
+                0 -> FESTIVAL_ICON_STRIP_NO_NAME_DP
+                1 -> FESTIVAL_LABEL_STRIP_DP
+                else -> FESTIVAL_LABEL_STRIP_2LINE_DP
+            }
+            // Intelligent layout: artwork sits middle-left; raise it by the
+            // personal-icon row height when personal icons share the cell
+            // so bottom-left indicators never collide with the artwork.
+            val personalRaisePx = if (personalEvents.isNotEmpty()) {
+                personalIconSize(geom) + density * PERSONAL_ICON_GAP_DP
+            } else {
+                0f
+            }
+            drawFestivalIcon(
+                canvas, geom, festivalBitmap, xPos, tileBottom, widthRatio, stripDp,
+                bottomRaisePx = personalRaisePx,
+            )
+            drawFestivalName(canvas, geom, xPos, tileBottom, nameLines, rightReservePx)
         }
 
         // Bottom-left: up to two personal icons (never generic text labels).
@@ -487,20 +492,13 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             density * CELL_BOTTOM_PAD_DP
         }
         val bottom = tileBottom - bottomReserve
-        val shownPersonal = personalEvents.take(MAX_PERSONAL_ICONS)
         shownPersonal.forEachIndexed { index, event ->
             val iconSize = personalIconSize(geom)
             val left = xPos + density * CORNER_PAD_DP + index * (iconSize + density * PERSONAL_ICON_GAP_DP)
             drawBitmapAt(canvas, geom, bitmapFor(personalIconRes(event)), left, bottom, iconSize)
-            displayed++
         }
 
         // Bottom-right: overflow for everything not displayed.
-        val festivalCount = tInfo.observances.count { it.isGovtHoliday || it.category == ObservanceCategory.FESTIVAL }
-        val minorCount = tInfo.observances.filter { it.virathamType != null }.distinctBy { it.virathamType }.size
-        val muhurthamOnly = if (festivalCount == 0 && minorCount == 0 && tInfo.isSubhaMuhurtham) 1 else 0
-        val totalMeaningful = festivalCount + minorCount + personalEvents.size + muhurthamOnly
-        val overflowCount = totalMeaningful - displayed
         if (overflowCount > 0) {
             drawOverflowMarker(canvas, geom, xPos, tileBottom, overflowCount)
         }
@@ -595,10 +593,29 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         canvas.drawText(label, drawX, baseline, festivalNamePaint)
     }
 
+    private fun computeOverflowCount(
+        tInfo: TamilDayInfo,
+        personalCount: Int,
+        displayed: Int,
+    ): Int {
+        val festivalCount = tInfo.observances.count {
+            it.isGovtHoliday || it.category == ObservanceCategory.FESTIVAL
+        }
+        val minorCount = tInfo.observances.filter { it.virathamType != null }
+            .distinctBy { it.virathamType }.size
+        val muhurthamOnly = if (festivalCount == 0 && minorCount == 0 && tInfo.isSubhaMuhurtham) 1 else 0
+        return festivalCount + minorCount + personalCount + muhurthamOnly - displayed
+    }
+
     @Suppress("CyclomaticComplexMethod")
-    private fun festivalNameLines(pick: IconPick, geom: MonthGridGeometry): List<String> {
+    private fun festivalNameLines(
+        pick: IconPick,
+        geom: MonthGridGeometry,
+        rightReservePx: Float = 0f,
+    ): List<String> {
         if (!context.config.showFestivalNames || pick.titleTa.isBlank()) return emptyList()
-        val availWidth = geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f
+        val availWidth = (geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f - rightReservePx)
+            .coerceAtLeast(density * MIN_LABEL_WIDTH_DP)
         val words = pick.titleTa.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
         val lines = ArrayList<String>()
@@ -626,6 +643,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         xPos: Float,
         tileBottom: Float,
         lines: List<String>,
+        rightReservePx: Float = 0f,
     ) {
         if (lines.isEmpty()) return
         val palette = YaazhThemeHelper.getPalette(context)
@@ -634,10 +652,11 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         } else {
             res.getColor(R.color.yaazh_emerald_dark, null)
         }
-        val availWidth = geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f
+        val availWidth = (geom.dayWidth - density * FESTIVAL_NAME_PAD_DP * 2f - rightReservePx)
+            .coerceAtLeast(density * MIN_LABEL_WIDTH_DP)
         val origTextSize = festivalNamePaint.textSize
         val minTextSize = origTextSize * FESTIVAL_NAME_MIN_FIT_SCALE
-        val centerX = xPos + geom.dayWidth / 2f
+        val centerX = xPos + (geom.dayWidth - rightReservePx) / 2f
         val lastBaseline = tileBottom - density * FESTIVAL_NAME_BASELINE_DP
         lines.forEachIndexed { index, rawLine ->
             var size = origTextSize
@@ -825,6 +844,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val FESTIVAL_NAME_MIN_FIT_SCALE = 0.72f
         private const val FESTIVAL_NAME_FIT_STEP_DP = 0.4f
         private const val FESTIVAL_NAME_PAD_DP = 2f
+        private const val OVERFLOW_GAP_DP = 5f
+        private const val MIN_LABEL_WIDTH_DP = 24f
         private const val FESTIVAL_NAME_BASELINE_DP = 3f
         private const val TAMIL_OFFSET_FACTOR = 1.25f
         private const val PILL_INSET_DP = 2f

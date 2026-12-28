@@ -191,16 +191,16 @@
             <Button
                 android:id="@+id/viratham_time_btn"
                 style="?android:attr/borderlessButtonStyle"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:minWidth="68dp"
                 android:background="@drawable/bg_yaazh_gold_pill"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:paddingHorizontal="6dp"
+                android:paddingHorizontal="10dp"
                 android:singleLine="true"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null" />
 
@@ -209,14 +209,14 @@
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_yaazh_gold_pill"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:paddingHorizontal="6dp"
                 android:singleLine="true"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null" />
         </LinearLayout>

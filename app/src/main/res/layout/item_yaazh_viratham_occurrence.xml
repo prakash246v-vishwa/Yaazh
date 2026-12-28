@@ -71,9 +71,12 @@
         <Button
             android:id="@+id/viratham_occurrence_notes_btn"
             style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="40dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📝"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="8dp"
+            android:text="✎"
             android:contentDescription="@string/yaazh_viratham_notes_hint"
             android:textSize="16sp" />
 
