@@ -410,6 +410,7 @@ class PanchangamFragment : Fragment() {
         use24h: Boolean,
     ) {
         val ctx = requireContext()
+        YaazhArtworkHelper.applyCutoutIcon(binding.panchangamLimbsIcon, R.drawable.art_yaazh_sun)
         val tithiEnd = TamilFormatter.formatEpochTime(p.tithi.endEpochSeconds, tzId, use24h)
         val nakEnd = TamilFormatter.formatEpochTime(p.nakshatra.endEpochSeconds, tzId, use24h)
         val yogaEnd = TamilFormatter.formatEpochTime(p.yogam.endEpochSeconds, tzId, use24h)
