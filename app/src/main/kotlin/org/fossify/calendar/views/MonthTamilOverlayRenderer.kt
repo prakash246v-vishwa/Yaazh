@@ -347,6 +347,27 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         return extraOffset
     }
 
+    private fun resolveTamilDayColor(
+        palette: YaazhThemeHelper.HeritagePalette,
+        day: DayMonthly,
+        tInfo: TamilDayInfo,
+        isPrintVersion: Boolean,
+    ): Int {
+        if (day.isToday && !isPrintVersion) {
+            return if (palette.isDark) palette.accentColor else 0xFF093020.toInt()
+        }
+        val isFestivalDay = pickFestivalIcon(tInfo) != null
+        val customKey = if (isFestivalDay) YAAZH_COLOR_TAMIL_FESTIVAL else YAAZH_COLOR_TAMIL_NORMAL
+        val customTamilColor = context.config.customColor(customKey)
+        val tileBg = if (day.isToday) palette.tileTodayBg else palette.tileNormalBg
+        val defaultInk = if (palette.isDark) palette.accentColor else 0xFF8E6411.toInt()
+        return if (customTamilColor != 0) {
+            YaazhThemeHelper.adaptTileInkColor(customTamilColor, tileBg, defaultInk)
+        } else {
+            defaultInk
+        }
+    }
+
     private fun drawTamilDayNum(
         canvas: Canvas,
         day: DayMonthly,
@@ -355,24 +376,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         geom: MonthGridGeometry,
     ) {
         val palette = YaazhThemeHelper.getPalette(context)
-        val minimalStyle = context.config.dateBoxStyle == DATE_BOX_MINIMAL
-        val isFestivalDay = pickFestivalIcon(tInfo) != null
-        val customTamilColor = if (isFestivalDay) {
-            context.config.customColor(YAAZH_COLOR_TAMIL_FESTIVAL)
-        } else {
-            context.config.customColor(YAAZH_COLOR_TAMIL_NORMAL)
-        }
-        val tileBg = if (day.isToday) palette.tileTodayBg else palette.tileNormalBg
-        val lightGoldInk = 0xFF8E6411.toInt()
-        val defaultTamilInk = if (palette.isDark) palette.accentColor else lightGoldInk
-        val baseColor = when {
-            day.isToday && !geom.isPrintVersion ->
-                if (palette.isDark) palette.accentColor else 0xFF093020.toInt()
-            customTamilColor != 0 ->
-                YaazhThemeHelper.adaptTileInkColor(customTamilColor, tileBg, defaultTamilInk)
-            palette.isDark || minimalStyle -> if (palette.isDark) palette.accentColor else lightGoldInk
-            else -> lightGoldInk
-        }
+        val baseColor = resolveTamilDayColor(palette, day, tInfo, geom.isPrintVersion)
         tamilDatePaint.color = if (day.isThisMonth) baseColor else baseColor.adjustAlpha(MEDIUM_ALPHA)
         val tamilMonthLabel = org.fossify.calendar.tamil.ui.YaazhLabels.pickCompact(
             context,
@@ -811,8 +815,6 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val GOLD_STROKE_DP = 2.2f
         private const val GOVT_STROKE_DP = 2.4f
         private const val NORMAL_STROKE_DP = 1f
-        private const val GOVT_SOFT_FILL_HEX = "#FBF0C8"
-        private const val CREAM_FILL_HEX = "#FFFDF7"
         private const val FESTIVAL_LABEL_STRIP_DP = 12f
         private const val FESTIVAL_LABEL_STRIP_2LINE_DP = 22f
         private const val FESTIVAL_ICON_STRIP_NO_NAME_DP = 6f

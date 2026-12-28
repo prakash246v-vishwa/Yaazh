@@ -51,6 +51,7 @@ private const val DARK_GOLD_G = 175
 private const val DARK_GOLD_B = 55
 private const val DARK_HALO_PAD_DP = 3f
 
+@Suppress("TooManyFunctions")
 internal object YaazhArtworkHelper {
     private val cache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
@@ -120,7 +121,9 @@ internal object YaazhArtworkHelper {
                 return
             }
         }
-        applyOccasionArtwork(imageView, fallbackResId, isDarkTheme)
+        val titleRes = YaazhEventIconPrefs.iconForTitle(ctx, title)
+        val resolvedRes = if (titleRes != 0) titleRes else fallbackResId
+        applyOccasionArtwork(imageView, resolvedRes, isDarkTheme)
     }
 
     fun applyCutoutIcon(imageView: ImageView, resId: Int, targetMaxPx: Int = DEFAULT_ICON_PX) {

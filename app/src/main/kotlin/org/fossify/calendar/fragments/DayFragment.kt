@@ -249,7 +249,6 @@ class DayFragment : Fragment() {
 
 private const val DAY_TOP_BANNER_CORNER_DP = 12f
 private const val DAY_PEACOCK_MAX_PX = 240
-private const val DAY_SPECIAL_DARK_FILL_HEX = "#2B2514"
 
 private fun applyDayStaticHeaders(
     ctx: android.content.Context,

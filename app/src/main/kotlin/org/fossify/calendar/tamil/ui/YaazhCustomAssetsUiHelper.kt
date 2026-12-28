@@ -44,49 +44,44 @@ internal object YaazhCustomAssetsUiHelper {
         }
         val useDark = YaazhThemeHelper.isDarkActive(context, selectedThemeId)
         YaazhThemesCatalog.themes.forEach { spec ->
-            val preview = if (useDark || spec.isDarkFirst) spec.dark else spec.light
-            val isSel = spec.id == selectedThemeId
-            val card = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    (CARD_W_DP * density).toInt(),
-                    (CARD_H_DP * density).toInt()
-                ).apply { marginEnd = (CARD_MARGIN_DP * density).toInt() }
-                setPadding(
-                    (6 * density).toInt(),
-                    (6 * density).toInt(),
-                    (6 * density).toInt(),
-                    (6 * density).toInt()
-                )
-                background = GradientDrawable().apply {
-                    setColor(preview.cardColor)
-                    cornerRadius = CARD_CORNER_DP * density
-                    val strokeW = if (isSel) (2.5f * density).toInt() else (1f * density).toInt()
-                    val strokeColor = if (isSel) preview.accentColor else palette.borderColor
-                    setStroke(strokeW.coerceAtLeast(1), strokeColor)
-                }
-                setOnClickListener { onSelectTheme(spec) }
+            row.addView(buildThemePreviewCard(context, spec, selectedThemeId, useDark, palette, onSelectTheme))
+        }
+        return HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        }
+    }
+
+    private fun buildThemePreviewCard(
+        context: Context,
+        spec: YaazhThemesCatalog.ThemeSpec,
+        selectedThemeId: Int,
+        useDark: Boolean,
+        palette: YaazhThemeHelper.HeritagePalette,
+        onSelectTheme: (YaazhThemesCatalog.ThemeSpec) -> Unit,
+    ): LinearLayout {
+        val density = context.resources.displayMetrics.density
+        val preview = if (useDark || spec.isDarkFirst) spec.dark else spec.light
+        val isSel = spec.id == selectedThemeId
+        val strokeW = ((if (isSel) 2.5f else 1f) * density).toInt().coerceAtLeast(1)
+        val strokeColor = if (isSel) preview.accentColor else palette.borderColor
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                (CARD_W_DP * density).toInt(),
+                (CARD_H_DP * density).toInt()
+            ).apply { marginEnd = (CARD_MARGIN_DP * density).toInt() }
+            val pad = (6 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                setColor(preview.cardColor)
+                cornerRadius = CARD_CORNER_DP * density
+                setStroke(strokeW, strokeColor)
             }
-            val dotsRow = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            listOf(preview.backgroundColor, preview.headingColor, preview.accentColor).forEach { dotColor ->
-                dotsRow.addView(View(context).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        (SWATCH_DOT_DP * density).toInt(),
-                        (SWATCH_DOT_DP * density).toInt()
-                    ).apply { marginEnd = (4 * density).toInt() }
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(dotColor)
-                        setStroke(1, preview.borderColor)
-                    }
-                })
-            }
-            card.addView(dotsRow)
-            card.addView(TextView(context).apply {
+            setOnClickListener { onSelectTheme(spec) }
+            addView(buildSwatchDotsRow(context, preview))
+            addView(TextView(context).apply {
                 text = YaazhLabels.pickCompact(context, spec.nameTa, spec.nameEn)
                 textSize = 11f
                 maxLines = 2
@@ -95,11 +90,30 @@ internal object YaazhCustomAssetsUiHelper {
                 setTextColor(preview.textColor)
                 setPadding(0, (5 * density).toInt(), 0, 0)
             })
-            row.addView(card)
         }
-        return HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(row)
+    }
+
+    private fun buildSwatchDotsRow(
+        context: Context,
+        preview: YaazhThemeHelper.HeritagePalette,
+    ): LinearLayout {
+        val density = context.resources.displayMetrics.density
+        val dotSize = (SWATCH_DOT_DP * density).toInt()
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            listOf(preview.backgroundColor, preview.headingColor, preview.accentColor).forEach { dotColor ->
+                addView(View(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+                        marginEnd = (4 * density).toInt()
+                    }
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(dotColor)
+                        setStroke(1, preview.borderColor)
+                    }
+                })
+            }
         }
     }
 

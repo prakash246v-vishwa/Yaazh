@@ -30,6 +30,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.DateTimeZone
 import org.joda.time.LocalDate
 
+@Suppress("TooManyFunctions")
 object YaazhThemeHelper {
     const val HERO_LIGHT_TEXT = 0xFFFAF4E6.toInt()
     const val HERO_GOLD_TEXT = 0xFFE6B84D.toInt()
