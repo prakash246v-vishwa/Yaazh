@@ -976,9 +976,10 @@ class EventActivity : SimpleActivity() {
         binding.eventDetailsSectionLabel.setTextColor(palette.headingColor)
         val dividerIds = setOf(
             R.id.event_description_divider,
-            R.id.event_time_divider,
-            R.id.event_repeat_divider,
-            R.id.event_reminders_divider,
+            R.id.event_time_zone_divider,
+            R.id.event_date_time_divider,
+            R.id.event_reminder_divider,
+            R.id.event_repetition_divider,
             R.id.event_attendees_divider,
             R.id.event_availability_divider,
             R.id.event_access_level_divider,
