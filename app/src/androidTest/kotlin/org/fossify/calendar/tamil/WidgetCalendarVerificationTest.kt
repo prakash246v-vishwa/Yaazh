@@ -26,6 +26,7 @@ import org.fossify.calendar.helpers.MyWidgetMonthlyProvider
 import org.fossify.calendar.helpers.MyWidgetNextFestivalProvider
 import org.fossify.calendar.helpers.MyWidgetPanchangamProvider
 import org.fossify.calendar.helpers.MyWidgetUpcomingProvider
+import org.fossify.calendar.helpers.YaazhWidgetStyleHelper
 import org.fossify.calendar.helpers.ROW_MODE_ADAPTIVE
 import org.fossify.calendar.helpers.ROW_MODE_STANDARD
 import org.fossify.calendar.helpers.YEAR
@@ -273,63 +274,83 @@ class WidgetCalendarVerificationTest {
     private fun renderWidgetVariants(outDir: File, suffix: String, bgColor: Int, textColor: Int) {
         context.config.widgetBgColor = bgColor
         context.config.widgetTextColor = textColor
+        val style = YaazhWidgetStyleHelper.resolve(context, if (suffix == "dark") 1 else 2)
 
         val dateViews = RemoteViews(context.packageName, R.layout.widget_date).apply {
-            setInt(R.id.widget_date_background, "setColorFilter", bgColor)
-            MyWidgetDateProvider().applyWidgetTextColors(this, textColor)
+            YaazhWidgetStyleHelper.applyCardBackground(this, R.id.widget_date_background, style)
+            setInt(R.id.widget_tamil_date, "setBackgroundResource", style.badgeBgDrawableRes)
+            setInt(R.id.widget_special_row, "setBackgroundResource", style.innerCardDrawableRes)
+            MyWidgetDateProvider().applyWidgetTextColors(this, style.primaryTextColor)
+            setTextColor(R.id.widget_tamil_date, style.badgeTextColor)
             setTextViewText(R.id.widget_date, "27")
-            setTextViewText(R.id.widget_month, "Dec")
+            setTextViewText(R.id.widget_month, "Dec • Sunday")
             setTextViewText(R.id.widget_tamil_date, "மார்கழி 12")
             setTextViewText(R.id.widget_special_name, "சதுர்த்தி")
-            setTextViewText(R.id.widget_panchangam_line, "திதி சதுர்த்தி • நட்சத்திரம் ஆயில்யம்")
+            setTextViewText(R.id.widget_panchangam_line, "✦ நல்ல நேரம் • திதி சதுர்த்தி • நட்சத்திரம் ஆயில்யம்")
         }
         renderAndSave(dateViews, 320, 260, File(outDir, "widget_date_$suffix.png"))
 
         val panchViews = RemoteViews(context.packageName, R.layout.widget_panchangam).apply {
-            setInt(R.id.widget_panchangam_background, "setColorFilter", bgColor)
+            YaazhWidgetStyleHelper.applyCardBackground(this, R.id.widget_panchangam_background, style)
+            setInt(R.id.widget_panchangam_box_main, "setBackgroundResource", style.innerCardDrawableRes)
+            setInt(R.id.widget_panchangam_box_timings, "setBackgroundResource", style.innerCardDrawableRes)
+            setInt(R.id.widget_panchangam_live_chip, "setBackgroundResource", style.badgeBgDrawableRes)
+            setTextColor(R.id.widget_panchangam_title, style.titleColor)
+            setTextColor(R.id.widget_panchangam_live_chip, style.badgeTextColor)
             listOf(
-                R.id.widget_panchangam_title,
                 R.id.widget_panchangam_tithi,
                 R.id.widget_panchangam_nakshatra,
                 R.id.widget_panchangam_sun,
                 R.id.widget_panchangam_rahu,
                 R.id.widget_panchangam_yama_kuligai
-            ).forEach { setTextColor(it, textColor) }
+            ).forEach { setTextColor(it, style.primaryTextColor) }
             setTextViewText(R.id.widget_panchangam_title, context.getString(R.string.widget_panchangam))
+            setTextViewText(R.id.widget_panchangam_live_chip, "✦ நல்ல நேரம்")
             setTextViewText(R.id.widget_panchangam_tithi, "திதி: தேய்பிறை - சதுர்த்தி")
             setTextViewText(R.id.widget_panchangam_nakshatra, "நட்சத்திரம்: ஆயில்யம் (P2)")
-            setTextViewText(R.id.widget_panchangam_sun, "06:29 AM – 05:51 PM")
+            setTextViewText(R.id.widget_panchangam_sun, "☀ 06:29 AM – 05:51 PM")
             setTextViewText(R.id.widget_panchangam_rahu, "ராகு காலம்: 04:26 PM - 05:51 PM")
             setTextViewText(R.id.widget_panchangam_yama_kuligai, "எமகண்டம்: 12:10 PM • குளிகை: 03:01 PM")
         }
         renderAndSave(panchViews, 340, 240, File(outDir, "widget_panchangam_$suffix.png"))
 
         val festViews = RemoteViews(context.packageName, R.layout.widget_next_festival).apply {
-            setInt(R.id.widget_next_festival_background, "setColorFilter", bgColor)
-            setTextColor(R.id.widget_next_festival_name, textColor)
-            setTextColor(R.id.widget_next_festival_date, textColor)
-            setTextColor(R.id.widget_next_festival_countdown, textColor)
+            YaazhWidgetStyleHelper.applyCardBackground(this, R.id.widget_next_festival_background, style)
+            setInt(R.id.widget_next_festival_icon, "setBackgroundResource", style.innerCardDrawableRes)
+            setInt(R.id.widget_next_festival_countdown, "setBackgroundResource", style.badgeBgDrawableRes)
+            setTextColor(R.id.widget_next_festival_name, style.primaryTextColor)
+            setTextColor(R.id.widget_next_festival_date, style.goldTextColor)
+            setTextColor(R.id.widget_next_festival_countdown, style.badgeTextColor)
+            setTextColor(R.id.widget_next_festival_sub, style.mutedTextColor)
             setImageViewResource(R.id.widget_next_festival_icon, R.drawable.art_yaazh_sun)
             setTextViewText(R.id.widget_next_festival_name, "தைப் பொங்கல்")
             setTextViewText(R.id.widget_next_festival_date, "ஜனவரி 14 • தை 1")
             setTextViewText(R.id.widget_next_festival_countdown, "இன்னும் 18 நாட்கள்")
+            setTextViewText(R.id.widget_next_festival_sub, "அடுத்த விரதம்: அஷ்டமி (டிச 31)")
         }
         renderAndSave(festViews, 260, 220, File(outDir, "widget_next_festival_$suffix.png"))
 
         val upViews = RemoteViews(context.packageName, R.layout.widget_upcoming_reminders).apply {
-            setInt(R.id.widget_upcoming_background, "setColorFilter", bgColor)
-            setTextColor(R.id.widget_upcoming_title, textColor)
+            YaazhWidgetStyleHelper.applyCardBackground(this, R.id.widget_upcoming_background, style)
+            setTextColor(R.id.widget_upcoming_title, style.titleColor)
             setTextViewText(R.id.widget_upcoming_title, "வரவிருக்கும் நினைவூட்டல்கள்")
-            setTextColor(R.id.widget_upcoming_1, textColor)
-            setTextViewText(R.id.widget_upcoming_1, "அமாவாசை • இன்னும் 10 நாட்கள்")
-            setViewVisibility(R.id.widget_upcoming_1, View.VISIBLE)
+            setTextViewText(R.id.widget_upcoming_subtitle, "மார்கழி 13 • திங்கள்")
+            setTextColor(R.id.widget_upcoming_subtitle, style.mutedTextColor)
+            setInt(R.id.widget_upcoming_row_1, "setBackgroundResource", style.innerCardDrawableRes)
+            setInt(R.id.widget_upcoming_badge_1, "setBackgroundResource", style.badgeBgDrawableRes)
+            setImageViewResource(R.id.widget_upcoming_icon_1, R.drawable.ic_yaazh_birthday)
+            setTextColor(R.id.widget_upcoming_1, style.primaryTextColor)
+            setTextViewText(R.id.widget_upcoming_1, "Murali பிறந்தநாள்\nஜனவரி 3")
+            setTextColor(R.id.widget_upcoming_badge_1, style.badgeTextColor)
+            setTextViewText(R.id.widget_upcoming_badge_1, "இன்னும் 6 நாட்கள்")
+            setViewVisibility(R.id.widget_upcoming_row_1, View.VISIBLE)
             setViewVisibility(R.id.widget_upcoming_empty, View.GONE)
         }
         renderAndSave(upViews, 340, 220, File(outDir, "widget_upcoming_$suffix.png"))
 
         val monthlyViews = RemoteViews(context.packageName, R.layout.fragment_month_widget).apply {
-            setInt(R.id.widget_month_background, "setColorFilter", bgColor)
-            setTextColor(R.id.top_value, textColor)
+            YaazhWidgetStyleHelper.applyCardBackground(this, R.id.widget_month_background, style)
+            setTextColor(R.id.top_value, style.titleColor)
             setTextViewText(R.id.top_value, "மார்கழி • டிசம்பர் 2026")
         }
         renderAndSave(monthlyViews, 380, 380, File(outDir, "widget_monthly_$suffix.png"))

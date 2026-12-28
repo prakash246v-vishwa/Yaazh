@@ -16,6 +16,7 @@ import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.MONTHLY_VIEW
 import org.fossify.calendar.interfaces.NavigationListener
+import org.fossify.calendar.tamil.ui.YaazhTransitions
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperBackgroundColor
@@ -74,6 +75,7 @@ class MonthFragmentsHolder : MyFragmentHolder(), NavigationListener {
             })
             currentItem = defaultMonthlyPage
         }
+        YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
     }
 
     private fun getMonths(code: String): List<String> {
@@ -87,11 +89,12 @@ class MonthFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun goLeft() {
-        viewPager.currentItem = viewPager.currentItem - 1
+        viewPager.setCurrentItem((viewPager.currentItem - 1).coerceAtLeast(0), true)
     }
 
     override fun goRight() {
-        viewPager.currentItem = viewPager.currentItem + 1
+        val maxIdx = (viewPager.adapter?.count ?: 1) - 1
+        viewPager.setCurrentItem((viewPager.currentItem + 1).coerceAtMost(maxIdx), true)
     }
 
     override fun goToDateTime(dateTime: DateTime) {

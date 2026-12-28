@@ -6,25 +6,24 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SplashActivity
-import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.calendar.tamil.data.TamilPackRepository
-import org.fossify.calendar.tamil.engine.TamilFormatter
 import org.fossify.calendar.tamil.models.DayObservance
 import org.fossify.calendar.tamil.models.ObservanceCategory
+import org.fossify.calendar.tamil.ui.YaazhArtworkHelper
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhOccasionArtworkRegistry
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
-import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.Days
 import org.joda.time.LocalDate
 
 class MyWidgetNextFestivalProvider : AppWidgetProvider() {
-    
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pendingResult = goAsync()
         ensureBackgroundThread {
@@ -48,21 +47,30 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                     if (nextFestival != null && nextViratham != null) break
                 }
                 val chosen = nextFestival ?: nextViratham
-                val textColor = context.config.widgetTextColor
+                val style = YaazhWidgetStyleHelper.resolve(context)
 
                 appWidgetManager.getAppWidgetIds(getComponentName(context)).forEach { widgetId ->
                     val views = RemoteViews(context.packageName, R.layout.widget_next_festival).apply {
-                        applyColorFilter(R.id.widget_next_festival_background, context.config.widgetBgColor)
-                        setTextColor(R.id.widget_next_festival_name, textColor)
-                        setTextColor(R.id.widget_next_festival_date, textColor)
-                        setTextColor(R.id.widget_next_festival_countdown, textColor)
+                        YaazhWidgetStyleHelper.applyCardBackground(
+                            this, R.id.widget_next_festival_background, style
+                        )
+                        setInt(R.id.widget_next_festival_icon, "setBackgroundResource", style.innerCardDrawableRes)
+                        setInt(R.id.widget_next_festival_countdown, "setBackgroundResource", style.badgeBgDrawableRes)
+                        setTextColor(R.id.widget_next_festival_name, style.primaryTextColor)
+                        setTextColor(R.id.widget_next_festival_date, style.goldTextColor)
+                        setTextColor(R.id.widget_next_festival_countdown, style.badgeTextColor)
+                        setTextColor(R.id.widget_next_festival_sub, style.mutedTextColor)
+
                         if (chosen != null) {
                             val (date, obs) = chosen
                             val info = repo.getDayInfo(date, city)
-                            setImageViewResource(
-                                R.id.widget_next_festival_icon,
-                                YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
-                            )
+                            val iconRes = YaazhOccasionArtworkRegistry.resolve(obs).illustrationRes
+                            val bmp = YaazhArtworkHelper.getOccasionBitmap(context, iconRes)
+                            if (bmp != null) {
+                                setImageViewBitmap(R.id.widget_next_festival_icon, bmp)
+                            } else {
+                                setImageViewResource(R.id.widget_next_festival_icon, iconRes)
+                            }
                             setTextViewText(
                                 R.id.widget_next_festival_name,
                                 YaazhThemeHelper.formatBilingual(context, obs.title)
@@ -79,8 +87,22 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                             val daysLeft = Days.daysBetween(today, date).days
                             setTextViewText(
                                 R.id.widget_next_festival_countdown,
-                                countdownLabel(context, daysLeft)
+                                YaazhLabels.countdownLabel(context, daysLeft)
                             )
+                            val viratham = nextViratham
+                            if (viratham != null && viratham != chosen) {
+                                val (vDate, vObs) = viratham
+                                val vTitle = YaazhThemeHelper.formatBilingual(context, vObs.title)
+                                val vMonth = YaazhLabels.gregorianMonth(context, vDate.monthOfYear)
+                                val prefix = YaazhLabels.pickCompact(context, "அடுத்த விரதம்", "Next Viratham")
+                                setTextViewText(
+                                    R.id.widget_next_festival_sub,
+                                    "$prefix: $vTitle ($vMonth ${vDate.dayOfMonth})"
+                                )
+                                setViewVisibility(R.id.widget_next_festival_sub, View.VISIBLE)
+                            } else {
+                                setViewVisibility(R.id.widget_next_festival_sub, View.GONE)
+                            }
                             setupOpenIntent(context, this, date)
                         } else {
                             setImageViewResource(R.id.widget_next_festival_icon, R.drawable.art_yaazh_sun)
@@ -90,6 +112,7 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                             )
                             setTextViewText(R.id.widget_next_festival_date, "")
                             setTextViewText(R.id.widget_next_festival_countdown, "")
+                            setViewVisibility(R.id.widget_next_festival_sub, View.GONE)
                             setupOpenIntent(context, this, today)
                         }
                     }
@@ -99,10 +122,6 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
                 pendingResult?.finish()
             }
         }
-    }
-
-    private fun countdownLabel(context: Context, daysLeft: Int): String {
-        return YaazhLabels.countdownLabel(context, daysLeft)
     }
 
     private fun getComponentName(context: Context) = ComponentName(context, MyWidgetNextFestivalProvider::class.java)
@@ -123,7 +142,6 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
 
     companion object {
         private const val OPEN_INTENT_ID_VALUE = 72
-
-        private const val MAX_SCAN_DAYS = 62
+        private const val MAX_SCAN_DAYS = 120
     }
 }

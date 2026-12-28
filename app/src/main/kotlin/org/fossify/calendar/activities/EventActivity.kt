@@ -1063,6 +1063,9 @@ class EventActivity : SimpleActivity() {
         }
         YaazhThemeHelper.styleCard(section, palette, 14f)
         section.id = View.generateViewId()
+        if (mIsNewEvent) {
+            section.addView(buildQuickTemplatesStrip(palette))
+        }
         section.addView(TextView(this).apply {
             text = YaazhLabels.pickCompact(this@EventActivity, "நிகழ்வு வகை *", "Event Type *")
             textSize = 15f
@@ -1288,6 +1291,59 @@ class EventActivity : SimpleActivity() {
         }
         container.addView(scrollRow)
         return container
+    }
+
+    private fun buildQuickTemplatesStrip(palette: YaazhThemeHelper.HeritagePalette): View {
+        val density = resources.displayMetrics.density
+        val byId = YAAZH_EVENT_TYPES.associateBy { it.id }
+        data class QuickTemplate(
+            val typeId: String,
+            val chipTa: String,
+            val chipEn: String,
+            val titleTa: String,
+            val titleEn: String,
+        )
+        val templates = listOf(
+            QuickTemplate("temple_visit", "🛕 கோவில் அர்ச்சனை", "🛕 Temple Pooja", "கோவில் அர்ச்சனை", "Temple Pooja"),
+            QuickTemplate("birthday", "🎂 பிறந்தநாள்", "🎂 Birthday", "பிறந்தநாள்", "Birthday"),
+            QuickTemplate(
+                "wedding_anniversary", "💐 திருமண நாள்", "💐 Anniversary", "திருமண நாள்", "Wedding Anniversary"
+            ),
+            QuickTemplate("family", "🪔 மாத விரதம்", "🪔 Viratham", "விசேஷ விரதம்", "Special Viratham"),
+            QuickTemplate("medical", "🩺 மருத்துவம்", "🩺 Doctor", "மருத்துவ சந்திப்பு", "Doctor Appointment")
+        )
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, (8 * density).toInt())
+        }
+        templates.forEach { tpl ->
+            val opt = byId[tpl.typeId] ?: return@forEach
+            val chip = TextView(this).apply {
+                text = YaazhLabels.pickCompact(this@EventActivity, tpl.chipTa, tpl.chipEn)
+                textSize = 11.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(palette.pillTextColor)
+                setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (6 * density).toInt() }
+                YaazhThemeHelper.stylePill(this, palette, 16f)
+                setOnClickListener {
+                    selectEventType(opt, palette, isInitial = false)
+                    val prefill = YaazhLabels.pickCompact(this@EventActivity, tpl.titleTa, tpl.titleEn)
+                    if (binding.eventTitle.text.isNullOrBlank()) {
+                        binding.eventTitle.setText(prefill)
+                    }
+                    toast(prefill)
+                }
+            }
+            row.addView(chip)
+        }
+        return android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        }
     }
 
     private fun refreshMenuItems() {

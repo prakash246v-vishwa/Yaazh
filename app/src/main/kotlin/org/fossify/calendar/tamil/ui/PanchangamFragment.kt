@@ -79,6 +79,10 @@ class PanchangamFragment : Fragment() {
         binding.panchangamBackBtn.setOnClickListener {
             (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
         }
+        binding.panchangamShareBtn.setOnClickListener {
+            val info = lastInfo ?: return@setOnClickListener
+            YaazhPanchangamShareHelper.shareDaySummary(requireContext(), currentDate, info)
+        }
         binding.panchangamPrevDay.setOnClickListener {
             currentDate = currentDate.minusDays(1)
             pendingNavDirection = -1
@@ -193,10 +197,15 @@ class PanchangamFragment : Fragment() {
         }
         val density = resources.displayMetrics.density
         scroll.translationX = direction * YaazhDesignTokens.PAGE_TURN_OFFSET_DP * density
+        scroll.scaleX = 0.96f
+        scroll.scaleY = 0.96f
         scroll.alpha = 0f
         scroll.animate()
             .translationX(0f)
+            .scaleX(1f)
+            .scaleY(1f)
             .alpha(1f)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
             .setDuration(duration)
             .start()
     }
@@ -215,6 +224,7 @@ class PanchangamFragment : Fragment() {
         binding.panchangamHeaderBar.setBackgroundColor(palette.backgroundColor)
         binding.panchangamHeaderDivider.setBackgroundColor(palette.borderColor)
         binding.panchangamBackBtn.setColorFilter(palette.textColor)
+        binding.panchangamShareBtn.setColorFilter(palette.textColor)
         val headerText = YaazhLabels.pickCompact(ctx, "பஞ்சாங்கம்", getString(R.string.yaazh_nav_panchangam))
         binding.panchangamHeaderTitle.text = headerText
         binding.panchangamHeaderTitle.setTextColor(palette.textColor)
@@ -241,6 +251,24 @@ class PanchangamFragment : Fragment() {
         val isTodayForHeading = info.gregorianYear == nowForHeading.get(java.util.Calendar.YEAR) &&
             info.gregorianMonth == nowForHeading.get(java.util.Calendar.MONTH) + 1 &&
             info.gregorianDay == nowForHeading.get(java.util.Calendar.DAY_OF_MONTH)
+        if (isTodayForHeading) {
+            val advice = YaazhLiveTimeAdvisor.evaluate(ctx, p)
+            binding.panchangamLiveAdvisorCard.visibility = View.VISIBLE
+            YaazhThemeHelper.styleElevatedBox(binding.panchangamLiveAdvisorCard, palette, CHIP_CORNER_DP)
+            val headlineInk = when (advice.kind) {
+                YaazhLiveTimeAdvisor.StatusKind.CAUTION ->
+                    if (palette.isDark) 0xFFFF9B91.toInt() else 0xFFB71C1C.toInt()
+                YaazhLiveTimeAdvisor.StatusKind.AUSPICIOUS ->
+                    if (palette.isDark) 0xFF7AE8A8.toInt() else 0xFF0F5132.toInt()
+                YaazhLiveTimeAdvisor.StatusKind.NEUTRAL -> palette.headingColor
+            }
+            binding.panchangamLiveHeadline.text = advice.headline
+            binding.panchangamLiveHeadline.setTextColor(headlineInk)
+            binding.panchangamLiveDetail.text = advice.detail
+            binding.panchangamLiveDetail.setTextColor(palette.mutedTextColor)
+        } else {
+            binding.panchangamLiveAdvisorCard.visibility = View.GONE
+        }
         binding.panchangamLimbsTitle.text = if (isTodayForHeading) {
             YaazhLabels.pickCompact(
                 ctx, "இன்றைய பஞ்சாங்கம்", "Today's Panchangam"

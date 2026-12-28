@@ -14,6 +14,7 @@ import org.fossify.calendar.helpers.DAILY_VIEW
 import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.interfaces.NavigationListener
+import org.fossify.calendar.tamil.ui.YaazhTransitions
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.setupDialogStuff
@@ -71,6 +72,7 @@ class DayFragmentsHolder : MyFragmentHolder(), NavigationListener {
             })
             currentItem = defaultDailyPage
         }
+        YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 2)
     }
 
     private fun getDays(code: String): List<String> {
@@ -83,11 +85,12 @@ class DayFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun goLeft() {
-        viewPager.currentItem = viewPager.currentItem - 1
+        viewPager.setCurrentItem((viewPager.currentItem - 1).coerceAtLeast(0), true)
     }
 
     override fun goRight() {
-        viewPager.currentItem = viewPager.currentItem + 1
+        val maxIdx = (viewPager.adapter?.count ?: 1) - 1
+        viewPager.setCurrentItem((viewPager.currentItem + 1).coerceAtMost(maxIdx), true)
     }
 
     override fun goToDateTime(dateTime: DateTime) {

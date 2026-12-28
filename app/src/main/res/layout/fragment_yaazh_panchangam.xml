@@ -37,9 +37,14 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <View
+        <ImageButton
+            android:id="@+id/panchangam_share_btn"
             android:layout_width="36dp"
-            android:layout_height="36dp" />
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/share"
+            android:src="@drawable/ic_share_vector"
+            app:tint="@color/yaazh_text_primary" />
     </LinearLayout>
 
     <View
@@ -90,6 +95,34 @@
                     android:textColor="@color/yaazh_text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/panchangam_live_advisor_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_yaazh_card"
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/panchangam_live_headline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/yaazh_emerald_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/panchangam_live_detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/yaazh_text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout

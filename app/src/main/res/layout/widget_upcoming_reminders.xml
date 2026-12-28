@@ -9,14 +9,16 @@
         android:id="@+id/widget_upcoming_background"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:src="@drawable/widget_round_background"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_yaazh_widget_dark"
         tools:ignore="ContentDescription" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -24,23 +26,48 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_upcoming_title"
+            <ImageView
+                android:id="@+id/widget_upcoming_crest"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/art_yaazh_crest"
+                tools:ignore="ContentDescription" />
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="@string/widget_upcoming_reminders"
-                android:textColor="@color/yaazh_antique_gold_bright"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_upcoming_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/widget_upcoming_reminders"
+                    android:textColor="@color/yaazh_antique_gold_bright"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/yaazh_warm_cream_card"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
             <ImageView
                 android:id="@+id/widget_upcoming_add"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@null"
+                android:background="@drawable/bg_yaazh_widget_badge_gold"
                 android:contentDescription="@string/create_new_event"
-                android:padding="8dp"
+                android:padding="12dp"
                 android:scaleType="fitCenter"
                 tools:ignore="ContentDescription" />
         </LinearLayout>
@@ -48,64 +75,235 @@
         <TextView
             android:id="@+id/widget_upcoming_empty"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:gravity="center"
+            android:paddingVertical="16dp"
             android:text="@string/no_upcoming_events"
-            android:textColor="@color/yaazh_text_secondary"
+            android:textColor="@color/yaazh_warm_cream_card"
             android:textSize="13sp" />
 
         <LinearLayout
             android:id="@+id/widget_upcoming_events"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginTop="4dp">
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/widget_upcoming_1"
+            <LinearLayout
+                android:id="@+id/widget_upcoming_row_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/yaazh_text_primary"
-                android:textSize="14sp" />
+                android:layout_marginBottom="5dp"
+                android:background="@drawable/bg_yaazh_widget_inner_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="7dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/widget_upcoming_2"
+                <ImageView
+                    android:id="@+id/widget_upcoming_icon_1"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/yaazh_warm_cream_card"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_badge_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_yaazh_widget_badge_gold"
+                    android:maxLines="1"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_upcoming_row_2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/yaazh_text_primary"
-                android:textSize="14sp" />
+                android:layout_marginBottom="5dp"
+                android:background="@drawable/bg_yaazh_widget_inner_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="7dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/widget_upcoming_3"
+                <ImageView
+                    android:id="@+id/widget_upcoming_icon_2"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/yaazh_warm_cream_card"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_badge_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_yaazh_widget_badge_gold"
+                    android:maxLines="1"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_upcoming_row_3"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/yaazh_text_primary"
-                android:textSize="14sp" />
+                android:layout_marginBottom="5dp"
+                android:background="@drawable/bg_yaazh_widget_inner_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="7dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/widget_upcoming_4"
+                <ImageView
+                    android:id="@+id/widget_upcoming_icon_3"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/yaazh_warm_cream_card"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_badge_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_yaazh_widget_badge_gold"
+                    android:maxLines="1"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_upcoming_row_4"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/yaazh_text_primary"
-                android:textSize="14sp" />
+                android:layout_marginBottom="5dp"
+                android:background="@drawable/bg_yaazh_widget_inner_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="7dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/widget_upcoming_5"
+                <ImageView
+                    android:id="@+id/widget_upcoming_icon_4"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_4"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/yaazh_warm_cream_card"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_badge_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_yaazh_widget_badge_gold"
+                    android:maxLines="1"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_upcoming_row_5"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/yaazh_text_primary"
-                android:textSize="14sp" />
+                android:background="@drawable/bg_yaazh_widget_inner_card_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="7dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/widget_upcoming_icon_5"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_5"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/yaazh_warm_cream_card"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_upcoming_badge_5"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_yaazh_widget_badge_gold"
+                    android:maxLines="1"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </RelativeLayout>

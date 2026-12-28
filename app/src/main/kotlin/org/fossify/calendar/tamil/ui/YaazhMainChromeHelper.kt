@@ -2,7 +2,9 @@ package org.fossify.calendar.tamil.ui
 
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.widget.PopupMenu
 import androidx.core.view.WindowInsetsControllerCompat
@@ -33,6 +35,7 @@ internal object YaazhMainChromeHelper {
     private const val ACTIVE_PILL_ALPHA = 0.18f
     private const val ACTIVE_PILL_CORNER_DP = 12f
     private const val ACTIVE_PILL_STROKE_DP = 1f
+    private const val LIGHT_NAV_TOP_BORDER_ALPHA = 0.35f
 
     private val CUSTOM_HEADER_CALENDAR_VIEWS = setOf(
         MONTHLY_VIEW,
@@ -115,6 +118,7 @@ internal object YaazhMainChromeHelper {
             binding.navMore
         )
         tabs.forEachIndexed { idx, tv ->
+            val wasSelected = tv.background != null
             val selected = idx == activeBottomTab
             val tint = if (selected) gold else creamInactive
             tv.setTextColor(tint)
@@ -129,8 +133,23 @@ internal object YaazhMainChromeHelper {
             } else {
                 null
             }
+            if (selected && !wasSelected) {
+                YaazhTransitions.animatePillPop(tv)
+            }
         }
-        binding.yaazhBottomNav.setBackgroundColor(palette.chromeBarColor)
+        val topBorderColor = if (palette.isDark) {
+            palette.borderColor
+        } else {
+            goldBorder.adjustAlpha(LIGHT_NAV_TOP_BORDER_ALPHA)
+        }
+        val navLayers = LayerDrawable(
+            arrayOf(
+                ColorDrawable(topBorderColor),
+                ColorDrawable(palette.chromeBarColor)
+            )
+        )
+        navLayers.setLayerInset(1, 0, density.toInt().coerceAtLeast(1), 0, 0)
+        binding.yaazhBottomNav.background = navLayers
     }
 
     fun showOverflowMenu(
