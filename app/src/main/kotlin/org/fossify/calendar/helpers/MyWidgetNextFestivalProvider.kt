@@ -89,7 +89,10 @@ class MyWidgetNextFestivalProvider : AppWidgetProvider() {
 
             if (chosen == null) {
                 setImageViewResource(R.id.widget_next_festival_icon, R.drawable.art_yaazh_sun)
-                setTextViewText(R.id.widget_next_festival_name, YaazhLabels.pickCompact(context, "விரைவில்", "Coming Soon"))
+                setTextViewText(
+                    R.id.widget_next_festival_name,
+                    YaazhLabels.pickCompact(context, "விரைவில்", "Coming Soon")
+                )
                 setTextViewText(R.id.widget_next_festival_date, "")
                 setTextViewText(R.id.widget_next_festival_countdown, "")
                 setViewVisibility(R.id.widget_next_festival_sub, View.GONE)
