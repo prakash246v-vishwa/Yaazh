@@ -1179,9 +1179,15 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private fun updateView(view: Int) {
         binding.calendarFab.beVisibleIf(shouldShowCalendarFab(view))
         val dateCode = getDateCodeToDisplay(view)
+        val prevView = config.storedView
         config.storedView = view
         checkSwipeRefreshAvailability()
-        updateViewPager(dateCode)
+        val transitionDir = when {
+            view == DAILY_VIEW && prevView != DAILY_VIEW -> 1
+            view == MONTHLY_VIEW && prevView != MONTHLY_VIEW -> -1
+            else -> 1
+        }
+        updateViewPager(dateCode, transitionDir)
         if (goToTodayButton?.isVisible == true) {
             shouldGoToTodayBeVisible = false
             refreshMenuItems()
@@ -1217,7 +1223,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
     }
 
-    private fun updateViewPager(dayCode: String? = null) {
+    private fun updateViewPager(dayCode: String? = null, transitionDir: Int = 0) {
         val fragment = getFragmentsHolder()
         val bundle = Bundle()
         val fixedDayCode = fixDayCode(dayCode)
@@ -1239,8 +1245,18 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         fragment.arguments = bundle
         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-        supportFragmentManager.executePendingTransactions()
-        supportFragmentManager.beginTransaction().replace(R.id.fragments_holder, fragment).commitNow()
+        val tx = supportFragmentManager.beginTransaction()
+        when {
+            transitionDir > 0 -> org.fossify.calendar.tamil.ui.YaazhTransitions.applyDayRevealAnimations(tx, this)
+            transitionDir < 0 -> org.fossify.calendar.tamil.ui.YaazhTransitions.applyMonthReturnAnimations(tx, this)
+        }
+        tx.replace(R.id.fragments_holder, fragment)
+        if (transitionDir == 0) {
+            supportFragmentManager.executePendingTransactions()
+            tx.commitNow()
+        } else {
+            tx.commitAllowingStateLoss()
+        }
         binding.mainMenu.toggleForceArrowBackIcon(false)
         syncHeaderChrome()
     }
@@ -1311,12 +1327,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         val bundle = Bundle()
         bundle.putString(DAY_CODE, Formatter.getDayCodeFromDateTime(dateTime))
         fragment.arguments = bundle
-        supportFragmentManager
-            .beginTransaction()
-            .replace(R.id.fragments_holder, fragment)
+        val tx = supportFragmentManager.beginTransaction()
+        org.fossify.calendar.tamil.ui.YaazhTransitions.applyDayRevealAnimations(tx, this)
+        tx.replace(R.id.fragments_holder, fragment)
             .addToBackStack(null)
             .commit()
-        supportFragmentManager.executePendingTransactions()
         resetActionBarTitle()
         binding.calendarFab.beVisible()
         showBackNavigationArrow()
@@ -1335,7 +1350,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         binding.calendarFab.beGone()
         config.storedView = DAILY_VIEW
         checkSwipeRefreshAvailability()
-        updateViewPager(dayCode)
+        updateViewPager(dayCode, transitionDir = 1)
     }
 
     private fun getFragmentsHolder() = when (config.storedView) {
@@ -1685,9 +1700,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
         if (!isCalendar) {
             val fragment = buildYaazhTabFragment(tabIndex, panchangamDate, virathamTypeKey)
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.yaazh_tab_container, fragment)
-                .commit()
+            val tx = supportFragmentManager.beginTransaction()
+            org.fossify.calendar.tamil.ui.YaazhTransitions.applyTabSwitchAnimations(tx, this)
+            tx.replace(R.id.yaazh_tab_container, fragment).commitAllowingStateLoss()
+        } else {
+            org.fossify.calendar.tamil.ui.YaazhTransitions.fadeInTab(binding.swipeRefreshLayout)
         }
     }
 

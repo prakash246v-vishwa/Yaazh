@@ -153,16 +153,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             else -> FontHelper.getTypeface(context)
         }
         goldBoxPaint.color = cfg.yaazhTileAccentColor
-        val weekdayPill = cfg.customColor(YAAZH_COLOR_WEEKDAY_PILL)
-        val weekendPill = cfg.customColor(YAAZH_COLOR_WEEKEND_PILL)
-        for (i in pillColors.indices) {
-            pillColors[i] = when {
-                i >= 5 && weekendPill != 0 -> weekendPill
-                i >= 5 -> Color.parseColor(WEEKEND_PILL_HEX)
-                weekdayPill != 0 -> weekdayPill
-                else -> Color.parseColor(WEEKDAY_PILL_HEX)
-            }
-        }
+        updateWeekdayPillPalette(cfg)
         tamilDatePaint.textSize = smallerTextSize * TAMIL_TEXT_SCALE *
             (cfg.scalePercent(YAAZH_SCALE_TAMIL_TEXT) / 100f)
         festivalNamePaint.textSize = density * FESTIVAL_NAME_TEXT_DP *
@@ -171,6 +162,22 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             DashPathEffect(floatArrayOf(DASH_INTERVAL, DASH_INTERVAL), 0f)
         } else {
             null
+        }
+    }
+
+    private fun updateWeekdayPillPalette(cfg: org.fossify.calendar.helpers.Config) {
+        val weekdayPill = cfg.customColor(YAAZH_COLOR_WEEKDAY_PILL)
+        val weekendPill = cfg.customColor(YAAZH_COLOR_WEEKEND_PILL)
+        val isDark = YaazhThemeHelper.getPalette(context).isDark
+        val defaultWeekend = Color.parseColor(if (isDark) WEEKEND_PILL_DARK_HEX else WEEKEND_PILL_HEX)
+        val defaultWeekday = Color.parseColor(if (isDark) WEEKDAY_PILL_DARK_HEX else WEEKDAY_PILL_HEX)
+        for (i in pillColors.indices) {
+            pillColors[i] = when {
+                i >= 5 && weekendPill != 0 -> weekendPill
+                i >= 5 -> defaultWeekend
+                weekdayPill != 0 -> weekdayPill
+                else -> defaultWeekday
+            }
         }
     }
 
@@ -203,7 +210,12 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                 when {
                     showPill -> {
                         val headerTextColor = context.config.customColor(YAAZH_COLOR_WEEKDAY_HEADER_TEXT)
-                        color = if (headerTextColor != 0) headerTextColor else Color.WHITE
+                        val fallbackPillInk = when {
+                            !YaazhThemeHelper.getPalette(context).isDark -> Color.WHITE
+                            weekdayOrdinal >= 5 -> Color.parseColor(WEEKEND_PILL_TEXT_DARK_HEX)
+                            else -> Color.parseColor(WEEKDAY_PILL_TEXT_DARK_HEX)
+                        }
+                        color = if (headerTextColor != 0) headerTextColor else fallbackPillInk
                         isFakeBoldText = true
                         val weekdayScale = context.config.scalePercent(YAAZH_SCALE_WEEKDAY_TEXT) / 100f
                         textSize = minOf(
@@ -795,6 +807,10 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val TILE_ICON_MAX_RATIO = 0.28f
         private const val WEEKDAY_PILL_HEX = "#0F5132"
         private const val WEEKEND_PILL_HEX = "#C0392B"
+        private const val WEEKDAY_PILL_DARK_HEX = "#16382A"
+        private const val WEEKEND_PILL_DARK_HEX = "#632222"
+        private const val WEEKDAY_PILL_TEXT_DARK_HEX = "#DDF2E6"
+        private const val WEEKEND_PILL_TEXT_DARK_HEX = "#FFD9D4"
         private const val TAMIL_CORNER_PAD_DP = 4f
         private const val TAMIL_TOP_BASELINE_FACTOR = 1.2f
         private const val PERSONAL_ICON_DP = 18f

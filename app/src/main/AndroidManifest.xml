@@ -283,6 +283,7 @@
 
         <receiver
             android:name=".helpers.MyWidgetListProvider"
+            android:enabled="false"
             android:exported="true"
             android:icon="@drawable/img_widget_list_preview"
             android:label="@string/widget_list">

@@ -91,7 +91,18 @@ class DayFragment : Fragment() {
             val use24h = ctx.config.use24HourFormat
             val rahu = TamilFormatter.formatWindow(p.rahuKalam, use24h)
             val yama = TamilFormatter.formatWindow(p.yamagandam, use24h)
-            val extraLine = formatDayExtraLine(ctx, p, use24h)
+            val liveBanner = if (isToday) {
+                val advice = org.fossify.calendar.tamil.ui.YaazhLiveTimeAdvisor.evaluate(ctx, p)
+                "${advice.headline} (${advice.detail})"
+            } else {
+                ""
+            }
+            val extraLine = buildString {
+                if (liveBanner.isNotBlank()) {
+                    appendLine(liveBanner)
+                }
+                append(formatDayExtraLine(ctx, p, use24h))
+            }
             val specials = buildList {
                 if (info.isSubhaMuhurtham) {
                     add(YaazhLabels.pickCompact(ctx, "✦ சுப முகூர்த்தம்", "✦ Subha Muhurtham"))
@@ -284,6 +295,17 @@ private fun applyDayStaticHeaders(
     binding.dayCellKaranamLabel.text = YaazhLabels.pickCompact(ctx, "கரணம்", ctx.getString(R.string.yaazh_karanam))
     binding.dayCellRahuLabel.text = YaazhLabels.pickCompact(ctx, "ராகு காலம்", "Rahu Kalam")
     binding.dayCellYamaLabel.text = YaazhLabels.pickCompact(ctx, "எமகண்டம்", "Yamagandam")
+    binding.dayShareBtn.setOnClickListener {
+        org.fossify.commons.helpers.ensureBackgroundThread {
+            val city = org.fossify.calendar.tamil.data.CityRepository.getSelectedCity(ctx)
+            val info = org.fossify.calendar.tamil.data.TamilPackRepository(ctx).getDayInfo(date, city)
+            fragment.activity?.runOnUiThread {
+                if (fragment.isAdded) {
+                    org.fossify.calendar.tamil.ui.YaazhPanchangamShareHelper.shareDaySummary(ctx, date, info)
+                }
+            }
+        }
+    }
     binding.dayHeroCard.setOnClickListener {
         (fragment.activity as? MainActivity)?.showGoToDateDialog()
     }

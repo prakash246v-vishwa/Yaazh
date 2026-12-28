@@ -27,6 +27,7 @@ import org.fossify.calendar.interfaces.WeekFragmentListener
 import org.fossify.calendar.tamil.ui.WeekHeritageRenderer
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
+import org.fossify.calendar.tamil.ui.YaazhTransitions
 import org.fossify.calendar.views.MyScrollView
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.WEEK_SECONDS
@@ -159,6 +160,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
             })
             currentItem = defaultWeeklyPage
         }
+        YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
 
         binding.weekViewHoursScrollview.setOnScrollviewListener(object : MyScrollView.ScrollViewListener {
             override fun onScrollChanged(scrollView: MyScrollView, x: Int, y: Int, oldx: Int, oldy: Int) {

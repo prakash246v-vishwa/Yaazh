@@ -33,6 +33,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private val NEW_EVENT = "new_event"
 
     companion object {
+        private const val RGB_COLOR_MASK = 0x00FFFFFF
         private var targetDate = DateTime.now().withDayOfMonth(1)
     }
 
@@ -358,9 +359,16 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 val headerMonth = if (!tamilMonth.isNullOrBlank()) "$tamilMonth • $month" else month
                 views.setText(R.id.top_value, headerMonth)
 
-                views.applyColorFilter(R.id.widget_month_background, context.config.widgetBgColor)
-
-                views.setTextColor(R.id.top_value, textColor)
+                val cfgBg = context.config.widgetBgColor
+                val untouchedWhite = (cfgBg and RGB_COLOR_MASK) == RGB_COLOR_MASK
+                if (untouchedWhite) {
+                    val style = YaazhWidgetStyleHelper.resolveForTextColor(context, textColor)
+                    YaazhWidgetStyleHelper.applyCardBackground(views, R.id.widget_month_background, style)
+                    views.setTextColor(R.id.top_value, style.titleColor)
+                } else {
+                    views.applyColorFilter(R.id.widget_month_background, cfgBg)
+                    views.setTextColor(R.id.top_value, textColor)
+                }
                 views.setTextSize(R.id.top_value, largerFontSize)
 
                 var bmp = resources.getColoredBitmap(org.fossify.commons.R.drawable.ic_chevron_left_vector, textColor)

@@ -15,6 +15,7 @@ import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.YEARLY_VIEW
 import org.fossify.calendar.helpers.YEAR_TO_OPEN
 import org.fossify.calendar.interfaces.NavigationListener
+import org.fossify.calendar.tamil.ui.YaazhTransitions
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperBackgroundColor
@@ -72,6 +73,7 @@ class YearFragmentsHolder : MyFragmentHolder(), NavigationListener {
             })
             currentItem = defaultYearlyPage
         }
+        YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
     }
 
     private fun getYears(targetYear: Int): List<Int> {
@@ -81,11 +83,12 @@ class YearFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun goLeft() {
-        viewPager.currentItem = viewPager.currentItem - 1
+        viewPager.setCurrentItem((viewPager.currentItem - 1).coerceAtLeast(0), true)
     }
 
     override fun goRight() {
-        viewPager.currentItem = viewPager.currentItem + 1
+        val maxIdx = (viewPager.adapter?.count ?: 1) - 1
+        viewPager.setCurrentItem((viewPager.currentItem + 1).coerceAtMost(maxIdx), true)
     }
 
     override fun goToDateTime(dateTime: DateTime) {}
