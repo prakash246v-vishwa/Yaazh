@@ -66,20 +66,12 @@ object YaazhThemeHelper {
         return uiMode == Configuration.UI_MODE_NIGHT_YES
     }
 
-    fun isDarkActive(context: Context, preset: Int = context.config.heritageBgPreset): Boolean {
-        val spec = YaazhThemesCatalog.specFor(preset)
-        return when (context.config.yaazhThemeMode) {
-            THEME_MODE_DARK -> true
-            THEME_MODE_LIGHT -> false
-            else -> spec.isDarkFirst || isSystemNightMode(context)
-        }
-    }
+    @Suppress("UnusedParameter")
+    fun isDarkActive(context: Context, preset: Int = context.config.heritageBgPreset): Boolean = false
 
     fun getPalette(context: Context, preset: Int = context.config.heritageBgPreset): HeritagePalette {
         val spec = YaazhThemesCatalog.specFor(preset)
-        val useDark = isDarkActive(context, preset)
-        val base = if (useDark) spec.dark else spec.light
-        return applyCustomPaletteOverrides(context, base)
+        return applyCustomPaletteOverrides(context, spec.light)
     }
 
     private fun applyCustomPaletteOverrides(

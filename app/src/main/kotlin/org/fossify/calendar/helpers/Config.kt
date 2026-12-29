@@ -492,8 +492,24 @@ class Config(context: Context) : BaseConfig(context) {
         set(value) = prefs.edit().putString(YAAZH_CUSTOM_THEMES_JSON, value).apply()
 
     var yaazhThemeMode: Int
-        get() = prefs.getInt(YAAZH_THEME_MODE, THEME_MODE_SYSTEM)
-        set(value) = prefs.edit().putInt(YAAZH_THEME_MODE, value).apply()
+        get() = THEME_MODE_LIGHT
+        set(value) = prefs.edit().putInt(YAAZH_THEME_MODE, THEME_MODE_LIGHT).apply()
+
+    var widgetGlassStyle: Int
+        get() = prefs.getInt(YAAZH_WIDGET_GLASS_STYLE, WIDGET_GLASS_FROST)
+        set(value) = prefs.edit().putInt(YAAZH_WIDGET_GLASS_STYLE, value).apply()
+
+    var widgetShowTamilBadge: Boolean
+        get() = prefs.getBoolean(YAAZH_WIDGET_SHOW_TAMIL_BADGE, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_WIDGET_SHOW_TAMIL_BADGE, value).apply()
+
+    var widgetShowLiveChip: Boolean
+        get() = prefs.getBoolean(YAAZH_WIDGET_SHOW_LIVE_CHIP, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_WIDGET_SHOW_LIVE_CHIP, value).apply()
+
+    var widgetTextScalePercent: Int
+        get() = prefs.getInt(YAAZH_WIDGET_TEXT_SIZE_SCALE, DEFAULT_SCALE_PERCENT)
+        set(value) = prefs.edit().putInt(YAAZH_WIDGET_TEXT_SIZE_SCALE, value).apply()
 
     var yaazhIconStyle: Int
         get() = prefs.getInt(YAAZH_ICON_STYLE, ICON_STYLE_AUTO)

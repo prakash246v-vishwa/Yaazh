@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/bg_yaazh_widget_dark"
+        android:src="@drawable/bg_yaazh_widget_glass_frost"
         tools:ignore="ContentDescription" />
 
     <LinearLayout
@@ -84,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:background="@drawable/bg_yaazh_widget_inner_card_dark"
+            android:background="@drawable/bg_yaazh_widget_glass_inner_frost"
             android:gravity="center"
             android:orientation="horizontal"
             android:paddingHorizontal="10dp"

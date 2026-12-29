@@ -15,29 +15,28 @@ import org.junit.Test
  */
 class YaazhThemeAdaptationTest {
     @Test
-    fun `all 12 curated themes satisfy contrast and dark flag in both light and dark modes`() {
+    fun `all 12 curated themes satisfy contrast and light-only flag`() {
         assertEquals(12, YaazhThemesCatalog.themes.size)
         YaazhThemesCatalog.themes.forEach { spec ->
+            assertFalse("${spec.nameEn} must have isDarkFirst=false in Light-only mode", spec.isDarkFirst)
             assertFalse("${spec.nameEn} light palette must have isDark=false", spec.light.isDark)
-            assertTrue("${spec.nameEn} dark palette must have isDark=true", spec.dark.isDark)
 
-            listOf(spec.light, spec.dark).forEach { palette ->
-                val textCardContrast = YaazhThemeHelper.contrastRatio(palette.textColor, palette.cardColor)
-                val headingCardContrast = YaazhThemeHelper.contrastRatio(palette.headingColor, palette.cardColor)
-                val pillContrast = YaazhThemeHelper.contrastRatio(palette.pillTextColor, palette.pillBgColor)
-                assertTrue(
-                    "${spec.nameEn} (dark=${palette.isDark}) text/card contrast too low: $textCardContrast",
-                    textCardContrast >= 4.5
-                )
-                assertTrue(
-                    "${spec.nameEn} (dark=${palette.isDark}) heading/card contrast too low: $headingCardContrast",
-                    headingCardContrast >= 3.2
-                )
-                assertTrue(
-                    "${spec.nameEn} (dark=${palette.isDark}) pill contrast too low: $pillContrast",
-                    pillContrast >= 4.0
-                )
-            }
+            val palette = spec.light
+            val textCardContrast = YaazhThemeHelper.contrastRatio(palette.textColor, palette.cardColor)
+            val headingCardContrast = YaazhThemeHelper.contrastRatio(palette.headingColor, palette.cardColor)
+            val pillContrast = YaazhThemeHelper.contrastRatio(palette.pillTextColor, palette.pillBgColor)
+            assertTrue(
+                "${spec.nameEn} text/card contrast too low: $textCardContrast",
+                textCardContrast >= 4.5
+            )
+            assertTrue(
+                "${spec.nameEn} heading/card contrast too low: $headingCardContrast",
+                headingCardContrast >= 3.2
+            )
+            assertTrue(
+                "${spec.nameEn} pill contrast too low: $pillContrast",
+                pillContrast >= 4.0
+            )
         }
     }
 

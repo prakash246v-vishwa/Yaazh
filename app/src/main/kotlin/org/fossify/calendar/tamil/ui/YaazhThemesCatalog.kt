@@ -165,10 +165,10 @@ internal object YaazhThemesCatalog {
         ),
         ThemeSpec(
             id = HERITAGE_BG_DARK_FOREST,
-            nameTa = "இரவு மரகதம்",
-            nameEn = "Dark Forest",
-            isDarkFirst = true,
-            previewArtRes = R.drawable.art_yaazh_night_temple,
+            nameTa = "மரகதப் பசுமை",
+            nameEn = "Emerald Classic",
+            isDarkFirst = false,
+            previewArtRes = R.drawable.art_yaazh_month_header,
             light = YaazhThemeHelper.HeritagePalette(
                 backgroundColor = 0xFFFAF4E6.toInt(),
                 cardColor = 0xFFFFFDF7.toInt(),
@@ -345,10 +345,10 @@ internal object YaazhThemesCatalog {
         ),
         ThemeSpec(
             id = HERITAGE_BG_MIDNIGHT_GOLD,
-            nameTa = "நள்ளிரவுத் தங்கம்",
-            nameEn = "Midnight Gold",
-            isDarkFirst = true,
-            previewArtRes = R.drawable.art_yaazh_night_temple,
+            nameTa = "மணிக்கல் தங்கம்",
+            nameEn = "Royal Slate Gold",
+            isDarkFirst = false,
+            previewArtRes = R.drawable.art_yaazh_day_banner,
             light = YaazhThemeHelper.HeritagePalette(
                 backgroundColor = 0xFFF4F5F8.toInt(),
                 cardColor = 0xFFFFFFFF.toInt(),
@@ -392,8 +392,8 @@ internal object YaazhThemesCatalog {
             id = HERITAGE_BG_INDIGO_NIGHT,
             nameTa = "வைகாசி நீலம்",
             nameEn = "Vaikasi Indigo",
-            isDarkFirst = true,
-            previewArtRes = R.drawable.art_yaazh_night_temple,
+            isDarkFirst = false,
+            previewArtRes = R.drawable.art_yaazh_year_courtyard,
             light = YaazhThemeHelper.HeritagePalette(
                 backgroundColor = 0xFFEEF2FF.toInt(),
                 cardColor = 0xFFFFFFFF.toInt(),
@@ -437,8 +437,8 @@ internal object YaazhThemesCatalog {
             id = HERITAGE_BG_ROYAL_CRIMSON,
             nameTa = "அரச குங்குமம்",
             nameEn = "Royal Kumkum",
-            isDarkFirst = true,
-            previewArtRes = R.drawable.art_yaazh_night_temple,
+            isDarkFirst = false,
+            previewArtRes = R.drawable.art_yaazh_day_banner,
             light = YaazhThemeHelper.HeritagePalette(
                 backgroundColor = 0xFFFEF2F2.toInt(),
                 cardColor = 0xFFFFFFFF.toInt(),
@@ -480,10 +480,10 @@ internal object YaazhThemesCatalog {
         ),
         ThemeSpec(
             id = HERITAGE_BG_PEACOCK_NIGHT,
-            nameTa = "மயில் இரவு",
-            nameEn = "Peacock Night",
-            isDarkFirst = true,
-            previewArtRes = R.drawable.art_yaazh_night_temple,
+            nameTa = "மயில் வான் நீலம்",
+            nameEn = "Peacock Sky",
+            isDarkFirst = false,
+            previewArtRes = R.drawable.art_yaazh_month_header,
             light = YaazhThemeHelper.HeritagePalette(
                 backgroundColor = 0xFFECFEFF.toInt(),
                 cardColor = 0xFFFFFFFF.toInt(),
@@ -525,10 +525,10 @@ internal object YaazhThemesCatalog {
         ),
         ThemeSpec(
             id = HERITAGE_BG_OBSIDIAN,
-            nameTa = "கருங்கல் AMOLED",
-            nameEn = "Obsidian AMOLED",
-            isDarkFirst = true,
-            previewArtRes = R.drawable.art_yaazh_night_temple,
+            nameTa = "தூய வெண்மை",
+            nameEn = "Ivory Minimal",
+            isDarkFirst = false,
+            previewArtRes = R.drawable.art_yaazh_year_courtyard,
             light = YaazhThemeHelper.HeritagePalette(
                 backgroundColor = 0xFFFAFAFA.toInt(),
                 cardColor = 0xFFFFFFFF.toInt(),

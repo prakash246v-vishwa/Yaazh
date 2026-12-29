@@ -370,7 +370,7 @@
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
                         android:id="@+id/theme_dark_forest_label"
-                        android:text="Night"
+                        android:text="Lotus"
                         android:textColor="@color/yaazh_emerald_dark"
                         android:textSize="10sp"
                         android:textStyle="bold" />

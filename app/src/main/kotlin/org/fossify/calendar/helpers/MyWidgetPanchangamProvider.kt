@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.helpers
 
 import android.app.PendingIntent
@@ -58,6 +60,15 @@ class MyWidgetPanchangamProvider : AppWidgetProvider() {
                             YaazhLabels.pickCompact(context, "பஞ்சாங்கம்", "Panchangam")
                         )
                         setTextViewText(R.id.widget_panchangam_live_chip, liveChip)
+                        setViewVisibility(
+                            R.id.widget_panchangam_live_chip,
+                            if (context.config.widgetShowLiveChip) android.view.View.VISIBLE else android.view.View.GONE
+                        )
+                        val scaleFactor = context.config.widgetTextScalePercent / 100f
+                        setFloat(R.id.widget_panchangam_tithi, "setTextSize", 12f * scaleFactor)
+                        setFloat(R.id.widget_panchangam_nakshatra, "setTextSize", 12f * scaleFactor)
+                        setFloat(R.id.widget_panchangam_sun, "setTextSize", 12f * scaleFactor)
+                        setFloat(R.id.widget_panchangam_rahu, "setTextSize", 12f * scaleFactor)
                         setTextViewText(
                             R.id.widget_panchangam_tithi,
                             "${YaazhLabels.pickCompact(context, "திதி", "Tithi")}: $paksha - $tithi"

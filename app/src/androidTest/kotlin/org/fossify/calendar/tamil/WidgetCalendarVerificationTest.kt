@@ -274,7 +274,14 @@ class WidgetCalendarVerificationTest {
     private fun renderWidgetVariants(outDir: File, suffix: String, bgColor: Int, textColor: Int) {
         context.config.widgetBgColor = bgColor
         context.config.widgetTextColor = textColor
-        val style = YaazhWidgetStyleHelper.resolve(context, if (suffix == "dark") 1 else 2)
+        val style = YaazhWidgetStyleHelper.resolve(
+            context,
+            if (suffix == "dark") {
+                org.fossify.calendar.helpers.WIDGET_GLASS_SMOKE
+            } else {
+                org.fossify.calendar.helpers.WIDGET_GLASS_FROST
+            }
+        )
 
         val dateViews = RemoteViews(context.packageName, R.layout.widget_date).apply {
             YaazhWidgetStyleHelper.applyCardBackground(this, R.id.widget_date_background, style)

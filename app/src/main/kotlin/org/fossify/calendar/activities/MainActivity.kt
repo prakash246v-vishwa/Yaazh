@@ -625,6 +625,18 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         intent.removeExtra(VIEW_TO_OPEN)
         intent.removeExtra(DAY_CODE)
         if (dayCodeToOpen.isNotEmpty()) {
+            if (viewToOpen == DAILY_VIEW) {
+                if (getCurrentFragment() == null) {
+                    if (config.storedView == DAILY_VIEW) {
+                        config.storedView = MONTHLY_VIEW
+                    }
+                    updateViewPager(dayCodeToOpen)
+                }
+                val parsed = org.fossify.calendar.tamil.engine.TamilFormatter.parseDayCode(dayCodeToOpen)
+                    ?: org.joda.time.LocalDate.now()
+                openPanchangamForDay(parsed)
+                return true
+            }
             if (viewToOpen != LAST_VIEW) {
                 config.storedView = viewToOpen
             }
@@ -1177,13 +1189,23 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     private fun updateView(view: Int) {
+        if (view == DAILY_VIEW) {
+            val currentDT = getCurrentFragment()?.getCurrentDate() ?: DateTime.now()
+            openPanchangamForDay(
+                org.joda.time.LocalDate(currentDT.year, currentDT.monthOfYear, currentDT.dayOfMonth)
+            )
+            if (goToTodayButton?.isVisible == true) {
+                shouldGoToTodayBeVisible = false
+                refreshMenuItems()
+            }
+            return
+        }
         binding.calendarFab.beVisibleIf(shouldShowCalendarFab(view))
         val dateCode = getDateCodeToDisplay(view)
         val prevView = config.storedView
         config.storedView = view
         checkSwipeRefreshAvailability()
         val transitionDir = when {
-            view == DAILY_VIEW && prevView != DAILY_VIEW -> 1
             view == MONTHLY_VIEW && prevView != MONTHLY_VIEW -> -1
             else -> 1
         }
@@ -1338,19 +1360,21 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     }
 
     fun openDayFromMonthly(dateTime: DateTime) {
-        openDayView(Formatter.getDayCodeFromDateTime(dateTime))
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
     fun openDayFromWeekly(dateTime: DateTime) {
-        openDayView(Formatter.getDayCodeFromDateTime(dateTime))
+        openPanchangamForDay(
+            org.joda.time.LocalDate(dateTime.year, dateTime.monthOfYear, dateTime.dayOfMonth)
+        )
     }
 
     private fun openDayView(dayCode: String) {
-        switchBottomTab(TAB_CALENDAR)
-        binding.calendarFab.beGone()
-        config.storedView = DAILY_VIEW
-        checkSwipeRefreshAvailability()
-        updateViewPager(dayCode, transitionDir = 1)
+        val parsed = org.fossify.calendar.tamil.engine.TamilFormatter.parseDayCode(dayCode)
+            ?: org.joda.time.LocalDate.now()
+        openPanchangamForDay(parsed)
     }
 
     private fun getFragmentsHolder() = when (config.storedView) {

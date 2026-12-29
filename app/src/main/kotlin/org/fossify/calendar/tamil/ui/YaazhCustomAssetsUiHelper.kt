@@ -42,9 +42,8 @@ internal object YaazhCustomAssetsUiHelper {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
         }
-        val useDark = YaazhThemeHelper.isDarkActive(context, selectedThemeId)
         YaazhThemesCatalog.themes.forEach { spec ->
-            row.addView(buildThemePreviewCard(context, spec, selectedThemeId, useDark, palette, onSelectTheme))
+            row.addView(buildThemePreviewCard(context, spec, selectedThemeId, palette, onSelectTheme))
         }
         return HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -56,12 +55,11 @@ internal object YaazhCustomAssetsUiHelper {
         context: Context,
         spec: YaazhThemesCatalog.ThemeSpec,
         selectedThemeId: Int,
-        useDark: Boolean,
         palette: YaazhThemeHelper.HeritagePalette,
         onSelectTheme: (YaazhThemesCatalog.ThemeSpec) -> Unit,
     ): LinearLayout {
         val density = context.resources.displayMetrics.density
-        val preview = if (useDark || spec.isDarkFirst) spec.dark else spec.light
+        val preview = spec.light
         val isSel = spec.id == selectedThemeId
         val strokeW = ((if (isSel) 2.5f else 1f) * density).toInt().coerceAtLeast(1)
         val strokeColor = if (isSel) preview.accentColor else palette.borderColor

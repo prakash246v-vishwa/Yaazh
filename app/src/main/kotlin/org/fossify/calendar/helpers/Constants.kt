@@ -288,6 +288,15 @@ const val THEME_MODE_SYSTEM = 0
 const val THEME_MODE_LIGHT = 1
 const val THEME_MODE_DARK = 2
 
+const val YAAZH_WIDGET_GLASS_STYLE = "yaazh_widget_glass_style"
+const val YAAZH_WIDGET_SHOW_TAMIL_BADGE = "yaazh_widget_show_tamil_badge"
+const val YAAZH_WIDGET_SHOW_LIVE_CHIP = "yaazh_widget_show_live_chip"
+const val YAAZH_WIDGET_TEXT_SIZE_SCALE = "yaazh_widget_text_size_scale"
+const val WIDGET_GLASS_FROST = 0
+const val WIDGET_GLASS_EMERALD = 1
+const val WIDGET_GLASS_SMOKE = 2
+const val WIDGET_GLASS_CREAM = 3
+
 const val ICON_STYLE_AUTO = 0
 const val ICON_STYLE_ORIGINAL = 1
 const val ICON_STYLE_HALO = 2
