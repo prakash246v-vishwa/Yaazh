@@ -356,7 +356,24 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         val spriteSize = 96f * density * buddySizeMult
         val cx = width * buddyXFraction
         val baseY = height - spriteSize * 0.56f
+        val (bobY, tiltDeg) = computeMotionOffset(density)
 
+        drawBuddyHalo(canvas, cx, baseY + bobY, spriteSize)
+        drawAuraSparks(canvas)
+
+        canvas.save()
+        canvas.translate(cx, baseY + bobY)
+        canvas.rotate(tiltDeg)
+        val half = spriteSize / 2f
+        dstRect.set(-half, -half, half, half)
+        bmpPaint.alpha = if (state == BuddyState.NIGHT_SLEEP) 200 else 255
+        buddyBitmap?.takeIf { !it.isRecycled }?.let { bmp ->
+            canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
+        }
+        canvas.restore()
+    }
+
+    private fun computeMotionOffset(density: Float): Pair<Float, Float> {
         val bobY = when (activeBuddy.motionStyle) {
             BuddyMotionStyle.PEACOCK_FLY -> sin(phase * 1.6f) * 9f * density
             BuddyMotionStyle.AQUA_FLOAT -> sin(phase * 1.2f) * 6f * density
@@ -366,40 +383,35 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             }
             BuddyMotionStyle.EDGE_PEEK -> sin(phase) * 3f * density
         }
+        val jump = if (state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT) {
+            -abs(sin(phase * 3f)) * 12f * density
+        } else {
+            0f
+        }
         val tiltDeg = when (activeBuddy.motionStyle) {
             BuddyMotionStyle.PEACOCK_FLY -> cos(phase * 1.6f) * 4.5f
             BuddyMotionStyle.WALK_HOP -> if (state == BuddyState.MOVE_IN) sin(phase * 2.1f) * 5f else 0f
             else -> sin(phase) * 2.5f
         }
-        val jumpOffset = if (state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT) {
-            -abs(sin(phase * 3f)) * 12f * density
-        } else {
-            0f
-        }
+        return (bobY + jump) to tiltDeg
+    }
 
-        if (activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY || state == BuddyState.HAPPY_CELEBRATE) {
-            auraPaint.style = Paint.Style.FILL
-            auraPaint.color = activeBuddy.accentColor
-            auraPaint.alpha = (38 + 20 * sin(phase * 2f)).toInt().coerceIn(15, 70)
-            canvas.drawCircle(cx, baseY + bobY + jumpOffset, spriteSize * 0.58f, auraPaint)
+    private fun drawBuddyHalo(canvas: Canvas, cx: Float, cy: Float, spriteSize: Float) {
+        if (activeBuddy.motionStyle != BuddyMotionStyle.PEACOCK_FLY && state != BuddyState.HAPPY_CELEBRATE) {
+            return
         }
+        auraPaint.style = Paint.Style.FILL
+        auraPaint.color = activeBuddy.accentColor
+        auraPaint.alpha = (38 + 20 * sin(phase * 2f)).toInt().coerceIn(15, 70)
+        canvas.drawCircle(cx, cy, spriteSize * 0.58f, auraPaint)
+    }
 
+    private fun drawAuraSparks(canvas: Canvas) {
         auraSparks.forEach { s ->
             auraPaint.color = s.color
             auraPaint.alpha = (s.alpha * 255).toInt().coerceIn(0, 255)
             canvas.drawCircle(s.x, s.y, s.radius, auraPaint)
         }
-
-        canvas.save()
-        canvas.translate(cx, baseY + bobY + jumpOffset)
-        canvas.rotate(tiltDeg)
-        val half = spriteSize / 2f
-        dstRect.set(-half, -half, half, half)
-        bmpPaint.alpha = if (state == BuddyState.NIGHT_SLEEP) 200 else 255
-        buddyBitmap?.takeIf { !it.isRecycled }?.let { bmp ->
-            canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
-        }
-        canvas.restore()
     }
 
     private fun spawnAuraBurst(count: Int) {

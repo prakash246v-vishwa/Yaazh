@@ -194,28 +194,29 @@ internal object BuddyArtworkEngine {
                 cubicTo(cx + r * 1.0f, cy - r * 0.85f, cx + r * 1.25f, cy + r * 0.25f, cx, cy + r * 0.9f)
                 close()
             }
-            CharmFrameStyle.STAR_COIN -> {
-                for (i in 0 until 10) {
-                    val angle = Math.toRadians((i * 36 - 90).toDouble())
-                    val dist = if (i % 2 == 0) r else r * 0.52f
-                    val px = cx + (dist * cos(angle)).toFloat()
-                    val py = cy + (dist * sin(angle)).toFloat()
-                    if (i == 0) moveTo(px, py) else lineTo(px, py)
-                }
-                close()
-            }
-            CharmFrameStyle.LOTUS_FRAME -> {
-                for (i in 0 until 24) {
-                    val angle = Math.toRadians((i * 15 - 90).toDouble())
-                    val dist = if (i % 2 == 0) r * 1.04f else r * 0.86f
-                    val px = cx + (dist * cos(angle)).toFloat()
-                    val py = cy + (dist * sin(angle)).toFloat()
-                    if (i == 0) moveTo(px, py) else lineTo(px, py)
-                }
-                close()
-            }
+            CharmFrameStyle.STAR_COIN -> addAlternatingStar(this, cx, cy, 10, 36, r, r * 0.52f)
+            CharmFrameStyle.LOTUS_FRAME -> addAlternatingStar(this, cx, cy, 24, 15, r * 1.04f, r * 0.86f)
             else -> addCircle(cx, cy, r, Path.Direction.CW)
         }
+    }
+
+    private fun addAlternatingStar(
+        path: Path,
+        cx: Float,
+        cy: Float,
+        vertices: Int,
+        stepDeg: Int,
+        outerR: Float,
+        innerR: Float,
+    ) {
+        for (i in 0 until vertices) {
+            val angle = Math.toRadians((i * stepDeg - 90).toDouble())
+            val dist = if (i % 2 == 0) outerR else innerR
+            val px = cx + (dist * cos(angle)).toFloat()
+            val py = cy + (dist * sin(angle)).toFloat()
+            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        }
+        path.close()
     }
 
     private fun renderZodiacCoin(symbol: String, sizePx: Int): Bitmap {
@@ -262,55 +263,66 @@ internal object BuddyArtworkEngine {
     }
 
     private fun removeWhiteBorder(src: Bitmap): Bitmap {
-        if (src.width <= 0 || src.height <= 0) return src
-        val safe = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-            src.config == Bitmap.Config.HARDWARE
-        ) {
-            src.copy(Bitmap.Config.ARGB_8888, false) ?: return src
-        } else {
-            src
-        }
+        val safe = toSoftwareBitmap(src) ?: return src
         val cornerAlpha = (safe.getPixel(0, 0) ushr 24) and 0xFF
-        if (cornerAlpha < 255) return safe
+        val bg = safe.getPixel(0, 0)
+        val bgR = (bg shr 16) and 0xFF
+        val bgG = (bg shr 8) and 0xFF
+        val bgB = bg and 0xFF
+        val hasOpaqueWhiteCorner = cornerAlpha == 255 && bgR >= 225 && bgG >= 225 && bgB >= 225
+        if (!hasOpaqueWhiteCorner) return safe
 
         val w = safe.width
         val h = safe.height
         val pixels = IntArray(w * h)
         safe.getPixels(pixels, 0, w, 0, 0, w, h)
-        val bg = pixels[0]
-        val bgR = (bg shr 16) and 0xFF
-        val bgG = (bg shr 8) and 0xFF
-        val bgB = bg and 0xFF
-        if (bgR < 225 || bgG < 225 || bgB < 225) return safe
-
         val visited = BooleanArray(w * h)
+        floodFillBorder(pixels, visited, w, h, bgR, bgG, bgB)
+        return finishAlphaCrop(pixels, visited, w, h, bgR, bgG, bgB)
+    }
+
+    private fun toSoftwareBitmap(src: Bitmap): Bitmap? {
+        if (src.width <= 0 || src.height <= 0) return null
+        val isHardware = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            src.config == Bitmap.Config.HARDWARE
+        return if (isHardware) src.copy(Bitmap.Config.ARGB_8888, false) else src
+    }
+
+    private fun floodFillBorder(
+        pixels: IntArray,
+        visited: BooleanArray,
+        w: Int,
+        h: Int,
+        bgR: Int,
+        bgG: Int,
+        bgB: Int,
+    ) {
         val queue = IntArray(w * h)
         var head = 0
         var tail = 0
-        fun tryPush(idx: Int) {
+        fun enqueue(idx: Int) {
             if (!visited[idx] && colorDist(pixels[idx], bgR, bgG, bgB) <= BG_CUTOFF) {
                 visited[idx] = true
                 queue[tail++] = idx
             }
         }
         for (x in 0 until w) {
-            tryPush(x)
-            tryPush((h - 1) * w + x)
+            enqueue(x)
+            enqueue((h - 1) * w + x)
         }
         for (y in 0 until h) {
-            tryPush(y * w)
-            tryPush(y * w + w - 1)
+            enqueue(y * w)
+            enqueue(y * w + w - 1)
         }
         while (head < tail) {
             val idx = queue[head++]
             val x = idx % w
             val y = idx / w
-            if (x > 0) tryPush(idx - 1)
-            if (x + 1 < w) tryPush(idx + 1)
-            if (y > 0) tryPush(idx - w)
-            if (y + 1 < h) tryPush(idx + w)
+            if (x > 0) enqueue(idx - 1)
+            if (x + 1 < w) enqueue(idx + 1)
+            if (y > 0) enqueue(idx - w)
+            if (y + 1 < h) enqueue(idx + w)
         }
-        return finishAlphaCrop(pixels, visited, w, h, bgR, bgG, bgB)
     }
 
     private fun finishAlphaCrop(

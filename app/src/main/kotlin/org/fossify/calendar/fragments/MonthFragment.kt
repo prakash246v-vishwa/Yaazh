@@ -114,9 +114,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             mTargetDate = Formatter.getDateTimeFromCode(mDayCode)
             getDays(false)    // prefill the screen asap, even if without events
         }
-        binding.monthBuddyBtn.beVisibleIf(
-            context?.let { org.fossify.calendar.buddy.BuddyStorage.showHomeShortcut(it) } ?: true
-        )
+        val showBuddyBtn = context?.let {
+            org.fossify.calendar.buddy.BuddyStorage.showHomeShortcut(it)
+        } ?: true
+        binding.monthBuddyBtn.visibility = if (showBuddyBtn) View.VISIBLE else View.GONE
         MonthTamilChrome.applyHeaderAndCards(
             this,
             binding,

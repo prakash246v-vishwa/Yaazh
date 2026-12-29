@@ -226,13 +226,35 @@ class PocketBuddyActivity : SimpleActivity() {
     private fun buildHomeStudioView(palette: YaazhThemeHelper.HeritagePalette): View {
         val d = resources.displayMetrics.density
         val overlayWrapper = FrameLayout(this)
-
         val contentCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (18 * d).toInt())
         }
+        val activeCharms = BuddyStorage.activeCharms(this)
+        val selectedCharm = activeCharms.firstOrNull { it.id == selectedCharmId } ?: activeCharms.first()
+        selectedCharmId = selectedCharm.id
 
-        // Top Stage: left quick action buttons + right hanging Physics Charms
+        contentCol.addView(buildHomeTopStage(palette, d))
+        contentCol.addView(buildDragHintView(palette, d))
+        contentCol.addView(buildHomeStudioPanel(palette, activeCharms, selectedCharm, d))
+        overlayWrapper.addView(ScrollView(this).apply { addView(contentCol) })
+
+        val stage = ScreenBuddyStageView(this).apply {
+            onReminderComplete = {
+                toast(YaazhLabels.pickCompact(this@PocketBuddyActivity, "சூப்பர் Buddy! ✨", "Completed! ✨"))
+            }
+        }
+        buddyStage = stage
+        overlayWrapper.addView(
+            stage,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, (240 * d).toInt()).apply {
+                gravity = Gravity.BOTTOM
+            }
+        )
+        return overlayWrapper
+    }
+
+    private fun buildHomeTopStage(palette: YaazhThemeHelper.HeritagePalette, d: Float): LinearLayout {
         val topStage = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.TOP
@@ -240,38 +262,7 @@ class PocketBuddyActivity : SimpleActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT, (238 * d).toInt()
             )
         }
-        val actionCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.44f)
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        actionCol.addView(TextView(this).apply {
-            text = YaazhLabels.pickCompact(this@PocketBuddyActivity, "யாழ் சார்ம்ஸ்", "YAAZH Studio")
-            textSize = 20f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(palette.headingColor)
-        })
-        actionCol.addView(TextView(this).apply {
-            text = YaazhLabels.pickCompact(this@PocketBuddyActivity, "உங்கள் அதிர்ஷ்டத் தோழன்", "Buddies & Charms")
-            textSize = 11.5f
-            setTextColor(palette.mutedTextColor)
-            setPadding(0, 0, 0, (10 * d).toInt())
-        })
-        actionCol.addView(studioHeroBtn(palette, "✦ பட்டி வரவேற்க", "✦ Meet your buddy", filled = false) {
-            buddyStage?.showGreetingEntrance()
-        })
-        actionCol.addView(studioHeroBtn(palette, "✦ சொந்த Buddy", "✦ Custom buddy", filled = true) {
-            openCustomBuddyCreator(palette)
-        })
-        actionCol.addView(studioHeroBtn(palette, "✦ சொந்த Charm", "✦ Custom charm", filled = true) {
-            openCustomCharmCreator(palette)
-        })
-        topStage.addView(actionCol)
-
-        val activeCharms = BuddyStorage.activeCharms(this)
-        val selectedCharm = activeCharms.firstOrNull { it.id == selectedCharmId } ?: activeCharms.first()
-        selectedCharmId = selectedCharm.id
-
+        topStage.addView(buildHomeActionColumn(palette, d))
         val charms = PhysicsCharmsCanvasView(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.56f)
             isRahuCaution = checkRahuCaution()
@@ -286,9 +277,40 @@ class PocketBuddyActivity : SimpleActivity() {
         }
         charmsCanvas = charms
         topStage.addView(charms)
-        contentCol.addView(topStage)
+        return topStage
+    }
 
-        contentCol.addView(TextView(this).apply {
+    private fun buildHomeActionColumn(palette: YaazhThemeHelper.HeritagePalette, d: Float): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.44f)
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                text = YaazhLabels.pickCompact(context, "யாழ் சார்ம்ஸ்", "YAAZH Studio")
+                textSize = 20f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(palette.headingColor)
+            })
+            addView(TextView(context).apply {
+                text = YaazhLabels.pickCompact(context, "உங்கள் அதிர்ஷ்டத் தோழன்", "Buddies & Charms")
+                textSize = 11.5f
+                setTextColor(palette.mutedTextColor)
+                setPadding(0, 0, 0, (10 * d).toInt())
+            })
+            addView(studioHeroBtn(palette, "✦ பட்டி வரவேற்க", "✦ Meet your buddy", filled = false) {
+                buddyStage?.showGreetingEntrance()
+            })
+            addView(studioHeroBtn(palette, "✦ சொந்த Buddy", "✦ Custom buddy", filled = true) {
+                openCustomBuddyCreator(palette)
+            })
+            addView(studioHeroBtn(palette, "✦ சொந்த Charm", "✦ Custom charm", filled = true) {
+                openCustomCharmCreator(palette)
+            })
+        }
+    }
+
+    private fun buildDragHintView(palette: YaazhThemeHelper.HeritagePalette, d: Float): TextView {
+        return TextView(this).apply {
             text = YaazhLabels.pickCompact(
                 this@PocketBuddyActivity,
                 "பதக்கத்தை அழுத்தி இழுத்து வரிசை மாற்றலாம் • தட்டினால் ஆடும்",
@@ -298,9 +320,15 @@ class PocketBuddyActivity : SimpleActivity() {
             gravity = Gravity.CENTER
             setTextColor(palette.mutedTextColor)
             setPadding(0, (4 * d).toInt(), 0, (8 * d).toInt())
-        })
+        }
+    }
 
-        // Bottom Studio Panel (Active charm thumbnails, Hang Mode pills, Quote, Actions, Hang CTA)
+    private fun buildHomeStudioPanel(
+        palette: YaazhThemeHelper.HeritagePalette,
+        activeCharms: List<CharmItem>,
+        selectedCharm: CharmItem,
+        d: Float,
+    ): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
@@ -321,18 +349,13 @@ class PocketBuddyActivity : SimpleActivity() {
             setTextColor(palette.mutedTextColor)
         })
         panel.addView(TextView(this).apply {
-            val q = YaazhLabels.pickCompact(
-                this@PocketBuddyActivity,
-                selectedCharm.quoteTa,
-                selectedCharm.quoteEn
-            )
+            val q = YaazhLabels.pickCompact(this@PocketBuddyActivity, selectedCharm.quoteTa, selectedCharm.quoteEn)
             text = "“$q”"
             textSize = 13.5f
             setTypeface(typeface, Typeface.ITALIC)
             setTextColor(palette.textColor)
             setPadding(0, (6 * d).toInt(), 0, (10 * d).toInt())
         })
-
         val subActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         subActions.addView(smallPanelBtn(palette, "லேசாகத் தட்டு ✨", "Give it a flick") {
             charmsCanvas?.giveFlick()
@@ -343,9 +366,13 @@ class PocketBuddyActivity : SimpleActivity() {
             }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = (8 * d).toInt() })
         }
         panel.addView(subActions)
+        panel.addView(buildHangCtaButton(palette, d))
+        return panel
+    }
 
+    private fun buildHangCtaButton(palette: YaazhThemeHelper.HeritagePalette, d: Float): TextView {
         val overlayActive = BuddyStorage.isOverlayCharmsEnabled(this) && Settings.canDrawOverlays(this)
-        panel.addView(TextView(this).apply {
+        return TextView(this).apply {
             text = if (overlayActive) {
                 YaazhLabels.pickCompact(
                     this@PocketBuddyActivity,
@@ -369,24 +396,7 @@ class PocketBuddyActivity : SimpleActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
             setOnClickListener { toggleHangOnScreen(overlayActive) }
-        })
-
-        contentCol.addView(panel)
-        overlayWrapper.addView(ScrollView(this).apply { addView(contentCol) })
-
-        val stage = ScreenBuddyStageView(this).apply {
-            onReminderComplete = {
-                toast(YaazhLabels.pickCompact(this@PocketBuddyActivity, "சூப்பர் Buddy! ✨", "Completed! ✨"))
-            }
         }
-        buddyStage = stage
-        overlayWrapper.addView(
-            stage,
-            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, (240 * d).toInt()).apply {
-                gravity = Gravity.BOTTOM
-            }
-        )
-        return overlayWrapper
     }
 
     private fun buildThumbAndTakeOffRow(

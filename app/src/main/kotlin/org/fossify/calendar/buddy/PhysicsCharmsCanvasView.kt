@@ -230,38 +230,52 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         val density = resources.displayMetrics.density
         val charmSize = 66f * density * sizeMultiplier
         val baseCordLen = (if (isOverlayMode) 76f else 112f) * density * lengthMultiplier
-        val count = nodes.size
-        val span = (charmSize * 1.15f) * (count - 1).coerceAtLeast(1)
+        val span = (charmSize * 1.15f) * (nodes.size - 1).coerceAtLeast(1)
         val startX = (width * clusterCenterNorm) - span / 2f
 
-        if (hangMode == HangMode.CRADLE && count >= 2) {
+        if (hangMode == HangMode.CRADLE && nodes.size >= 2) {
             drawCradleArch(canvas, startX, startX + span, baseCordLen * 0.55f, density)
         }
-
-        val joinedAnchorX = width * clusterCenterNorm
         nodes.forEachIndexed { idx, node ->
-            val anchorX = when (hangMode) {
-                HangMode.JOINED_TOGETHER -> joinedAnchorX
-                else -> if (draggedIndex == idx && !draggingWholeCluster) {
-                    node.anchorX
-                } else {
-                    startX + idx * charmSize * 1.15f
-                }
-            }
-            node.anchorX = anchorX
-            val cordLen = when (hangMode) {
-                HangMode.JOINED_TOGETHER -> baseCordLen + idx * charmSize * 0.52f
-                HangMode.CRADLE -> baseCordLen * 0.72f + sin((idx + 0.5) / count * PI).toFloat() * 14f * density
-                HangMode.SEPARATE_STRINGS -> baseCordLen + (if (idx % 2 == 1) 14f * density else 0f)
-            }
-            val spreadAngle = if (hangMode == HangMode.JOINED_TOGETHER) {
-                (idx - (count - 1) / 2f) * 0.16f
-            } else {
-                0f
-            }
-            drawSingleNode(canvas, node, anchorX, cordLen, charmSize, node.angleRad + spreadAngle, density)
+            drawIndexedNode(canvas, node, idx, startX, charmSize, baseCordLen, density)
         }
+        drawSparkParticles(canvas)
+    }
 
+    private fun drawIndexedNode(
+        canvas: Canvas,
+        node: CharmNode,
+        idx: Int,
+        startX: Float,
+        charmSize: Float,
+        baseCordLen: Float,
+        density: Float,
+    ) {
+        val count = nodes.size
+        val anchorX = resolveAnchorX(node, idx, startX, charmSize)
+        node.anchorX = anchorX
+        val cordLen = when (hangMode) {
+            HangMode.JOINED_TOGETHER -> baseCordLen + idx * charmSize * 0.52f
+            HangMode.CRADLE -> baseCordLen * 0.72f + sin((idx + 0.5) / count * PI).toFloat() * 14f * density
+            HangMode.SEPARATE_STRINGS -> baseCordLen + (if (idx % 2 == 1) 14f * density else 0f)
+        }
+        val spreadAngle = if (hangMode == HangMode.JOINED_TOGETHER) {
+            (idx - (count - 1) / 2f) * 0.16f
+        } else {
+            0f
+        }
+        drawSingleNode(canvas, node, anchorX, cordLen, charmSize, node.angleRad + spreadAngle, density)
+    }
+
+    private fun resolveAnchorX(node: CharmNode, idx: Int, startX: Float, charmSize: Float): Float {
+        return when {
+            hangMode == HangMode.JOINED_TOGETHER -> width * clusterCenterNorm
+            draggedIndex == idx && !draggingWholeCluster -> node.anchorX
+            else -> startX + idx * charmSize * 1.15f
+        }
+    }
+
+    private fun drawSparkParticles(canvas: Canvas) {
         particles.forEach { p ->
             particlePaint.color = p.color
             particlePaint.alpha = (p.alpha * 255 * alphaMultiplier).toInt().coerceIn(0, 255)
@@ -340,52 +354,12 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         val dist = sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
         val alpha = (245 * alphaMultiplier).toInt().coerceIn(40, 255)
         when (chainStyle) {
-            ChainStyle.RUDRAKSHA_MALA, ChainStyle.PEARL_STRING -> {
-                val beadStep = 7.5f * density
-                val steps = (dist / beadStep).toInt().coerceAtLeast(2)
-                chainPaint.style = Paint.Style.FILL
-                for (i in 0..steps) {
-                    val t = i.toFloat() / steps
-                    chainPaint.color = if (chainStyle == ChainStyle.RUDRAKSHA_MALA) {
-                        if (i % 2 == 0) 0xFF6D3B1E.toInt() else 0xFF8C4E27.toInt()
-                    } else {
-                        0xFFFFF8EE.toInt()
-                    }
-                    chainPaint.alpha = alpha
-                    canvas.drawCircle(x0 + dx * t, y0 + dy * t, 3.1f * density, chainPaint)
-                }
-            }
-            ChainStyle.KALAVA_THREAD -> {
-                val seg = 8f * density
-                val steps = (dist / seg).toInt().coerceAtLeast(2)
-                chainPaint.style = Paint.Style.STROKE
-                chainPaint.strokeWidth = 3f * density
-                chainPaint.strokeCap = Paint.Cap.ROUND
-                for (i in 0 until steps) {
-                    val t0 = i.toFloat() / steps
-                    val t1 = (i + 1).toFloat() / steps
-                    chainPaint.color = if (i % 2 == 0) 0xFFD32F2F.toInt() else 0xFFFBC02D.toInt()
-                    chainPaint.alpha = alpha
-                    canvas.drawLine(x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1, chainPaint)
-                }
-            }
-            ChainStyle.GOLD_CHAIN, ChainStyle.SILVER_CHAIN, ChainStyle.ROSE_GOLD -> {
-                val step = 6.5f * density
-                val steps = (dist / step).toInt().coerceAtLeast(3)
-                chainPaint.style = Paint.Style.STROKE
-                chainPaint.strokeWidth = 1.6f * density
-                chainPaint.color = chainPrimaryColor()
-                chainPaint.alpha = alpha
-                for (i in 0..steps) {
-                    val t = i.toFloat() / steps
-                    val rx = if (i % 2 == 0) 2.2f * density else 1.3f * density
-                    canvas.drawOval(
-                        x0 + dx * t - rx, y0 + dy * t - 3.2f * density,
-                        x0 + dx * t + rx, y0 + dy * t + 3.2f * density,
-                        chainPaint
-                    )
-                }
-            }
+            ChainStyle.RUDRAKSHA_MALA, ChainStyle.PEARL_STRING ->
+                drawBeadChain(canvas, x0, y0, dx, dy, dist, density, alpha)
+            ChainStyle.KALAVA_THREAD ->
+                drawKalavaThread(canvas, x0, y0, dx, dy, dist, density, alpha)
+            ChainStyle.GOLD_CHAIN, ChainStyle.SILVER_CHAIN, ChainStyle.ROSE_GOLD ->
+                drawMetalChain(canvas, x0, y0, dx, dy, dist, density, alpha)
             else -> {
                 chainPaint.style = Paint.Style.STROKE
                 chainPaint.strokeWidth = 2.6f * density
@@ -394,6 +368,80 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
                 chainPaint.alpha = alpha
                 canvas.drawLine(x0, y0, x1, y1, chainPaint)
             }
+        }
+    }
+
+    private fun drawBeadChain(
+        canvas: Canvas,
+        x0: Float,
+        y0: Float,
+        dx: Float,
+        dy: Float,
+        dist: Float,
+        density: Float,
+        alpha: Int,
+    ) {
+        val steps = (dist / (7.5f * density)).toInt().coerceAtLeast(2)
+        val isMala = chainStyle == ChainStyle.RUDRAKSHA_MALA
+        chainPaint.style = Paint.Style.FILL
+        chainPaint.alpha = alpha
+        for (i in 0..steps) {
+            val t = i.toFloat() / steps
+            chainPaint.color = if (isMala) {
+                if (i % 2 == 0) 0xFF6D3B1E.toInt() else 0xFF8C4E27.toInt()
+            } else {
+                0xFFFFF8EE.toInt()
+            }
+            canvas.drawCircle(x0 + dx * t, y0 + dy * t, 3.1f * density, chainPaint)
+        }
+    }
+
+    private fun drawKalavaThread(
+        canvas: Canvas,
+        x0: Float,
+        y0: Float,
+        dx: Float,
+        dy: Float,
+        dist: Float,
+        density: Float,
+        alpha: Int,
+    ) {
+        val steps = (dist / (8f * density)).toInt().coerceAtLeast(2)
+        chainPaint.style = Paint.Style.STROKE
+        chainPaint.strokeWidth = 3f * density
+        chainPaint.strokeCap = Paint.Cap.ROUND
+        chainPaint.alpha = alpha
+        for (i in 0 until steps) {
+            val t0 = i.toFloat() / steps
+            val t1 = (i + 1).toFloat() / steps
+            chainPaint.color = if (i % 2 == 0) 0xFFD32F2F.toInt() else 0xFFFBC02D.toInt()
+            canvas.drawLine(x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1, chainPaint)
+        }
+    }
+
+    private fun drawMetalChain(
+        canvas: Canvas,
+        x0: Float,
+        y0: Float,
+        dx: Float,
+        dy: Float,
+        dist: Float,
+        density: Float,
+        alpha: Int,
+    ) {
+        val steps = (dist / (6.5f * density)).toInt().coerceAtLeast(3)
+        chainPaint.style = Paint.Style.STROKE
+        chainPaint.strokeWidth = 1.6f * density
+        chainPaint.color = chainPrimaryColor()
+        chainPaint.alpha = alpha
+        for (i in 0..steps) {
+            val t = i.toFloat() / steps
+            val rx = if (i % 2 == 0) 2.2f * density else 1.3f * density
+            canvas.drawOval(
+                x0 + dx * t - rx, y0 + dy * t - 3.2f * density,
+                x0 + dx * t + rx, y0 + dy * t + 3.2f * density,
+                chainPaint
+            )
         }
     }
 
@@ -409,67 +457,75 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val x = event.x
-        val y = event.y
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                draggedIndex = nodes.indexOfLast { it.hitRect.contains(x, y) }
-                if (draggedIndex < 0) return !isOverlayMode
-                dragStartX = x
-                dragLastX = x
-                dragMoved = false
-                downTimeMs = System.currentTimeMillis()
-                draggingWholeCluster = isOverlayMode && nodes.size == 1
-                parent?.requestDisallowInterceptTouchEvent(true)
-                return true
+        return when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> handleActionDown(event.x, event.y)
+            MotionEvent.ACTION_MOVE -> handleActionMove(event.x)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handleActionUp()
+            else -> super.onTouchEvent(event)
+        }
+    }
+
+    private fun handleActionDown(x: Float, y: Float): Boolean {
+        draggedIndex = nodes.indexOfLast { it.hitRect.contains(x, y) }
+        val hit = draggedIndex >= 0
+        if (hit) {
+            dragStartX = x
+            dragLastX = x
+            dragMoved = false
+            downTimeMs = System.currentTimeMillis()
+            draggingWholeCluster = isOverlayMode && nodes.size == 1
+            parent?.requestDisallowInterceptTouchEvent(true)
+        }
+        return if (hit) true else !isOverlayMode
+    }
+
+    private fun handleActionMove(x: Float): Boolean {
+        if (draggedIndex !in nodes.indices) return false
+        val node = nodes[draggedIndex]
+        val dx = x - dragLastX
+        if (abs(x - dragStartX) > 10f) dragMoved = true
+        applyDragPhysics(node, x, dx)
+        dragLastX = x
+        kickPhysics()
+        return true
+    }
+
+    private fun applyDragPhysics(node: CharmNode, x: Float, dx: Float) {
+        if (!locked && dragMoved) {
+            val heldLong = isOverlayMode &&
+                System.currentTimeMillis() - downTimeMs > 260L &&
+                hangMode == HangMode.JOINED_TOGETHER
+            if (heldLong) draggingWholeCluster = true
+            if (draggingWholeCluster || (isOverlayMode && hangMode == HangMode.JOINED_TOGETHER)) {
+                clusterCenterNorm = (x / width.coerceAtLeast(1)).coerceIn(0.08f, 0.92f)
+                onClusterDragged?.invoke(clusterCenterNorm)
+            } else {
+                node.anchorX = (node.anchorX + dx).coerceIn(48f, width - 48f)
+                node.angularVel = (-dx / 240f).coerceIn(-0.4f, 0.4f)
+                node.angleRad = (-dx / 180f).coerceIn(-0.6f, 0.6f)
+                maybeSwapNodes(draggedIndex)
             }
-            MotionEvent.ACTION_MOVE -> {
-                if (draggedIndex !in nodes.indices) return false
-                val node = nodes[draggedIndex]
-                val dx = x - dragLastX
-                if (abs(x - dragStartX) > 10f) dragMoved = true
-                if (!locked && dragMoved) {
-                    if (isOverlayMode &&
-                        System.currentTimeMillis() - downTimeMs > 260L &&
-                        hangMode == HangMode.JOINED_TOGETHER
-                    ) {
-                        draggingWholeCluster = true
-                    }
-                    if (draggingWholeCluster || (isOverlayMode && hangMode == HangMode.JOINED_TOGETHER)) {
-                        clusterCenterNorm = (x / width.coerceAtLeast(1)).coerceIn(0.08f, 0.92f)
-                        onClusterDragged?.invoke(clusterCenterNorm)
-                    } else {
-                        node.anchorX = (node.anchorX + dx).coerceIn(48f, width - 48f)
-                        node.angularVel = (-dx / 240f).coerceIn(-0.4f, 0.4f)
-                        node.angleRad = (-dx / 180f).coerceIn(-0.6f, 0.6f)
-                        maybeSwapNodes(draggedIndex)
-                    }
-                } else {
-                    node.angularVel = (-dx / 220f).coerceIn(-0.35f, 0.35f)
-                    node.angleRad = (node.angleRad - dx / 360f).coerceIn(-0.65f, 0.65f)
-                }
-                dragLastX = x
-                kickPhysics()
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (draggedIndex in nodes.indices) {
-                    val node = nodes[draggedIndex]
-                    if (!dragMoved) {
-                        triggerRitual(node, isFlick = false)
-                        onCharmSelected?.invoke(node.charm)
-                    } else if (!locked && nodes.size > 1) {
-                        onCharmsReordered?.invoke(nodes.map { it.charm.id })
-                    }
-                }
-                draggedIndex = -1
-                draggingWholeCluster = false
-                parent?.requestDisallowInterceptTouchEvent(false)
-                kickPhysics()
-                return true
+        } else {
+            node.angularVel = (-dx / 220f).coerceIn(-0.35f, 0.35f)
+            node.angleRad = (node.angleRad - dx / 360f).coerceIn(-0.65f, 0.65f)
+        }
+    }
+
+    private fun handleActionUp(): Boolean {
+        if (draggedIndex in nodes.indices) {
+            val node = nodes[draggedIndex]
+            if (!dragMoved) {
+                triggerRitual(node, isFlick = false)
+                onCharmSelected?.invoke(node.charm)
+            } else if (!locked && nodes.size > 1) {
+                onCharmsReordered?.invoke(nodes.map { it.charm.id })
             }
         }
-        return super.onTouchEvent(event)
+        draggedIndex = -1
+        draggingWholeCluster = false
+        parent?.requestDisallowInterceptTouchEvent(false)
+        kickPhysics()
+        return true
     }
 
     private fun maybeSwapNodes(currentIdx: Int) {
