@@ -190,7 +190,6 @@ internal object PocketBuddyStudioTabs {
     fun buildBuddyTab(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
-        onMeetBuddy: () -> Unit,
         onCreateCustomBuddy: () -> Unit,
         onAddReminder: () -> Unit,
         onEditReminder: (BuddyReminderItem) -> Unit,
@@ -275,7 +274,7 @@ internal object PocketBuddyStudioTabs {
                 ctx, palette,
                 "🤖 சொந்த AI 3D Buddy உருவாக்குவது எப்படி? (Prompt Guide)",
                 "🤖 AI 2×2 Custom Buddy Guide & Copy Prompts"
-            ) { BuddyCustomCreatorDialogs.showCreatorGuide(ctx) }
+            ) { BuddyCustomAiCreatorHelper.showCreatorGuide(ctx) }
         )
         root.addView(
             buildSectionHeaderRow(

@@ -496,13 +496,13 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY &&
             frames.walk2 == null
         if (isPeacockWingBeat) {
-            drawPeacockWingMesh(canvas, bmp, half)
+            drawPeacockWingMesh(canvas, bmp)
         } else {
             canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
         }
     }
 
-    private fun drawPeacockWingMesh(canvas: Canvas, bmp: Bitmap, half: Float) {
+    private fun drawPeacockWingMesh(canvas: Canvas, bmp: Bitmap) {
         val cols = 12
         val rows = 6
         val left = dstRect.left

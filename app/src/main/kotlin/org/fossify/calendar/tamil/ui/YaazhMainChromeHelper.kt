@@ -25,6 +25,7 @@ import org.fossify.calendar.helpers.YEARLY_VIEW
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.beVisibleIf
 
+@Suppress("MagicNumber")
 internal object YaazhMainChromeHelper {
     private const val TAB_CALENDAR = 0
     private const val INACTIVE_NAV_ALPHA = 0.85f

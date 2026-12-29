@@ -12,6 +12,9 @@ import org.fossify.calendar.tamil.models.BilingualText
 internal object YaazhLabels {
     private const val MINUTES_PER_HOUR = 60
     private const val MINUTES_PER_DAY = 1440
+    private const val HOURS_12 = 12
+    private const val MAX_HOUR_23 = 23
+    private const val MAX_MINUTE_59 = 59
     private val GREGORIAN_MONTHS_TA = arrayOf(
         "ஜனவரி", "பெப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்",
         "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"
@@ -78,21 +81,9 @@ internal object YaazhLabels {
     }
 
     fun reminderBefore(context: Context, minutes: Int): String {
-        if (minutes == -1) {
-            return pick(context, "நினைவூட்டல் இல்லை", "No reminder")
-        }
-        if (minutes < -1) {
-            val absMin = kotlin.math.abs(minutes)
-            val hr24 = (absMin / MINUTES_PER_HOUR).coerceIn(0, 23)
-            val mn = (absMin % MINUTES_PER_HOUR).coerceIn(0, 59)
-            val amPm = if (hr24 < 12) "AM" else "PM"
-            val hr12 = (hr24 % 12).let { if (it == 0) 12 else it }
-            val clock = "%d:%02d %s".format(hr12, mn, amPm)
-            return pick(context, "⏰ $clock-க்கு நினைவூட்டல்", "⏰ Alert at $clock")
-        }
-        if (minutes == 0) {
-            return pick(context, "நிகழ்வு நேரத்தில்", "At event time")
-        }
+        if (minutes == -1) return pick(context, "நினைவூட்டல் இல்லை", "No reminder")
+        if (minutes < -1) return formatExactClockAlert(context, minutes)
+        if (minutes == 0) return pick(context, "நிகழ்வு நேரத்தில்", "At event time")
         val ta: String
         val en: String
         when {
@@ -121,5 +112,16 @@ internal object YaazhLabels {
             }
         }
         return pick(context, ta, en)
+    }
+
+    private fun formatExactClockAlert(context: Context, minutes: Int): String {
+        val absMin = kotlin.math.abs(minutes)
+        val hr24 = (absMin / MINUTES_PER_HOUR).coerceIn(0, MAX_HOUR_23)
+        val mn = (absMin % MINUTES_PER_HOUR).coerceIn(0, MAX_MINUTE_59)
+        val amPm = if (hr24 < HOURS_12) "AM" else "PM"
+        val hrMod = hr24 % HOURS_12
+        val hr12 = if (hrMod == 0) HOURS_12 else hrMod
+        val clock = "%d:%02d %s".format(hr12, mn, amPm)
+        return pick(context, "⏰ $clock-க்கு நினைவூட்டல்", "⏰ Alert at $clock")
     }
 }

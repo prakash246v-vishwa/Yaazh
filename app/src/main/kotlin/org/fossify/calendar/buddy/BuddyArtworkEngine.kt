@@ -84,9 +84,7 @@ internal object BuddyArtworkEngine {
         buddy: BuddyProfile,
         sizePx: Int = 340,
     ): BuddyStageFrames {
-        if (buddy.isCustom) {
-            return loadCustomBuddyFrames(buddy, sizePx)
-        }
+        if (buddy.isCustom) return loadCustomBuddyFrames(buddy, sizePx)
         val outfitId = BuddyStorage.buddyOutfitId(ctx, buddy.id)
         val outfit = buddy.outfits.firstOrNull { it.id == outfitId } ?: buddy.outfits.firstOrNull()
         val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
@@ -97,7 +95,16 @@ internal object BuddyArtworkEngine {
                 outfit.mirrorWalk2, tint, sizePx
             )
         }
+        return loadLegacyBuddyStageFrames(ctx, buddy, outfit, tint, sizePx)
+    }
 
+    private fun loadLegacyBuddyStageFrames(
+        ctx: Context,
+        buddy: BuddyProfile,
+        outfit: BuddyOutfit?,
+        tint: Int,
+        sizePx: Int,
+    ): BuddyStageFrames {
         val standRes = outfit?.drawableRes?.takeIf { it != 0 }
             ?: buddy.standDrawableRes.takeIf { it != 0 }
             ?: buddy.drawableRes
@@ -192,43 +199,51 @@ internal object BuddyArtworkEngine {
         sizePx: Int,
     ): BuddyStageFrames {
         val keyBase = "${tag}_${mirrorWalk2}_${tintColor}_$sizePx"
-        val cachedW1 = cache.get("${keyBase}_0")
-        val cachedW2 = cache.get("${keyBase}_1")
-        val cachedSt = cache.get("${keyBase}_2")
-        val cachedHp = cache.get("${keyBase}_3")
-        if (cachedW1 != null && cachedW2 != null && cachedSt != null && cachedHp != null) {
-            return BuddyStageFrames(cachedW1, cachedW2, cachedSt, cachedHp)
+        val cached = Array(4) { idx -> cache.get("${keyBase}_$idx") }
+        if (cached.all { it != null }) {
+            return BuddyStageFrames(cached[0], cached[1], cached[2], cached[3])
         }
-
-        val w = sheet.width
-        val h = sheet.height
-        val mw = w / 2
-        val mh = h / 2
+        val mw = sheet.width / 2
+        val mh = sheet.height / 2
         val boxes = listOf(
             Rect(0, 0, mw, mh),
-            Rect(mw, 0, w, mh),
-            Rect(0, mh, mw, h),
-            Rect(mw, mh, w, h)
+            Rect(mw, 0, sheet.width, mh),
+            Rect(0, mh, mw, sheet.height),
+            Rect(mw, mh, sheet.width, sheet.height)
         )
         val processed = boxes.mapIndexed { idx, box ->
-            val sub = Bitmap.createBitmap(sheet, box.left, box.top, box.width(), box.height())
-            val flipped = if (idx == 1 && mirrorWalk2) {
-                val m = Matrix().apply { postScale(-1f, 1f, sub.width / 2f, sub.height / 2f) }
-                Bitmap.createBitmap(sub, 0, 0, sub.width, sub.height, m, true).also {
-                    if (it !== sub) sub.recycle()
-                }
-            } else {
-                sub
-            }
-            val scaled = scaleDownMax(flipped, sizePx)
-            if (scaled !== flipped && !flipped.isRecycled) flipped.recycle()
-            val cut = removeWhiteBorder(scaled)
-            if (cut !== scaled && !scaled.isRecycled) scaled.recycle()
-            val tinted = if (tintColor != 0) recolorGarmentHSV("${tag}_q$idx", cut, tintColor) else cut
-            cache.put("${keyBase}_$idx", tinted)
-            tinted
+            sliceAndProcessCell(tag, sheet, idx, box, mirrorWalk2 && idx == 1, tintColor, sizePx, keyBase)
         }
         return BuddyStageFrames(processed[0], processed[1], processed[2], processed[3])
+    }
+
+    @Suppress("LongParameterList")
+    private fun sliceAndProcessCell(
+        tag: String,
+        sheet: Bitmap,
+        idx: Int,
+        box: Rect,
+        flipHorizontally: Boolean,
+        tintColor: Int,
+        sizePx: Int,
+        keyBase: String,
+    ): Bitmap {
+        val sub = Bitmap.createBitmap(sheet, box.left, box.top, box.width(), box.height())
+        val oriented = if (flipHorizontally) {
+            val m = Matrix().apply { postScale(-1f, 1f, sub.width / 2f, sub.height / 2f) }
+            Bitmap.createBitmap(sub, 0, 0, sub.width, sub.height, m, true).also {
+                if (it !== sub) sub.recycle()
+            }
+        } else {
+            sub
+        }
+        val scaled = scaleDownMax(oriented, sizePx)
+        if (scaled !== oriented && !oriented.isRecycled) oriented.recycle()
+        val cut = removeWhiteBorder(scaled)
+        if (cut !== scaled && !scaled.isRecycled) scaled.recycle()
+        val tinted = if (tintColor != 0) recolorGarmentHSV("${tag}_q$idx", cut, tintColor) else cut
+        cache.put("${keyBase}_$idx", tinted)
+        return tinted
     }
 
     fun loadMurugarFlyDownBitmap(ctx: Context, buddy: BuddyProfile, sizePx: Int = 340): Bitmap? {

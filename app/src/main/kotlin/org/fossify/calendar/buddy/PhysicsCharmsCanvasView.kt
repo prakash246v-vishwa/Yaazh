@@ -278,8 +278,9 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             val dist = sqrt(dx * dx + dy * dy)
             val relVel = a.angularVel - b.angularVel
             val swinging = abs(a.angularVel) > 0.025f || abs(b.angularVel) > 0.025f
-            val closing = dist < minDist && (dx * relVel > 0.004f)
-            if (ax != 0f && bx != 0f && closing && swinging) {
+            val validPair = ax != 0f && bx != 0f
+            val approaching = dist < minDist && dx * relVel > 0.004f
+            if (validPair && approaching && swinging) {
                 val impulse = ((minDist - dist) / minDist).coerceIn(0.02f, 0.14f) * 0.09f
                 a.angularVel = (a.angularVel * 0.55f - impulse).coerceIn(-0.16f, 0.16f)
                 b.angularVel = (b.angularVel * 0.55f + impulse).coerceIn(-0.16f, 0.16f)
