@@ -28,16 +28,20 @@ internal object BuddyCatalog {
             standDrawableRes = R.drawable.buddy_art_murugar_stand,
             outfits = listOf(
                 BuddyOutfit(
-                    "m_emerald", "மரகத மயில் அலங்காரம்", "Emerald Silk",
+                    "m_emerald", "மரகத மயில்", "Emerald Pattu",
                     R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar
                 ),
                 BuddyOutfit(
-                    "m_gold", "பொன் ராஜ அலங்காரம்", "Temple Gold Aura",
-                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFFD4A23E.toInt()
+                    "m_crimson", "செந்தூர் சிவப்பு", "Thiruchendur Red",
+                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFFB91C1C.toInt()
                 ),
                 BuddyOutfit(
-                    "m_crimson", "செந்தூர் சிவப்பு பட்டு", "Thiruchendur Red",
-                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFFC62828.toInt()
+                    "m_gold", "பழனி பொன்னாடை", "Palani Golden Silk",
+                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFFD97706.toInt()
+                ),
+                BuddyOutfit(
+                    "m_sapphire", "மருதமலை நீலம்", "Sapphire Silk",
+                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFF1D4ED8.toInt()
                 )
             ),
             motionStyle = BuddyMotionStyle.PEACOCK_FLY,
@@ -59,16 +63,20 @@ internal object BuddyCatalog {
             standDrawableRes = R.drawable.buddy_art_aqua_girl,
             outfits = listOf(
                 BuddyOutfit(
-                    "a_casual", "ஸ்டைலிஷ் அக்வா ஜாக்கெட்", "Aqua Modern Chic",
+                    "a_casual", "அக்வா ஜாக்கெட்", "Aqua Modern Chic",
                     R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl
                 ),
                 BuddyOutfit(
-                    "a_pattu", "தமிழ் பட்டு பாவாடை", "Tamil Pattu Half-Saree",
+                    "a_pattu", "மரகதப் பட்டு", "Tamil Pattu Saree",
                     R.drawable.buddy_art_aqua_pattu, R.drawable.buddy_art_aqua_pattu
                 ),
                 BuddyOutfit(
-                    "a_pastel", "மென் நீல உடை", "Lagoon Glow",
-                    R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl, 0xFF0284C7.toInt()
+                    "a_rose", "ரோஸ் தாமரைப் பட்டு", "Lotus Rose Pattu",
+                    R.drawable.buddy_art_aqua_pattu, R.drawable.buddy_art_aqua_pattu, 0xFFDB2777.toInt()
+                ),
+                BuddyOutfit(
+                    "a_indigo", "நீல டெனிம் ஸ்டைல்", "Midnight Indigo Chic",
+                    R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl, 0xFF1E40AF.toInt()
                 )
             ),
             motionStyle = BuddyMotionStyle.AQUA_FLOAT,
@@ -90,12 +98,16 @@ internal object BuddyCatalog {
             standDrawableRes = R.drawable.buddy_art_kavin,
             outfits = listOf(
                 BuddyOutfit(
-                    "k_varsity", "மரகத ஜாக்கெட் (Modern)", "Emerald Varsity",
+                    "k_varsity", "மரகத ஜாக்கெட்", "Emerald Varsity",
                     R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin
                 ),
                 BuddyOutfit(
-                    "k_royal", "நீல ஸ்போர்ட்ஸ் உடை", "Sapphire Sporty",
-                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFF0284C7.toInt()
+                    "k_royal", "நீல ஸ்போர்ட்ஸ்", "Sapphire Sporty",
+                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFF1D4ED8.toInt()
+                ),
+                BuddyOutfit(
+                    "k_crimson", "மாணிக்க ஜாக்கெட்", "Crimson Varsity",
+                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFFB91C1C.toInt()
                 ),
                 BuddyOutfit(
                     "k_gold", "பொன் விழா உடை", "Festive Gold Tone",
@@ -115,58 +127,58 @@ internal object BuddyCatalog {
     private val usefulToolCharms: List<CharmItem> = listOf(
         CharmItem(
             id = "clock_analog",
-            nameTa = "பொன் கடியாரம் (Clock)",
-            nameEn = "Pocket Watch Clock",
+            nameTa = "அன்டிக் பொன் கடிகாரம்",
+            nameEn = "Antique Pocket Watch",
             theme = CharmTheme.USEFUL,
             functionKind = CharmFunctionKind.CLOCK_ANALOG,
             ritual = CharmRitual.PULSE_HALO,
             sound = CharmSound.CHIME,
             quoteTa = "ஒவ்வொரு நொடியும் பொன்னானது ⌚",
             quoteEn = "Every ticking minute stays right with you ⌚",
-            storyTa = "திரை மேல் எப்போதும் ஓடும் நேரடி அனலாக் பொன் கடியாரப் பதக்கம்.",
-            storyEn = "Live miniature gold pocket watch with ticking analog hands.",
+            storyTa = "திரை மேல் எப்போதும் ஓடும் பாரம்பரிய அன்டிக் பொன் கடிகாரப் பதக்கம்.",
+            storyEn = "Antique brass pocket watch with filigree rim and Breguet hands.",
             accentColor = 0xFFD4A23E.toInt()
         ),
         CharmItem(
             id = "clock_digital",
-            nameTa = "டிஜிட்டல் நேரப் பதக்கம்",
-            nameEn = "Glass Digital Clock",
+            nameTa = "அன்டிக் டிஜிட்டல்",
+            nameEn = "Antique Chronometer",
             theme = CharmTheme.USEFUL,
             functionKind = CharmFunctionKind.CLOCK_DIGITAL,
             ritual = CharmRitual.SPARKLE_BURST,
             sound = CharmSound.WATER,
             quoteTa = "தெளிவான நேரமே வெற்றியின் அடிப்படை.",
             quoteEn = "Clear time, calm mind.",
-            storyTa = "OriginOS கண்ணாடி வடிவில் நேரடி மணி:நிமிடம் காட்டும் நவீனப் பதக்கம்.",
-            storyEn = "Frosted glass crystal pendant showing crisp live HH:MM time.",
+            storyTa = "மரகதக் கல் கண்ணாடி & பழமைத் தங்கச் சட்டத்தில் நேரடி மணி காட்டும் பதக்கம்.",
+            storyEn = "Antique carved brass emerald chronometer displaying live digital time.",
             accentColor = 0xFF0F766E.toInt()
         ),
         CharmItem(
             id = "tamil_date_coin",
-            nameTa = "தமிழ் தேதி நாணயம்",
-            nameEn = "Live Tamil Date Coin",
+            nameTa = "சோழர் தமிழ் தேதி",
+            nameEn = "Chola Tamil Coin",
             theme = CharmTheme.USEFUL,
             functionKind = CharmFunctionKind.TAMIL_DATE,
             ritual = CharmRitual.SPIN,
             sound = CharmSound.BELL,
             quoteTa = "இன்றைய தமிழ் நாளும் திதியும் உன்னோடு 📅",
             quoteEn = "Today's living Tamil date hanging beside you 📅",
-            storyTa = "இன்றைய தமிழ் தேதி மற்றும் மாதத்தை நேரடியாகக் காட்டும் மரகத நாணயம்.",
-            storyEn = "Shows today's live Tamil calendar date directly inside the amulet.",
+            storyTa = "சோழர் பாணித் தங்கத் தாமரை நாணயத்தில் இன்றைய தமிழ் தேதி & மாதம்.",
+            storyEn = "Chola temple gold medallion showing today's live Tamil calendar date.",
             accentColor = 0xFF0F5132.toInt()
         ),
         CharmItem(
             id = "focus_timer",
-            nameTa = "கவன டைமர் (25m)",
-            nameEn = "25m Focus Timer",
+            nameTa = "அன்டிக் ஸ்டாப்வாட்ச்",
+            nameEn = "Antique Stopwatch 25m",
             theme = CharmTheme.USEFUL,
             functionKind = CharmFunctionKind.FOCUS_TIMER,
             ritual = CharmRitual.BELL_SWING,
             sound = CharmSound.BELL,
             quoteTa = "தட்டினால் 25 நிமிட Focus டைமர் தொடங்கும் ⏳",
-            quoteEn = "Tap to start or pause a 25-minute focus sprint ⏳",
-            storyTa = "படிப்பு அல்லது வேலைக்கு 25 நிமிட countdown ஓடும் பயனுள்ள பதக்கம்.",
-            storyEn = "Interactive 25-minute Pomodoro focus clock right inside the charm.",
+            quoteEn = "Tap to start or pause a 25-minute antique stopwatch sprint ⏳",
+            storyTa = "1920s பித்தளை ஸ்டாப்வாட்ச் வடிவில் ஓடும் 25 நிமிட கவன டைமர்.",
+            storyEn = "Vintage 1920s brass stopwatch pendant with 25-minute focus sweep.",
             accentColor = 0xFFC62828.toInt()
         )
     )

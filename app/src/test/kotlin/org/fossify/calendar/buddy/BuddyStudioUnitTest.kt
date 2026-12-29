@@ -12,7 +12,7 @@ class BuddyStudioUnitTest {
         assertTrue("murugar" in buddyIds)
         assertTrue("aqua_girl" in buddyIds)
         assertTrue("kavin" in buddyIds)
-        assertTrue(BuddyCatalog.builtInBuddies.all { it.outfits.size == 3 })
+        assertTrue(BuddyCatalog.builtInBuddies.all { it.outfits.size == 4 })
         assertEquals(8, BuddyCatalog.dressColorOptions.size)
 
         assertEquals(12, BuddyCatalog.zodiacCharms.size)

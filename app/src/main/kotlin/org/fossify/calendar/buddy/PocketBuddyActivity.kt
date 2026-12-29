@@ -42,6 +42,7 @@ class PocketBuddyActivity : SimpleActivity() {
     private var selectedCharmId: String? = null
     private var pendingImageCallback: ((String) -> Unit)? = null
     private var lastPickedPath: String? = null
+    private var pendingEnableOverlayAfterGrant = false
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var tabContainer: FrameLayout
@@ -93,6 +94,14 @@ class PocketBuddyActivity : SimpleActivity() {
             padBottomImeAndSystem = listOf(bottomNavRow)
         )
         renderActiveTab()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (pendingEnableOverlayAfterGrant && Settings.canDrawOverlays(this)) {
+            pendingEnableOverlayAfterGrant = false
+            activateOverlayCharmsConfirmed()
+        }
     }
 
     private fun buildTopBar(palette: YaazhThemeHelper.HeritagePalette, d: Float): LinearLayout {
@@ -237,7 +246,12 @@ class PocketBuddyActivity : SimpleActivity() {
         contentCol.addView(buildHomeTopStage(palette, d))
         contentCol.addView(buildDragHintView(palette, d))
         contentCol.addView(buildHomeStudioPanel(palette, activeCharms, selectedCharm, d))
-        overlayWrapper.addView(ScrollView(this).apply { addView(contentCol) })
+        val scroll = ScrollView(this).apply {
+            clipToPadding = false
+            setPadding(0, 0, 0, (176 * d).toInt())
+            addView(contentCol)
+        }
+        overlayWrapper.addView(scroll)
 
         val stage = ScreenBuddyStageView(this).apply {
             onReminderComplete = {
@@ -366,8 +380,33 @@ class PocketBuddyActivity : SimpleActivity() {
             }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = (8 * d).toInt() })
         }
         panel.addView(subActions)
+        panel.addView(buildHomePreviewButton(palette, d))
         panel.addView(buildHangCtaButton(palette, d))
         return panel
+    }
+
+    private fun buildHomePreviewButton(palette: YaazhThemeHelper.HeritagePalette, d: Float): TextView {
+        return TextView(this).apply {
+            text = YaazhLabels.pickCompact(
+                this@PocketBuddyActivity,
+                "👁️ Home Screen-ல் முன்னோட்டம் பார்",
+                "👁️ Preview on Home Screen"
+            )
+            textSize = 13.5f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(palette.headingColor)
+            YaazhThemeHelper.styleCard(this, palette, 22f)
+            setPadding(0, (11 * d).toInt(), 0, (11 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+            setOnClickListener {
+                BuddyHomeScreenPreviewDialog.show(this@PocketBuddyActivity, palette) {
+                    toggleHangOnScreen(currentlyActive = false)
+                }
+            }
+        }
     }
 
     private fun buildHangCtaButton(palette: YaazhThemeHelper.HeritagePalette, d: Float): TextView {
@@ -490,6 +529,7 @@ class PocketBuddyActivity : SimpleActivity() {
             return
         }
         if (!Settings.canDrawOverlays(this)) {
+            pendingEnableOverlayAfterGrant = true
             toast(YaazhLabels.pickCompact(
                 this,
                 "முதலில் 'Display over other apps' அனுமதி கொடுக்கவும்",
@@ -499,6 +539,10 @@ class PocketBuddyActivity : SimpleActivity() {
             startActivity(i)
             return
         }
+        activateOverlayCharmsConfirmed()
+    }
+
+    private fun activateOverlayCharmsConfirmed() {
         BuddyStorage.setOverlayCharmsEnabled(this, true)
         BuddyOverlayService.sync(this)
         toast(
