@@ -478,7 +478,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             val dw = chosenBmp.width * scale
             val dh = chosenBmp.height * scale
             dstRect.set(-dw / 2f, half - dh, dw / 2f, half)
-            drawDeformedBuddy(canvas, chosenBmp, half, traveling)
+            drawDeformedBuddy(canvas, chosenBmp, traveling)
         }
         canvas.restore()
     }
@@ -491,7 +491,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         return arc * 88f * density
     }
 
-    private fun drawDeformedBuddy(canvas: Canvas, bmp: Bitmap, half: Float, traveling: Boolean) {
+    private fun drawDeformedBuddy(canvas: Canvas, bmp: Bitmap, traveling: Boolean) {
         val isPeacockWingBeat = traveling &&
             activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY &&
             frames.walk2 == null
