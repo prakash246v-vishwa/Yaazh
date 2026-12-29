@@ -480,11 +480,40 @@
                 android:padding="@dimen/medium_margin"
                 android:src="@drawable/ic_bell_outline_vector" />
 
+            <LinearLayout
+                android:id="@+id/event_buddy_announce_holder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_reminder_3"
+                android:layout_marginStart="@dimen/normal_margin"
+                android:layout_marginTop="@dimen/small_margin"
+                android:layout_marginEnd="@dimen/normal_margin"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_yaazh_charm_studio" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/event_buddy_announce_switch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/medium_margin"
+                    android:text="✨ Announce with Screen Buddy"
+                    android:textSize="@dimen/normal_text_size" />
+            </LinearLayout>
+
             <ImageView
                 android:id="@+id/event_reminder_divider"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/divider_height"
-                android:layout_below="@+id/event_reminder_3"
+                android:layout_below="@+id/event_buddy_announce_holder"
                 android:layout_marginTop="@dimen/medium_margin"
                 android:layout_marginBottom="@dimen/medium_margin"
                 android:background="@color/yaazh_warm_cream_border"

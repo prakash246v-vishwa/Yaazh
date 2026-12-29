@@ -5,29 +5,72 @@ package org.fossify.calendar.buddy
 import org.fossify.calendar.R
 
 internal object BuddyCatalog {
+    val dressColorOptions: List<Triple<String, String, Int>> = listOf(
+        Triple("இயல்பு", "Original", 0),
+        Triple("மரகதப் பச்சை", "Royal Emerald", 0xFF0F766E.toInt()),
+        Triple("நீல ரத்தினம்", "Sapphire Blue", 0xFF0284C7.toInt()),
+        Triple("மாணிக்கச் சிவப்பு", "Ruby Crimson", 0xFFB91C1C.toInt()),
+        Triple("பொன் மஞ்சள்", "Antique Gold", 0xFFD4A23E.toInt()),
+        Triple("ஊதா மலர்", "Royal Violet", 0xFF7E22CE.toInt()),
+        Triple("ரோஸ் இளஞ்சிவப்பு", "Rose Blush", 0xFFDB2777.toInt()),
+        Triple("தூய பட்டு", "Ivory Silk", 0xFFD97706.toInt())
+    )
+
     val builtInBuddies: List<BuddyProfile> = listOf(
         BuddyProfile(
             id = "murugar",
             nameTa = "பால முருகன் (மயில்)",
             nameEn = "Murugar on Peacock",
-            taglineTa = "கையில் வேலுடன் மயில் மீது பறந்து வந்து அன்பாக நினைவூட்டுவார்",
-            taglineEn = "Flies in on his Peacock holding a glowing Vel",
-            drawableRes = R.drawable.buddy_art_murugar,
+            taglineTa = "மயிலில் பறந்து வந்து, கீழே இறங்கி வேலுடன் அருளி நினைவூட்டுவார்",
+            taglineEn = "Flies in on Peacock, lands beside it & speaks holding the Vel",
+            drawableRes = R.drawable.buddy_art_murugar_stand,
+            flyDrawableRes = R.drawable.buddy_art_murugar,
+            standDrawableRes = R.drawable.buddy_art_murugar_stand,
+            outfits = listOf(
+                BuddyOutfit(
+                    "m_emerald", "மரகத மயில் அலங்காரம்", "Emerald Silk",
+                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar
+                ),
+                BuddyOutfit(
+                    "m_gold", "பொன் ராஜ அலங்காரம்", "Temple Gold Aura",
+                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFFD4A23E.toInt()
+                ),
+                BuddyOutfit(
+                    "m_crimson", "செந்தூர் சிவப்பு பட்டு", "Thiruchendur Red",
+                    R.drawable.buddy_art_murugar_stand, R.drawable.buddy_art_murugar, 0xFFC62828.toInt()
+                )
+            ),
             motionStyle = BuddyMotionStyle.PEACOCK_FLY,
             auraStyle = BuddyAuraStyle.PEACOCK_FEATHERS,
             accentColor = 0xFFD4A23E.toInt(),
             defaultGreetTa = "வெற்றிவேல் முருகா! இன்றைய நேரத்தை நலமாக்குவோம் Buddy!",
-            defaultGreetEn = "Be bright and steady today, Buddy!",
+            defaultGreetEn = "May clarity and strength guide your day, Buddy!",
             happyReplyTa = "அருமை! என் மனம் மகிழ்கிறது Buddy. நலம் பெருகட்டும் ✨",
-            happyReplyEn = "That makes me smile, Buddy. Be well ✨"
+            happyReplyEn = "Well done! Blessings and joy upon your day ✨"
         ),
         BuddyProfile(
             id = "aqua_girl",
-            nameTa = "அக்வா கேர்ள்",
+            nameTa = "அக்வா தோழி (Aqua)",
             nameEn = "Aqua Girl",
-            taglineTa = "தண்ணீர், கண் ஓய்வு, தினசரி பழக்கங்களை க்யூட்டாக நினைவூட்டும் தோழி",
-            taglineEn = "Cheerful water-spirit companion for hydration & daily habits",
+            taglineTa = "தண்ணீர் பாட்டிலுடன் நடந்து வந்து அன்பாக நினைவூட்டும் இளம் தோழி",
+            taglineEn = "Graceful young companion bringing props like a water bottle",
             drawableRes = R.drawable.buddy_art_aqua_girl,
+            flyDrawableRes = R.drawable.buddy_art_aqua_girl,
+            standDrawableRes = R.drawable.buddy_art_aqua_girl,
+            outfits = listOf(
+                BuddyOutfit(
+                    "a_casual", "ஸ்டைலிஷ் அக்வா ஜாக்கெட்", "Aqua Modern Chic",
+                    R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl
+                ),
+                BuddyOutfit(
+                    "a_pattu", "தமிழ் பட்டு பாவாடை", "Tamil Pattu Half-Saree",
+                    R.drawable.buddy_art_aqua_pattu, R.drawable.buddy_art_aqua_pattu
+                ),
+                BuddyOutfit(
+                    "a_pastel", "மென் நீல உடை", "Lagoon Glow",
+                    R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl, 0xFF0284C7.toInt()
+                )
+            ),
             motionStyle = BuddyMotionStyle.AQUA_FLOAT,
             auraStyle = BuddyAuraStyle.WATER_BUBBLES,
             accentColor = 0xFF00A8C6.toInt(),
@@ -40,9 +83,25 @@ internal object BuddyCatalog {
             id = "kavin",
             nameTa = "கவின் (Buddy)",
             nameEn = "Kavin",
-            taglineTa = "படிப்பு, உடற்பயிற்சி, வேலைகளைத் தவறாமல் முடிக்க ஊக்கப்படுத்தும் நண்பன்",
-            taglineEn = "Energetic productivity & workout partner",
+            taglineTa = "படிப்பு, உடற்பயிற்சி & அன்றாட இலக்குகளுக்கு உற்சாக நண்பன்",
+            taglineEn = "Friendly young partner for study, workout & daily goals",
             drawableRes = R.drawable.buddy_art_kavin,
+            flyDrawableRes = R.drawable.buddy_art_kavin,
+            standDrawableRes = R.drawable.buddy_art_kavin,
+            outfits = listOf(
+                BuddyOutfit(
+                    "k_varsity", "மரகத ஜாக்கெட் (Modern)", "Emerald Varsity",
+                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin
+                ),
+                BuddyOutfit(
+                    "k_royal", "நீல ஸ்போர்ட்ஸ் உடை", "Sapphire Sporty",
+                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFF0284C7.toInt()
+                ),
+                BuddyOutfit(
+                    "k_gold", "பொன் விழா உடை", "Festive Gold Tone",
+                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFFD97706.toInt()
+                )
+            ),
             motionStyle = BuddyMotionStyle.WALK_HOP,
             auraStyle = BuddyAuraStyle.GOLDEN_STARS,
             accentColor = 0xFF0F5132.toInt(),
@@ -50,6 +109,65 @@ internal object BuddyCatalog {
             defaultGreetEn = "Let's crush today's goals step by step 💪",
             happyReplyTa = "செம! இப்படியே தொடர்ந்து கலக்குங்க Buddy 🌟",
             happyReplyEn = "Awesome momentum! Keep shining, Buddy 🌟"
+        )
+    )
+
+    private val usefulToolCharms: List<CharmItem> = listOf(
+        CharmItem(
+            id = "clock_analog",
+            nameTa = "பொன் கடியாரம் (Clock)",
+            nameEn = "Pocket Watch Clock",
+            theme = CharmTheme.USEFUL,
+            functionKind = CharmFunctionKind.CLOCK_ANALOG,
+            ritual = CharmRitual.PULSE_HALO,
+            sound = CharmSound.CHIME,
+            quoteTa = "ஒவ்வொரு நொடியும் பொன்னானது ⌚",
+            quoteEn = "Every ticking minute stays right with you ⌚",
+            storyTa = "திரை மேல் எப்போதும் ஓடும் நேரடி அனலாக் பொன் கடியாரப் பதக்கம்.",
+            storyEn = "Live miniature gold pocket watch with ticking analog hands.",
+            accentColor = 0xFFD4A23E.toInt()
+        ),
+        CharmItem(
+            id = "clock_digital",
+            nameTa = "டிஜிட்டல் நேரப் பதக்கம்",
+            nameEn = "Glass Digital Clock",
+            theme = CharmTheme.USEFUL,
+            functionKind = CharmFunctionKind.CLOCK_DIGITAL,
+            ritual = CharmRitual.SPARKLE_BURST,
+            sound = CharmSound.WATER,
+            quoteTa = "தெளிவான நேரமே வெற்றியின் அடிப்படை.",
+            quoteEn = "Clear time, calm mind.",
+            storyTa = "OriginOS கண்ணாடி வடிவில் நேரடி மணி:நிமிடம் காட்டும் நவீனப் பதக்கம்.",
+            storyEn = "Frosted glass crystal pendant showing crisp live HH:MM time.",
+            accentColor = 0xFF0F766E.toInt()
+        ),
+        CharmItem(
+            id = "tamil_date_coin",
+            nameTa = "தமிழ் தேதி நாணயம்",
+            nameEn = "Live Tamil Date Coin",
+            theme = CharmTheme.USEFUL,
+            functionKind = CharmFunctionKind.TAMIL_DATE,
+            ritual = CharmRitual.SPIN,
+            sound = CharmSound.BELL,
+            quoteTa = "இன்றைய தமிழ் நாளும் திதியும் உன்னோடு 📅",
+            quoteEn = "Today's living Tamil date hanging beside you 📅",
+            storyTa = "இன்றைய தமிழ் தேதி மற்றும் மாதத்தை நேரடியாகக் காட்டும் மரகத நாணயம்.",
+            storyEn = "Shows today's live Tamil calendar date directly inside the amulet.",
+            accentColor = 0xFF0F5132.toInt()
+        ),
+        CharmItem(
+            id = "focus_timer",
+            nameTa = "கவன டைமர் (25m)",
+            nameEn = "25m Focus Timer",
+            theme = CharmTheme.USEFUL,
+            functionKind = CharmFunctionKind.FOCUS_TIMER,
+            ritual = CharmRitual.BELL_SWING,
+            sound = CharmSound.BELL,
+            quoteTa = "தட்டினால் 25 நிமிட Focus டைமர் தொடங்கும் ⏳",
+            quoteEn = "Tap to start or pause a 25-minute focus sprint ⏳",
+            storyTa = "படிப்பு அல்லது வேலைக்கு 25 நிமிட countdown ஓடும் பயனுள்ள பதக்கம்.",
+            storyEn = "Interactive 25-minute Pomodoro focus clock right inside the charm.",
+            accentColor = 0xFFC62828.toInt()
         )
     )
 
@@ -243,7 +361,7 @@ internal object BuddyCatalog {
         )
     }
 
-    val builtInCharms: List<CharmItem> = coreCharms + zodiacCharms
+    val builtInCharms: List<CharmItem> = usefulToolCharms + coreCharms + zodiacCharms
 
     val defaultHabits: List<BuddyReminderItem> = listOf(
         BuddyReminderItem(

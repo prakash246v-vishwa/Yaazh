@@ -258,6 +258,11 @@ const val TAMIL_LANG_BILINGUAL = 0
 const val TAMIL_LANG_TAMIL_ONLY = 1
 const val TAMIL_LANG_ENGLISH_ONLY = 2
 
+const val YAAZH_SETTINGS_LANG_STYLE = "yaazh_settings_lang_style"
+const val SETTINGS_LANG_EASY_HYBRID = 0
+const val SETTINGS_LANG_PURE_TAMIL = 1
+const val SETTINGS_LANG_ENGLISH = 2
+
 const val DATE_BOX_ROUNDED = 0
 const val DATE_BOX_GOLD_FRAME = 1
 const val DATE_BOX_EMERALD_PILL = 2

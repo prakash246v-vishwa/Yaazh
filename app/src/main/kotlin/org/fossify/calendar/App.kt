@@ -13,6 +13,7 @@ import org.fossify.commons.FossifyApp
 
 class App : FossifyApp() {
     override fun onCreate() {
+        YaazhCrashLogger.install(this)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         initializeYaazhHeritageDefaults()
         super.onCreate()

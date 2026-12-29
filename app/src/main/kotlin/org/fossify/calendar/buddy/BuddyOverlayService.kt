@@ -24,14 +24,15 @@ import org.fossify.calendar.tamil.ui.YaazhLiveTimeAdvisor
 import org.joda.time.LocalDate
 
 /**
- * Floating screen overlay service showing:
- * 1) Top-hanging physics Lucky Charms (interactive, draggable, flickable, gyro-responsive)
- * 2) Bottom-entering Screen Buddy stage for scheduled/manual reminders over other apps
+ * Floating screen overlay service managing:
+ * 1) Tight top-hanging physics Lucky Charms (leaves rest of screen clickable + Touch-Through toggle)
+ * 2) Bottom Screen Buddy stage for scheduled/calendar/habit reminders over other apps
  */
 @Suppress("TooManyFunctions")
 class BuddyOverlayService : Service() {
     private var wm: WindowManager? = null
     private var charmsView: PhysicsCharmsCanvasView? = null
+    private var charmsParams: WindowManager.LayoutParams? = null
     private var buddyStageView: ScreenBuddyStageView? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -47,15 +48,22 @@ class BuddyOverlayService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForegroundSafe()
         when (intent?.action) {
             ACTION_HIDE_ALL -> {
+                BuddyStorage.setOverlayCharmsEnabled(this, false)
                 removeCharmsOverlay()
                 removeBuddyOverlay()
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_TOGGLE_TOUCH -> {
+                val next = !BuddyStorage.isCharmsTouchThrough(this)
+                BuddyStorage.setCharmsTouchThrough(this, next)
+                startForegroundSafe()
+                syncCharmsOverlay()
+            }
             ACTION_SHOW_REMINDER -> {
+                startForegroundSafe()
                 syncCharmsOverlay()
                 val remId = intent.getStringExtra(EXTRA_REM_ID)
                 val title = intent.getStringExtra(EXTRA_REM_TITLE).orEmpty()
@@ -63,6 +71,7 @@ class BuddyOverlayService : Service() {
                 showFloatingBuddy(remId, title, msg)
             }
             else -> {
+                startForegroundSafe()
                 syncCharmsOverlay()
             }
         }
@@ -74,7 +83,7 @@ class BuddyOverlayService : Service() {
         nm?.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_OVERLAY,
-                YaazhLabels.pickCompact(this, "யாழ் தொங்கும் சார்ம்ஸ்", "YAAZH Floating Charms"),
+                YaazhLabels.pickSettings(this, "யாழ் தொங்கும் சார்ம்ஸ்", "YAAZH Floating Charms"),
                 NotificationManager.IMPORTANCE_MIN
             ).apply { setShowBadge(false) }
         )
@@ -82,18 +91,33 @@ class BuddyOverlayService : Service() {
             this, 41, Intent(this, PocketBuddyActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val touchPi = PendingIntent.getService(
+            this, 43, Intent(this, BuddyOverlayService::class.java).apply { action = ACTION_TOGGLE_TOUCH },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val hidePi = PendingIntent.getService(
             this, 42, Intent(this, BuddyOverlayService::class.java).apply { action = ACTION_HIDE_ALL },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val touchThrough = BuddyStorage.isCharmsTouchThrough(this)
+        val touchLabel = if (touchThrough) {
+            YaazhLabels.pickCompact(this, "சார்ம்ஸ் தொடுதல் ON", "Enable Charm Touch")
+        } else {
+            YaazhLabels.pickCompact(this, "பின் திரை தொடுதல்", "Touch-Through Mode")
+        }
         val notif = NotificationCompat.Builder(this, CHANNEL_OVERLAY)
             .setSmallIcon(R.drawable.ic_yaazh_charm_studio)
-            .setContentTitle(YaazhLabels.pickCompact(this, "யாழ் பாக்கெட் பட்டி", "YAAZH Charms Active"))
+            .setContentTitle(YaazhLabels.pickSettings(this, "யாழ் பாக்கெட் பட்டி", "YAAZH Charms Active"))
             .setContentText(
-                YaazhLabels.pickCompact(this, "திரையில் சார்ம்ஸ் இயங்குகின்றன", "Touch & customize anytime")
+                if (touchThrough) {
+                    YaazhLabels.pickCompact(this, "Touch-Through இயக்கம் — பின் திரை தொடலாம்", "Pass-through active")
+                } else {
+                    YaazhLabels.pickCompact(this, "சார்ம்ஸ் திரையில் தொங்குகின்றன", "Touch & customize anytime")
+                }
             )
             .setContentIntent(openPi)
             .setOngoing(true)
+            .addAction(0, touchLabel, touchPi)
             .addAction(0, YaazhLabels.pickCompact(this, "மறை", "Hide"), hidePi)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -109,34 +133,81 @@ class BuddyOverlayService : Service() {
             return
         }
         val windowMgr = wm ?: return
-        val density = resources.displayMetrics.density
         val rahuActive = checkRahuCaution()
         val existing = charmsView
-        if (existing != null) {
+        if (existing != null && charmsParams != null) {
             existing.isRahuCaution = rahuActive
             existing.reloadFromStorage()
+            updateCharmsWindowLayout(existing, charmsParams!!, windowMgr)
             return
         }
         val view = PhysicsCharmsCanvasView(this).apply {
             isOverlayMode = true
             isRahuCaution = rahuActive
-            onClusterDragged = { norm -> BuddyStorage.setCharmsXNorm(this@BuddyOverlayService, norm) }
             onCharmsReordered = { ids -> BuddyStorage.setActiveCharmIds(this@BuddyOverlayService, ids) }
         }
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            (190 * density).toInt(),
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = 0
+        view.reloadFromStorage()
+        val params = buildCompactCharmsParams(view)
+        view.onOverlayDragXDelta = { dx ->
+            val p = charmsParams
+            val v = charmsView
+            if (p != null && v != null) {
+                val screenW = resources.displayMetrics.widthPixels
+                val maxX = (screenW - p.width).coerceAtLeast(0)
+                p.x = (p.x + dx.toInt()).coerceIn(0, maxX)
+                val norm = if (maxX > 0) p.x.toFloat() / maxX else 0.5f
+                BuddyStorage.setCharmsXNorm(this@BuddyOverlayService, 0.08f + norm * 0.84f)
+                runCatching { windowMgr.updateViewLayout(v, p) }
+            }
         }
         runCatching {
             windowMgr.addView(view, params)
             charmsView = view
+            charmsParams = params
         }
+    }
+
+    private fun buildCompactCharmsParams(view: PhysicsCharmsCanvasView): WindowManager.LayoutParams {
+        val screenW = resources.displayMetrics.widthPixels
+        val (boxW, boxH) = view.desiredOverlayBoxPx()
+        val w = boxW.coerceAtMost(screenW)
+        val norm = ((BuddyStorage.charmsXNorm(this) - 0.08f) / 0.84f).coerceIn(0f, 1f)
+        val xPos = ((screenW - w).coerceAtLeast(0) * norm).toInt()
+        val flags = baseOverlayFlags()
+        return WindowManager.LayoutParams(
+            w, boxH,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            flags,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = xPos
+            y = 0
+        }
+    }
+
+    private fun updateCharmsWindowLayout(
+        view: PhysicsCharmsCanvasView,
+        params: WindowManager.LayoutParams,
+        windowMgr: WindowManager,
+    ) {
+        val screenW = resources.displayMetrics.widthPixels
+        val (boxW, boxH) = view.desiredOverlayBoxPx()
+        params.width = boxW.coerceAtMost(screenW)
+        params.height = boxH
+        val maxX = (screenW - params.width).coerceAtLeast(0)
+        val norm = ((BuddyStorage.charmsXNorm(this) - 0.08f) / 0.84f).coerceIn(0f, 1f)
+        params.x = (maxX * norm).toInt()
+        params.flags = baseOverlayFlags()
+        runCatching { windowMgr.updateViewLayout(view, params) }
+    }
+
+    private fun baseOverlayFlags(): Int {
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        if (BuddyStorage.isCharmsTouchThrough(this)) {
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        return flags
     }
 
     private fun showFloatingBuddy(reminderId: String?, title: String, message: String) {
@@ -163,7 +234,7 @@ class BuddyOverlayService : Service() {
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
-            (250 * density).toInt(),
+            (256 * density).toInt(),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -191,6 +262,7 @@ class BuddyOverlayService : Service() {
         charmsView?.let { v ->
             runCatching { wm?.removeView(v) }
             charmsView = null
+            charmsParams = null
         }
     }
 
@@ -211,6 +283,7 @@ class BuddyOverlayService : Service() {
         const val ACTION_SYNC = "org.fossify.calendar.buddy.ACTION_SYNC_OVERLAY"
         const val ACTION_SHOW_REMINDER = "org.fossify.calendar.buddy.ACTION_SHOW_REMINDER"
         const val ACTION_HIDE_ALL = "org.fossify.calendar.buddy.ACTION_HIDE_ALL"
+        const val ACTION_TOGGLE_TOUCH = "org.fossify.calendar.buddy.ACTION_TOGGLE_TOUCH"
         private const val EXTRA_REM_ID = "rem_id"
         private const val EXTRA_REM_TITLE = "rem_title"
         private const val EXTRA_REM_MSG = "rem_msg"

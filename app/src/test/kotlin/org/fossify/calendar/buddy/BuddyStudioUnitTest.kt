@@ -12,9 +12,16 @@ class BuddyStudioUnitTest {
         assertTrue("murugar" in buddyIds)
         assertTrue("aqua_girl" in buddyIds)
         assertTrue("kavin" in buddyIds)
+        assertTrue(BuddyCatalog.builtInBuddies.all { it.outfits.size == 3 })
+        assertEquals(8, BuddyCatalog.dressColorOptions.size)
 
         assertEquals(12, BuddyCatalog.zodiacCharms.size)
-        assertEquals(23, BuddyCatalog.builtInCharms.size)
+        assertEquals(27, BuddyCatalog.builtInCharms.size)
+        val builtIds = BuddyCatalog.builtInCharms.map { it.id }.toSet()
+        assertTrue("clock_analog" in builtIds)
+        assertTrue("clock_digital" in builtIds)
+        assertTrue("tamil_date_coin" in builtIds)
+        assertTrue("focus_timer" in builtIds)
         assertEquals("rasi_0", BuddyCatalog.zodiacCharms.first().id)
         assertEquals("rasi_11", BuddyCatalog.zodiacCharms.last().id)
 
@@ -43,5 +50,9 @@ class BuddyStudioUnitTest {
         assertEquals(BuddyMotionStyle.WALK_HOP, BuddyMotionStyle.fromId("unknown"))
         assertEquals(BuddyAuraStyle.GOLDEN_STARS, BuddyAuraStyle.fromId("unknown"))
         assertEquals(BuddyAuraStyle.WATER_BUBBLES, BuddyAuraStyle.fromId("bubbles"))
+        assertEquals(BuddyEntrySide.LEFT, BuddyEntrySide.fromId(99))
+        assertEquals(BuddyEntrySide.ALTERNATE, BuddyEntrySide.fromId(2))
+        assertEquals(CharmFunctionKind.CLOCK_ANALOG, CharmFunctionKind.fromId("clock_analog"))
+        assertEquals(CharmFunctionKind.NONE, CharmFunctionKind.fromId("invalid"))
     }
 }

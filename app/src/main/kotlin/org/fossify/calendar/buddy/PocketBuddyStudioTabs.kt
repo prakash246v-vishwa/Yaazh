@@ -3,6 +3,7 @@
 package org.fossify.calendar.buddy
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -20,6 +21,7 @@ import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.toast
 import kotlin.math.sin
 
+@Suppress("TooManyFunctions")
 internal object PocketBuddyStudioTabs {
     fun buildCollectionTab(
         ctx: Context,
@@ -191,7 +193,22 @@ internal object PocketBuddyStudioTabs {
                 "+ சொந்த Buddy", "+ Custom", 0, onCreateCustomBuddy
             )
         )
-        root.addView(buildBuddyPickerStrip(ctx, palette, d, onMeetBuddy, onDataChanged))
+        val buddyStrip = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, (8 * d).toInt(), 0, (10 * d).toInt())
+        }
+        val activeBuddy = BuddyStorage.activeBuddy(ctx)
+        BuddyStorage.allBuddies(ctx).forEach { b ->
+            val sel = b.id == activeBuddy.id
+            buddyStrip.addView(buildSingleBuddyCard(ctx, palette, b, sel, d, onMeetBuddy, onDataChanged))
+        }
+        root.addView(android.widget.HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(buddyStrip)
+        })
+        root.addView(
+            BuddyCustomCreatorDialogs.buildOutfitAndColorStrip(ctx, palette, d, onMeetBuddy, onDataChanged)
+        )
         val streak = BuddyStorage.streakCount(ctx)
         root.addView(TextView(ctx).apply {
             text = "🔥 " + YaazhLabels.pickCompact(ctx, "தொடர் சாதனை: $streak நாள்", "Habit Streak: $streak days")
@@ -201,6 +218,13 @@ internal object PocketBuddyStudioTabs {
             setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
             YaazhThemeHelper.styleElevatedBox(this, palette, 12f)
         })
+        root.addView(
+            PocketBuddyCustomizeBuilder.pillBtn(
+                ctx, palette,
+                "📖 சொந்த Buddy / Charm உருவாக்க வழிகாட்டி",
+                "📖 How to Create Custom Buddy & Charm Guide"
+            ) { BuddyCustomCreatorDialogs.showCreatorGuide(ctx) }
+        )
         root.addView(
             buildSectionHeaderRow(
                 ctx, palette,
@@ -237,28 +261,6 @@ internal object PocketBuddyStudioTabs {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             addView(PocketBuddyCustomizeBuilder.pillBtn(ctx, palette, btnTa, btnEn) { onAction() })
-        }
-    }
-
-    private fun buildBuddyPickerStrip(
-        ctx: Context,
-        palette: YaazhThemeHelper.HeritagePalette,
-        d: Float,
-        onMeetBuddy: () -> Unit,
-        onDataChanged: () -> Unit,
-    ): android.widget.HorizontalScrollView {
-        val activeBuddy = BuddyStorage.activeBuddy(ctx)
-        val buddyStrip = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, (8 * d).toInt(), 0, (10 * d).toInt())
-        }
-        BuddyStorage.allBuddies(ctx).forEach { b ->
-            val sel = b.id == activeBuddy.id
-            buddyStrip.addView(buildSingleBuddyCard(ctx, palette, b, sel, d, onMeetBuddy, onDataChanged))
-        }
-        return android.widget.HorizontalScrollView(ctx).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(buddyStrip)
         }
     }
 

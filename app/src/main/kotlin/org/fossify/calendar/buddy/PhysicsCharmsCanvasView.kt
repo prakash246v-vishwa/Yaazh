@@ -59,6 +59,7 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
     var onCharmSelected: ((CharmItem) -> Unit)? = null
     var onCharmsReordered: ((List<String>) -> Unit)? = null
     var onClusterDragged: ((Float) -> Unit)? = null
+    var onOverlayDragXDelta: ((Float) -> Unit)? = null
     var isRahuCaution: Boolean = false
     var isOverlayMode: Boolean = false
 
@@ -96,12 +97,16 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         override fun run() {
             if (!runningLoop) return
             val moved = stepPhysics()
+            val hasClock = nodes.any { it.charm.functionKind != CharmFunctionKind.NONE }
             if (moved || particles.isNotEmpty() || isRahuCaution) {
                 idleFrames = 0
                 invalidate()
                 handlerUi.postDelayed(this, 16L)
             } else if (++idleFrames < 20) {
                 handlerUi.postDelayed(this, 32L)
+            } else if (hasClock) {
+                invalidate()
+                handlerUi.postDelayed(this, 500L)
             } else {
                 runningLoop = false
             }
@@ -126,7 +131,9 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             nodes.add(
                 CharmNode(
                     charm = charm,
-                    bitmap = BuddyArtworkEngine.loadCharmBitmap(ctx, charm, px.coerceIn(96, 260)),
+                    bitmap = if (charm.functionKind != CharmFunctionKind.NONE) null else {
+                        BuddyArtworkEngine.loadCharmBitmap(ctx, charm, px.coerceIn(96, 260))
+                    },
                     angleRad = (idx - 1) * 0.08f
                 )
             )
@@ -134,6 +141,17 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         updateGyroListener()
         kickPhysics()
         invalidate()
+    }
+
+    fun desiredOverlayBoxPx(): Pair<Int, Int> {
+        val density = resources.displayMetrics.density
+        val count = nodes.size.coerceAtLeast(1)
+        val charmSize = 66f * density * sizeMultiplier
+        val baseCordLen = 76f * density * lengthMultiplier
+        val spreadW = (charmSize * 1.25f) * count + 64f * density
+        val maxH = baseCordLen + count * charmSize * 0.45f + charmSize + 40f * density
+        return spreadW.toInt().coerceAtLeast((116 * density).toInt()) to
+            maxH.toInt().coerceAtLeast((160 * density).toInt())
     }
 
     fun giveFlick(index: Int = -1) {
@@ -211,6 +229,9 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
                 anyMoving = true
             }
         }
+        if (resolveNodeCollisions()) {
+            anyMoving = true
+        }
         val it = particles.iterator()
         while (it.hasNext()) {
             val p = it.next()
@@ -221,6 +242,35 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             if (p.alpha <= 0f) it.remove() else anyMoving = true
         }
         return anyMoving
+    }
+
+    private fun resolveNodeCollisions(): Boolean {
+        if (nodes.size < 2) return false
+        var collided = false
+        val minDist = 60f * resources.displayMetrics.density * sizeMultiplier
+        for (i in 0 until nodes.size - 1) {
+            val a = nodes[i]
+            val b = nodes[i + 1]
+            val ax = a.hitRect.centerX()
+            val ay = a.hitRect.centerY()
+            val bx = b.hitRect.centerX()
+            val by = b.hitRect.centerY()
+            if (ax == 0f || bx == 0f) continue
+            val dx = bx - ax
+            val dy = by - ay
+            val dist = sqrt(dx * dx + dy * dy)
+            val relVel = a.angularVel - b.angularVel
+            if (dist < minDist && (dx * relVel > 0f || abs(a.angularVel) > 0.02f || abs(b.angularVel) > 0.02f)) {
+                val impulse = ((minDist - dist) / minDist).coerceIn(0.05f, 0.25f) * 0.28f
+                a.angularVel = (a.angularVel - impulse - abs(relVel) * 0.25f).coerceIn(-0.42f, 0.42f)
+                b.angularVel = (b.angularVel + impulse + abs(relVel) * 0.25f).coerceIn(-0.42f, 0.42f)
+                a.angleRad = (a.angleRad - 0.03f).coerceIn(-0.85f, 0.85f)
+                b.angleRad = (b.angleRad + 0.03f).coerceIn(-0.85f, 0.85f)
+                BuddySoundPlayer.playCollisionClink(context)
+                collided = true
+            }
+        }
+        return collided
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -318,12 +368,18 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             val scaleX = cos(Math.toRadians(node.spinDeg.toDouble())).toFloat()
             canvas.scale(if (abs(scaleX) < 0.12f) 0.12f else scaleX, 1f)
         }
-        val bmp = node.bitmap
         val half = charmSize / 2f
-        dstRect.set(-half, -half, half, half)
-        bmpPaint.alpha = (255 * alphaMultiplier).toInt().coerceIn(30, 255)
-        if (bmp != null && !bmp.isRecycled) {
-            canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
+        if (node.charm.functionKind != CharmFunctionKind.NONE) {
+            BuddyFunctionalCharmsRenderer.drawFunctionalCharm(
+                context, canvas, node.charm, 0f, 0f, half, alphaMultiplier
+            )
+        } else {
+            val bmp = node.bitmap
+            dstRect.set(-half, -half, half, half)
+            bmpPaint.alpha = (255 * alphaMultiplier).toInt().coerceIn(30, 255)
+            if (bmp != null && !bmp.isRecycled) {
+                canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
+            }
         }
         canvas.restore()
         node.hitRect.set(cx - half * 1.15f, cy - half * 1.15f, cx + half * 1.15f, cy + half * 1.15f)
@@ -507,7 +563,12 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
                 System.currentTimeMillis() - downTimeMs > 260L &&
                 hangMode == HangMode.JOINED_TOGETHER
             if (heldLong) draggingWholeCluster = true
-            if (draggingWholeCluster || (isOverlayMode && hangMode == HangMode.JOINED_TOGETHER)) {
+            if (isOverlayMode && onOverlayDragXDelta != null &&
+                (draggingWholeCluster || hangMode == HangMode.JOINED_TOGETHER || nodes.size == 1)
+            ) {
+                onOverlayDragXDelta?.invoke(dx)
+                node.angularVel = (-dx / 240f).coerceIn(-0.35f, 0.35f)
+            } else if (draggingWholeCluster) {
                 clusterCenterNorm = (x / width.coerceAtLeast(1)).coerceIn(0.08f, 0.92f)
                 onClusterDragged?.invoke(clusterCenterNorm)
             } else {
@@ -526,6 +587,9 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         if (draggedIndex in nodes.indices) {
             val node = nodes[draggedIndex]
             if (!dragMoved) {
+                if (node.charm.functionKind == CharmFunctionKind.FOCUS_TIMER) {
+                    toggleFocusTimer()
+                }
                 triggerRitual(node, isFlick = false)
                 onCharmSelected?.invoke(node.charm)
             } else if (!locked && nodes.size > 1) {
@@ -537,6 +601,17 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         parent?.requestDisallowInterceptTouchEvent(false)
         kickPhysics()
         return true
+    }
+
+    private fun toggleFocusTimer() {
+        val now = System.currentTimeMillis()
+        val end = BuddyStorage.focusTimerEndMs(context)
+        if (end > now) {
+            BuddyStorage.setFocusTimerEndMs(context, 0L)
+        } else {
+            BuddyStorage.setFocusTimerEndMs(context, now + 25L * 60L * 1000L)
+        }
+        invalidate()
     }
 
     private fun maybeSwapNodes(currentIdx: Int) {

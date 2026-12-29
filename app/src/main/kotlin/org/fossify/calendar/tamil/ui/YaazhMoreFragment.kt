@@ -5,13 +5,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import org.fossify.calendar.activities.ManageCalendarsActivity
 import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.buddy.BuddyStorage
 import org.fossify.calendar.buddy.PocketBuddyActivity
 import org.fossify.calendar.databinding.FragmentYaazhMoreBinding
+import org.fossify.calendar.extensions.config
 import org.fossify.calendar.google.ui.GoogleSyncActivity
+import org.fossify.calendar.helpers.SETTINGS_LANG_EASY_HYBRID
+import org.fossify.calendar.helpers.SETTINGS_LANG_ENGLISH
+import org.fossify.calendar.helpers.SETTINGS_LANG_PURE_TAMIL
 import org.fossify.calendar.tamil.data.CityRepository
 import org.fossify.commons.extensions.toast
 
@@ -60,6 +65,26 @@ class YaazhMoreFragment : Fragment() {
         binding.moreManageCalendarsRow.setOnClickListener {
             startActivity(Intent(requireContext(), ManageCalendarsActivity::class.java))
         }
+        binding.moreMenuLangRow.setOnClickListener { showMenuLangPicker() }
+        binding.moreCrashLogRow.setOnClickListener { context?.let { YaazhCrashLogger.showDialog(it) } }
+    }
+
+    private fun showMenuLangPicker() {
+        val ctx = context ?: return
+        val labels = arrayOf(
+            "Easy Tamil + English (Recommended)",
+            "தூய தமிழ் (Pure Tamil)",
+            "English Only"
+        )
+        AlertDialog.Builder(ctx)
+            .setTitle(YaazhLabels.pickSettings(ctx, "அமைப்புகள் மொழி", "Settings & Menu Language"))
+            .setSingleChoiceItems(labels, ctx.config.settingsLangStyle) { d, which ->
+                ctx.config.settingsLangStyle = which
+                d.dismiss()
+                refreshContent()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onResume() {
@@ -88,7 +113,9 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCustomizationBtn,
             binding.moreDateConverterBtn,
             binding.moreCityPickerBtn,
-            binding.moreManageCalendarsBtn
+            binding.moreManageCalendarsBtn,
+            binding.moreMenuLangBtn,
+            binding.moreCrashLogBtn
         )
         titles.forEach { it.setTextColor(palette.headingColor) }
 
@@ -99,7 +126,9 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCustomizationSubtitle,
             binding.moreDateConverterSubtitle,
             binding.moreCityPickerSubtitle,
-            binding.moreManageCalendarsSubtitle
+            binding.moreManageCalendarsSubtitle,
+            binding.moreMenuLangSubtitle,
+            binding.moreCrashLogSubtitle
         )
         subtitles.forEach { it.setTextColor(palette.mutedTextColor) }
 
@@ -109,7 +138,9 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCustomizationIcon,
             binding.moreDateConverterIcon,
             binding.moreCityPickerIcon,
-            binding.moreManageCalendarsIcon
+            binding.moreManageCalendarsIcon,
+            binding.moreMenuLangIcon,
+            binding.moreCrashLogIcon
         )
         icons.forEach { it.setColorFilter(palette.headingColor) }
 
@@ -120,54 +151,64 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCustomizationChevron,
             binding.moreDateConverterChevron,
             binding.moreCityPickerChevron,
-            binding.moreManageCalendarsChevron
+            binding.moreManageCalendarsChevron,
+            binding.moreMenuLangChevron,
+            binding.moreCrashLogChevron
         )
         chevrons.forEach { it.setColorFilter(palette.accentColor) }
+        bindMoreMenuText(ctx, palette)
+    }
 
-        binding.moreBuddyStudioBtn.text = YaazhLabels.pickCompact(
-            ctx,
-            "பாக்கெட் பட்டி & சார்ம்ஸ் ஸ்டுடியோ",
-            "Pocket Buddy & Charms Studio"
+    private fun bindMoreMenuText(ctx: Context, palette: YaazhThemeHelper.HeritagePalette) {
+        binding.moreBuddyStudioBtn.text = YaazhLabels.pickSettings(
+            ctx, "பாக்கெட் பட்டி & சார்ம்ஸ் ஸ்டுடியோ", "Pocket Buddy & Charms Studio"
         )
         val activeBuddyName = BuddyStorage.activeBuddy(ctx).let {
             YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
         }
         val charmCount = BuddyStorage.activeCharms(ctx).size
-        binding.moreBuddyStudioSubtitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "$activeBuddyName • $charmCount சார்ம்ஸ் • ஓவர்லே & நினைவூட்டல்கள்",
-            "$activeBuddyName • $charmCount Charms • Overlays & Smart Habits"
+        binding.moreBuddyStudioSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "$activeBuddyName • $charmCount சார்ம்ஸ் • ஓவர்லே & நினைவூட்டல்கள்",
+            "$activeBuddyName • $charmCount Charms • Overlays & Habits"
         )
-        binding.moreGoogleSyncBtn.text = YaazhLabels.pickCompact(
-            ctx,
-            "Google Calendar ஒத்திசைவு",
-            "Google Calendar Sync"
+        binding.moreGoogleSyncBtn.text = YaazhLabels.pickSettings(
+            ctx, "Google Calendar இணைப்பு", "Google Calendar Sync"
         )
-        binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickCompact(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
-        binding.moreSettingsBtn.text = YaazhLabels.pickCompact(ctx, "அமைப்புகள்", "Settings")
-        binding.moreSettingsSubtitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "காலண்டர், அறிவிப்புகள் & காப்பு",
-            "Calendar, Notifications & Backup"
+        binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickSettings(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
+        binding.moreSettingsBtn.text = YaazhLabels.pickSettings(ctx, "அமைப்புகள்", "Settings")
+        binding.moreSettingsSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "காலண்டர், அறிவிப்புகள் & காப்பு", "Calendar, Alarms & Backup"
         )
-        binding.moreCustomizationBtn.text = YaazhLabels.pickCompact(ctx, "தோற்ற அமைப்புகள்", "Appearance Customization")
-        binding.moreCustomizationSubtitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "தீம், தேதி பெட்டி & எழுத்துரு",
-            "Theme, Date Box & Fonts"
+        binding.moreCustomizationBtn.text = YaazhLabels.pickSettings(
+            ctx, "தோற்ற அமைப்புகள்", "Appearance & Sliders"
         )
-        binding.moreDateConverterBtn.text = YaazhLabels.pickCompact(ctx, "தமிழ் தேதி மாற்றி", "Tamil Date Converter")
-        binding.moreDateConverterSubtitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "கிரிகோரியன் ↔ தமிழ் நாள்",
-            "Gregorian ↔ Tamil Date"
+        binding.moreCustomizationSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "தீம், தேதி பெட்டி & அளவுகள்", "Themes, Date Box & Sizes"
         )
-        binding.moreManageCalendarsBtn.text = YaazhLabels.pickCompact(ctx, "காலண்டர் மேலாண்மை", "Manage Calendars")
-        binding.moreManageCalendarsSubtitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "நிகழ்வு வகைகள் & ஒத்திசைவு",
-            "Event types & sync"
+        binding.moreDateConverterBtn.text = YaazhLabels.pickSettings(ctx, "தமிழ் தேதி மாற்றி", "Tamil Date Converter")
+        binding.moreDateConverterSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "கிரிகோரியன் ↔ தமிழ் நாள்", "Gregorian ↔ Tamil Date"
         )
+        binding.moreManageCalendarsBtn.text = YaazhLabels.pickSettings(ctx, "காலண்டர் மேலாண்மை", "Manage Calendars")
+        binding.moreManageCalendarsSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "நிகழ்வு வகைகள் & இணைப்பு", "Event types & sync"
+        )
+        binding.moreMenuLangBtn.text = YaazhLabels.pickSettings(ctx, "அமைப்புகள் மொழி", "Settings & Menu Language")
+        binding.moreMenuLangSubtitle.text = when (ctx.config.settingsLangStyle) {
+            SETTINGS_LANG_PURE_TAMIL -> "தூய தமிழ் (Pure Tamil)"
+            SETTINGS_LANG_ENGLISH -> "English Only"
+            SETTINGS_LANG_EASY_HYBRID -> "Easy Tamil + English"
+            else -> "Easy Tamil + English"
+        }
+        binding.moreCrashLogBtn.text = YaazhLabels.pickSettings(ctx, "கண்டறியும் பதிவு", "Diagnostic & Crash Log")
+        val hasLog = YaazhCrashLogger.readLogs(ctx).isNotBlank()
+        binding.moreCrashLogSubtitle.text = if (hasLog) {
+            YaazhLabels.pickSettings(
+                ctx, "பிழைப் பதிவு உள்ளது — பார்க்கத் தட்டவும்", "Crash log recorded — tap to inspect"
+            )
+        } else {
+            YaazhLabels.pickSettings(ctx, "பிழைகள் எதுவும் இல்லை ✓", "No errors recorded ✓")
+        }
         binding.moreAttributionText.setTextColor(palette.mutedTextColor)
 
         val city = CityRepository.getSelectedCity(ctx)

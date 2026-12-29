@@ -50,18 +50,23 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     var onStageDismissed: (() -> Unit)? = null
 
     private var activeBuddy: BuddyProfile = BuddyCatalog.builtInBuddies.first()
-    private var buddyBitmap: Bitmap? = null
+    private var enterFlyBitmap: Bitmap? = null
+    private var standTalkBitmap: Bitmap? = null
+    private var activePropEmoji: String = ""
     private var state: BuddyState = BuddyState.IDLE
     private var buddySizeMult = 1f
+    private var buddyAlphaMult = 1f
     private var speedMult = 1f
     private var bubbleStyle = 0
     private var peekOnly = false
     private var activeReminderId: String? = null
+    private var entrySeq = 0
 
     private var phase = 0f
     private var buddyXFraction = 0.5f
     private var targetXFraction = 0.5f
     private var movingRight = true
+    private var enterFromRight = false
     private val auraSparks = mutableListOf<AuraSpark>()
 
     private val spriteCanvasView: View
@@ -173,6 +178,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         val ctx = context
         activeBuddy = BuddyStorage.activeBuddy(ctx)
         buddySizeMult = BuddyStorage.buddySizePercent(ctx) / 100f
+        buddyAlphaMult = BuddyStorage.buddyOpacityPercent(ctx) / 100f
         speedMult = when (BuddyStorage.buddySpeedMode(ctx)) {
             0 -> 0.65f
             2 -> 1.45f
@@ -181,7 +187,9 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         bubbleStyle = BuddyStorage.buddyBubbleStyle(ctx)
         peekOnly = BuddyStorage.isBuddyPeekOnly(ctx)
         val px = (130 * resources.displayMetrics.density * buddySizeMult).toInt().coerceIn(140, 380)
-        buddyBitmap = BuddyArtworkEngine.loadBuddyBitmap(ctx, activeBuddy, px)
+        val pair = BuddyArtworkEngine.loadBuddyStageBitmaps(ctx, activeBuddy, px)
+        enterFlyBitmap = pair.first
+        standTalkBitmap = pair.second
         styleSpeechBubble()
         invalidate()
     }
@@ -210,10 +218,25 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     ) {
         reloadFromStorage()
         activeReminderId = reminderId
+        activePropEmoji = detectReminderProp(reminderId, header, message)
+        val side = BuddyStorage.buddyEntrySide(context)
+        enterFromRight = when (side) {
+            BuddyEntrySide.RIGHT -> true
+            BuddyEntrySide.ALTERNATE -> (entrySeq++ % 2 == 1)
+            BuddyEntrySide.LEFT -> false
+        }
         state = BuddyState.MOVE_IN
-        movingRight = !peekOnly
-        buddyXFraction = if (peekOnly) 0.92f else -0.15f
-        targetXFraction = if (peekOnly) 0.78f else 0.5f
+        movingRight = !enterFromRight
+        buddyXFraction = if (peekOnly) {
+            if (enterFromRight) 1.05f else -0.05f
+        } else {
+            if (enterFromRight) 1.15f else -0.15f
+        }
+        targetXFraction = if (peekOnly) {
+            if (enterFromRight) 0.78f else 0.22f
+        } else {
+            0.5f
+        }
 
         bubbleHeaderView.text = header
         bubbleMessageView.text = message
@@ -353,24 +376,71 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     private fun drawBuddyAndAura(canvas: Canvas) {
         if (width == 0 || height == 0) return
         val density = resources.displayMetrics.density
-        val spriteSize = 96f * density * buddySizeMult
+        val spriteSize = 104f * density * buddySizeMult
         val cx = width * buddyXFraction
-        val baseY = height - spriteSize * 0.56f
+        val baseY = height - spriteSize * 0.54f
         val (bobY, tiltDeg) = computeMotionOffset(density)
 
         drawBuddyHalo(canvas, cx, baseY + bobY, spriteSize)
         drawAuraSparks(canvas)
 
+        val chosenBmp = if (state == BuddyState.MOVE_IN) enterFlyBitmap ?: standTalkBitmap else standTalkBitmap
         canvas.save()
         canvas.translate(cx, baseY + bobY)
         canvas.rotate(tiltDeg)
+        if (state == BuddyState.MOVE_IN && activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY) {
+            val flapScale = 1f + 0.045f * sin(phase * 3.8f)
+            canvas.scale(if (enterFromRight) -flapScale else flapScale, 1f + 0.03f * cos(phase * 3.8f))
+        } else if (state == BuddyState.MOVE_IN && enterFromRight) {
+            canvas.scale(-1f, 1f)
+        }
         val half = spriteSize / 2f
         dstRect.set(-half, -half, half, half)
-        bmpPaint.alpha = if (state == BuddyState.NIGHT_SLEEP) 200 else 255
-        buddyBitmap?.takeIf { !it.isRecycled }?.let { bmp ->
+        val sleepScale = if (state == BuddyState.NIGHT_SLEEP) 0.78f else 1f
+        bmpPaint.alpha = (255 * buddyAlphaMult * sleepScale).toInt().coerceIn(45, 255)
+        chosenBmp?.takeIf { !it.isRecycled }?.let { bmp ->
             canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
         }
         canvas.restore()
+
+        if (activePropEmoji.isNotEmpty() && state == BuddyState.REMINDER_ANNOUNCE) {
+            drawFloatingProp(canvas, cx + spriteSize * 0.42f, baseY + bobY - spriteSize * 0.08f, density)
+        }
+    }
+
+    private fun drawFloatingProp(canvas: Canvas, px: Float, py: Float, density: Float) {
+        val hoverY = py + sin(phase * 2.2f) * 4f * density
+        val r = 16f * density * buddySizeMult.coerceIn(0.8f, 1.2f)
+        auraPaint.style = Paint.Style.FILL
+        auraPaint.color = 0xEEFFFBF0.toInt()
+        auraPaint.alpha = (238 * buddyAlphaMult).toInt().coerceIn(60, 255)
+        canvas.drawCircle(px, hoverY, r, auraPaint)
+
+        auraPaint.style = Paint.Style.STROKE
+        auraPaint.strokeWidth = 1.6f * density
+        auraPaint.color = activeBuddy.accentColor
+        canvas.drawCircle(px, hoverY, r, auraPaint)
+
+        auraPaint.style = Paint.Style.FILL
+        auraPaint.color = Color.BLACK
+        auraPaint.textAlign = Paint.Align.CENTER
+        auraPaint.textSize = 17f * density * buddySizeMult.coerceIn(0.8f, 1.2f)
+        canvas.drawText(activePropEmoji, px, hoverY + 6f * density, auraPaint)
+    }
+
+    private fun detectReminderProp(id: String?, header: String, msg: String): String {
+        val combo = "${id.orEmpty()} $header $msg".lowercase()
+        return when {
+            "water" in combo || "தண்ணீர்" in combo -> "💧"
+            "study" in combo || "படிப்" in combo || "focus" in combo -> "📚"
+            "exercise" in combo || "உடற்" in combo || "stretch" in combo -> "💪"
+            "eye" in combo || "கண்" in combo -> "👀"
+            "sleep" in combo || "தூங்" in combo -> "🌙"
+            "break" in combo || "ஓய்வு" in combo -> "☕"
+            "birth" in combo || "பிறந்த" in combo -> "🎂"
+            "temple" in combo || "கோவில்" in combo || "விரத" in combo -> "🪔"
+            else -> ""
+        }
     }
 
     private fun computeMotionOffset(density: Float): Pair<Float, Float> {

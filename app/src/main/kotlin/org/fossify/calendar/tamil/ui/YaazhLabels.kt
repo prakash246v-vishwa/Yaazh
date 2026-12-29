@@ -2,6 +2,9 @@ package org.fossify.calendar.tamil.ui
 
 import android.content.Context
 import org.fossify.calendar.extensions.config
+import org.fossify.calendar.helpers.SETTINGS_LANG_EASY_HYBRID
+import org.fossify.calendar.helpers.SETTINGS_LANG_ENGLISH
+import org.fossify.calendar.helpers.SETTINGS_LANG_PURE_TAMIL
 import org.fossify.calendar.helpers.TAMIL_LANG_BILINGUAL
 import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
 import org.fossify.calendar.tamil.models.BilingualText
@@ -31,6 +34,19 @@ internal object YaazhLabels {
             TAMIL_LANG_ENGLISH_ONLY -> en
             TAMIL_LANG_BILINGUAL -> "$ta / $en"
             else -> ta
+        }
+    }
+
+    /**
+     * Settings, technical menus & Studio labels default to Easy Hybrid (familiar English + Tamil)
+     * even when Calendar content is pure Tamil, while allowing Pure Tamil or English overrides.
+     */
+    fun pickSettings(context: Context, ta: String, en: String): String {
+        return when (context.config.settingsLangStyle) {
+            SETTINGS_LANG_PURE_TAMIL -> ta
+            SETTINGS_LANG_ENGLISH -> en
+            SETTINGS_LANG_EASY_HYBRID -> if (ta == en) en else "$en • $ta"
+            else -> if (ta == en) en else "$en • $ta"
         }
     }
 
