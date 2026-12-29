@@ -624,19 +624,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         val viewToOpen = intent.getIntExtra(VIEW_TO_OPEN, DAILY_VIEW)
         intent.removeExtra(VIEW_TO_OPEN)
         intent.removeExtra(DAY_CODE)
+        if (dayCodeToOpen.isNotEmpty() && viewToOpen == DAILY_VIEW) {
+            openWidgetDayIntoPanchangam(dayCodeToOpen)
+            return true
+        }
         if (dayCodeToOpen.isNotEmpty()) {
-            if (viewToOpen == DAILY_VIEW) {
-                if (getCurrentFragment() == null) {
-                    if (config.storedView == DAILY_VIEW) {
-                        config.storedView = MONTHLY_VIEW
-                    }
-                    updateViewPager(dayCodeToOpen)
-                }
-                val parsed = org.fossify.calendar.tamil.engine.TamilFormatter.parseDayCode(dayCodeToOpen)
-                    ?: org.joda.time.LocalDate.now()
-                openPanchangamForDay(parsed)
-                return true
-            }
             if (viewToOpen != LAST_VIEW) {
                 config.storedView = viewToOpen
             }
@@ -661,6 +653,18 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
 
         return false
+    }
+
+    private fun openWidgetDayIntoPanchangam(dayCodeToOpen: String) {
+        if (getCurrentFragment() == null) {
+            if (config.storedView == DAILY_VIEW) {
+                config.storedView = MONTHLY_VIEW
+            }
+            updateViewPager(dayCodeToOpen)
+        }
+        val parsed = org.fossify.calendar.tamil.engine.TamilFormatter.parseDayCode(dayCodeToOpen)
+            ?: org.joda.time.LocalDate.now()
+        openPanchangamForDay(parsed)
     }
 
     private fun checkIsViewIntent() {

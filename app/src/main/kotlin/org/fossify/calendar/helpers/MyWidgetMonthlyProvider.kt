@@ -112,13 +112,10 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         MonthlyCalendarImpl(monthlyCalendar, context).getMonth(targetDate!!)
     }
 
-    private fun updateDays(
-        context: Context,
-        views: RemoteViews,
-        days: List<DayMonthly>,
-        textColor: Int = context.config.widgetTextColor,
-    ) {
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
+    private fun updateDays(context: Context, views: RemoteViews, days: List<DayMonthly>) {
         val displayWeekNumbers = context.config.showWeekNumbers
+        val textColor = YaazhWidgetStyleHelper.resolve(context).primaryTextColor
         val dimPastEvents = context.config.dimPastEvents
         val dimCompletedTasks = context.config.dimCompletedTasks
         val smallerFontSize = context.getWidgetFontSize() - 3f
@@ -387,7 +384,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 views.setVisibleIf(R.id.top_go_to_today, shouldGoToTodayBeVisible)
 
                 updateDayLabels(context, views, resources, effectiveTextColor)
-                updateDays(context, views, days, effectiveTextColor)
+                updateDays(context, views, days)
                 setupIntent(context, views, PREV, R.id.top_left_arrow)
                 setupIntent(context, views, NEXT, R.id.top_right_arrow)
                 setupIntent(context, views, GO_TO_TODAY, R.id.top_go_to_today)

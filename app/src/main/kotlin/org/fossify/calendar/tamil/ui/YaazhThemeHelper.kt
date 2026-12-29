@@ -66,7 +66,7 @@ object YaazhThemeHelper {
         return uiMode == Configuration.UI_MODE_NIGHT_YES
     }
 
-    @Suppress("UnusedParameter")
+    @Suppress("UnusedParameter", "FunctionOnlyReturningConstant")
     fun isDarkActive(context: Context, preset: Int = context.config.heritageBgPreset): Boolean = false
 
     fun getPalette(context: Context, preset: Int = context.config.heritageBgPreset): HeritagePalette {

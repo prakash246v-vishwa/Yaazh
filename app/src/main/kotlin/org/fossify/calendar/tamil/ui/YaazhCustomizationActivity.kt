@@ -320,7 +320,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             cardColor = card,
             headingColor = YaazhThemeHelper.ensureReadableInk(heading, card, base.headingColor),
             textColor = YaazhThemeHelper.ensureReadableInk(text, card, base.textColor),
-            isDark = useDark
+            isDark = false
         )
     }
 
