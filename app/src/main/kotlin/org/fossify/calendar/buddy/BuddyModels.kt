@@ -1,0 +1,164 @@
+package org.fossify.calendar.buddy
+
+enum class HangMode(val id: Int, val nameTa: String, val nameEn: String) {
+    SEPARATE_STRINGS(0, "தனித் தனி கயிறு", "Separate strings"),
+    JOINED_TOGETHER(1, "ஒன்றாக இணைந்த கொத்து", "Joined together"),
+    CRADLE(2, "ஊஞ்சல் / மாலை", "Cradle");
+
+    companion object {
+        fun fromId(id: Int): HangMode = entries.firstOrNull { it.id == id } ?: SEPARATE_STRINGS
+    }
+}
+
+enum class ChainStyle(val id: String, val nameTa: String, val nameEn: String) {
+    GOLD_CHAIN("gold_chain", "தங்கச் சங்கிலி", "Gold Chain"),
+    SILVER_CHAIN("silver_chain", "வெள்ளிச் சங்கிலி", "Silver Chain"),
+    ROSE_GOLD("rose_gold", "ரோஸ் கோல்ட்", "Rose Gold"),
+    KALAVA_THREAD("kalava", "புனித கயிறு (மஞ்சள்-சிவப்பு)", "Kalava Thread"),
+    BLACK_THREAD("black_thread", "கருப்பு கயிறு", "Black Cord"),
+    EMERALD_SILK("emerald_silk", "மரகதப் பட்டு நூல்", "Emerald Silk"),
+    RUDRAKSHA_MALA("rudraksha", "ருத்ராட்ச மணி மாலை", "Bead Mala"),
+    PEARL_STRING("pearl", "முத்துச் சரம்", "Pearl String");
+
+    companion object {
+        fun fromId(id: String): ChainStyle = entries.firstOrNull { it.id == id } ?: GOLD_CHAIN
+    }
+}
+
+enum class CharmTheme(val id: String, val nameTa: String, val nameEn: String) {
+    ALL("all", "அனைத்தும்", "All"),
+    FAITH("faith", "பக்தி & அருள்", "Faith"),
+    PROTECTION("protection", "காப்பு & திருஷ்டி", "Protection"),
+    LUCK("luck", "அதிர்ஷ்டம்", "Luck"),
+    ZODIAC("zodiac", "ராசி & நட்சத்திரம்", "Rasi & Zodiac"),
+    CUSTOM("custom", "என் உருவாக்கம்", "My Custom");
+
+    companion object {
+        fun fromId(id: String): CharmTheme = entries.firstOrNull { it.id == id } ?: ALL
+    }
+}
+
+enum class CharmRitual(val id: String, val nameTa: String, val nameEn: String) {
+    BELL_SWING("swing", "ஊஞ்சல் ஆட்டம்", "Bell Swing"),
+    SPIN("spin", "சுழற்சி", "360° Spin"),
+    PULSE_HALO("pulse", "ஒளி வட்டம்", "Pulse Halo"),
+    SPARKLE_BURST("sparkle", "பொன் துகள்கள்", "Sparkle Burst"),
+    SHAKE_GUARD("shake", "திருஷ்டி அசைவு", "Guard Shake");
+
+    companion object {
+        fun fromId(id: String): CharmRitual = entries.firstOrNull { it.id == id } ?: PULSE_HALO
+    }
+}
+
+enum class CharmSound(val id: String, val nameTa: String, val nameEn: String) {
+    BELL("bell", "கோவில் மணி", "Temple Bell"),
+    CHIME("chime", "மெல்லிய ஒலி", "Wind Chime"),
+    WATER("water", "நீர் துளி", "Water Drop"),
+    WOOD("wood", "மரத் தட்டு", "Wood Tap"),
+    NONE("none", "அமைதி", "Silent");
+
+    companion object {
+        fun fromId(id: String): CharmSound = entries.firstOrNull { it.id == id } ?: BELL
+    }
+}
+
+enum class CharmFrameStyle(val id: String, val nameTa: String, val nameEn: String) {
+    NONE_CUTOUT("cutout", "பின்னணி நீக்கம்", "Auto Cutout"),
+    GOLD_MEDALLION("gold_coin", "தங்கப் பதக்கம்", "Gold Medallion"),
+    LOTUS_FRAME("lotus", "தாமரை சட்டகம்", "Lotus Frame"),
+    HEART_LOCKET("heart", "இதயப் பதக்கம்", "Heart Locket"),
+    STAR_COIN("star", "நட்சத்திரப் பதக்கம்", "Star Locket");
+
+    companion object {
+        fun fromId(id: String): CharmFrameStyle = entries.firstOrNull { it.id == id } ?: GOLD_MEDALLION
+    }
+}
+
+enum class BuddyMotionStyle(val id: String, val nameTa: String, val nameEn: String) {
+    PEACOCK_FLY("peacock_fly", "மயிலில் பறந்து வருவது", "Peacock / Wing Fly"),
+    AQUA_FLOAT("aqua_float", "நீர்க்குமிழி மிதப்பு", "Aqua Float"),
+    WALK_HOP("walk_hop", "நடந்து வருவது", "Cheerful Walk"),
+    EDGE_PEEK("edge_peek", "ஓரத்தில் எட்டிப் பார்ப்பது", "Edge Peek");
+
+    companion object {
+        fun fromId(id: String): BuddyMotionStyle = entries.firstOrNull { it.id == id } ?: WALK_HOP
+    }
+}
+
+enum class BuddyAuraStyle(val id: String, val nameTa: String, val nameEn: String) {
+    PEACOCK_FEATHERS("peacock", "மயில் இறகு துளிகள்", "Peacock Sparkles"),
+    WATER_BUBBLES("bubbles", "நீர் குமிழிகள்", "Water Bubbles"),
+    GOLDEN_STARS("stars", "தங்க நட்சத்திரங்கள்", "Golden Stars"),
+    LOTUS_PETALS("petals", "மலர் இதழ்கள்", "Lotus Petals"),
+    NONE("none", "இல்லை", "None");
+
+    companion object {
+        fun fromId(id: String): BuddyAuraStyle = entries.firstOrNull { it.id == id } ?: GOLDEN_STARS
+    }
+}
+
+enum class BuddyState {
+    IDLE,
+    MOVE_IN,
+    REMINDER_ANNOUNCE,
+    HAPPY_CELEBRATE,
+    NIGHT_SLEEP,
+    TAP_REACT,
+}
+
+data class CharmItem(
+    val id: String,
+    val nameTa: String,
+    val nameEn: String,
+    val theme: CharmTheme,
+    val drawableRes: Int = 0,
+    val customImageFile: String = "",
+    val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
+    val rasiIndex: Int = -1,
+    val rasiSymbol: String = "",
+    val ritual: CharmRitual = CharmRitual.PULSE_HALO,
+    val sound: CharmSound = CharmSound.BELL,
+    val quoteTa: String = "",
+    val quoteEn: String = "",
+    val storyTa: String = "",
+    val storyEn: String = "",
+    val accentColor: Int = 0xFFD4A23E.toInt(),
+    val isCustom: Boolean = false,
+)
+
+data class BuddyProfile(
+    val id: String,
+    val nameTa: String,
+    val nameEn: String,
+    val taglineTa: String,
+    val taglineEn: String,
+    val drawableRes: Int = 0,
+    val customIdleFile: String = "",
+    val customMoveFile: String = "",
+    val customHappyFile: String = "",
+    val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
+    val motionStyle: BuddyMotionStyle = BuddyMotionStyle.WALK_HOP,
+    val auraStyle: BuddyAuraStyle = BuddyAuraStyle.GOLDEN_STARS,
+    val accentColor: Int = 0xFF0F5132.toInt(),
+    val defaultGreetTa: String = "",
+    val defaultGreetEn: String = "",
+    val happyReplyTa: String = "",
+    val happyReplyEn: String = "",
+    val isCustom: Boolean = false,
+)
+
+data class BuddyReminderItem(
+    val id: String,
+    val titleTa: String,
+    val titleEn: String,
+    val messageTa: String,
+    val messageEn: String,
+    val hour: Int,
+    val minute: Int,
+    val repeatIntervalMinutes: Int = 0,
+    val enabled: Boolean = true,
+    val buddyId: String = "",
+    val isPreset: Boolean = false,
+    val emoji: String = "🔔",
+    val completedCount: Int = 0,
+)

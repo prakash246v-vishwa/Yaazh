@@ -247,8 +247,10 @@ internal object YaazhArtworkHelper {
         val key = "cutout_${resId}_${targetMaxPx}_$cropToContent"
         cache.get(key)?.let { return it }
         val decoded = decodeSampled(context, resId, targetMaxPx) ?: return null
-        val cutout = ArtworkCutoutProcessor.removeBorderBackground(decoded, cropToContent)
-        if (cutout !== decoded) {
+        val cutout = runCatching {
+            ArtworkCutoutProcessor.removeBorderBackground(decoded, cropToContent)
+        }.getOrDefault(decoded)
+        if (cutout !== decoded && !decoded.isRecycled) {
             decoded.recycle()
         }
         cache.put(key, cutout)
@@ -319,14 +321,25 @@ internal object YaazhArtworkHelper {
 
 private object ArtworkCutoutProcessor {
     fun removeBorderBackground(src: Bitmap, cropToContent: Boolean): Bitmap {
-        val cornerAlpha = (src.getPixel(0, 0) ushr ALPHA_CHANNEL_SHIFT) and BYTE_MASK
-        if (cornerAlpha < FEATHER_MAX_ALPHA) {
-            return src
+        if (src.width <= 0 || src.height <= 0 || src.isRecycled) return src
+        val safeSrc = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            src.config == Bitmap.Config.HARDWARE
+        ) {
+            src.copy(Bitmap.Config.ARGB_8888, false) ?: return src
+        } else {
+            src
         }
-        val w = src.width
-        val h = src.height
+        val cornerAlpha = (safeSrc.getPixel(0, 0) ushr ALPHA_CHANNEL_SHIFT) and BYTE_MASK
+        if (cornerAlpha < FEATHER_MAX_ALPHA) {
+            return safeSrc
+        }
+        val w = safeSrc.width
+        val h = safeSrc.height
         val pixels = IntArray(w * h)
-        src.getPixels(pixels, 0, w, 0, 0, w, h)
+        safeSrc.getPixels(pixels, 0, w, 0, 0, w, h)
+        if (safeSrc !== src && !safeSrc.isRecycled) {
+            safeSrc.recycle()
+        }
         val bg = pixels[0]
         val visited = floodFillBorder(pixels, w, h, bg)
         return buildAlphaBitmap(pixels, visited, w, h, bg, cropToContent)

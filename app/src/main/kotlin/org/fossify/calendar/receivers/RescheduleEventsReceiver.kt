@@ -20,6 +20,10 @@ class RescheduleEventsReceiver : BroadcastReceiver() {
                     || action == Intent.ACTION_TIMEZONE_CHANGED
         )
         context.updateWidgets()
+        org.fossify.commons.helpers.ensureBackgroundThread {
+            org.fossify.calendar.buddy.BuddyReminderScheduler.rescheduleAll(context)
+        }
+        org.fossify.calendar.buddy.BuddyOverlayService.sync(context)
 
         val shouldNotifyRunningEvents = action != Intent.ACTION_TIME_CHANGED
                 && action != Intent.ACTION_TIMEZONE_CHANGED

@@ -10,6 +10,8 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.calendar.R
+import org.fossify.calendar.buddy.BuddyStorage
+import org.fossify.calendar.buddy.PocketBuddyActivity
 import org.fossify.calendar.databinding.FragmentYaazhRemindersBinding
 import org.fossify.calendar.databinding.ItemYaazhReminderBinding
 import org.fossify.calendar.extensions.eventsHelper
@@ -160,7 +162,11 @@ private object ReminderEventFilter {
         }
         val filtered = filterByTab(tab, events, stateMap, now, upcomingBase)
 
-        val rows = filtered.map { ev -> toRow(ctx, ev, stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"], now) }
+        val rows = filtered.mapNotNull { ev ->
+            runCatching {
+                toRow(ctx, ev, stateMap["ev_${ev.id ?: ev.startTS}_${ev.startTS}"], now)
+            }.getOrNull()
+        }
         return upcomingBase.size to rows
     }
 
@@ -248,7 +254,12 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersBackBtn.setOnClickListener {
             (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
         }
-        binding.remindersAddNewBtn.setOnClickListener { requireContext().launchNewEventIntent() }
+        binding.remindersBuddyCard.setOnClickListener {
+            context?.let { ctx ->
+                startActivity(Intent(ctx, PocketBuddyActivity::class.java))
+            }
+        }
+        binding.remindersAddNewBtn.setOnClickListener { context?.launchNewEventIntent() }
     }
 
     override fun onResume() {
@@ -265,6 +276,24 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersBackBtn.setColorFilter(palette.textColor)
         binding.remindersHeaderBar.setBackgroundColor(palette.backgroundColor)
         binding.remindersHeaderDivider.setBackgroundColor(palette.borderColor)
+        YaazhThemeHelper.styleCard(binding.remindersBuddyCard, palette)
+        binding.remindersBuddyTitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "பாக்கெட் பட்டி & சார்ம்ஸ் ஸ்டுடியோ",
+            "Pocket Buddy & Charms Studio"
+        )
+        binding.remindersBuddyTitle.setTextColor(palette.headingColor)
+        val buddyName = BuddyStorage.activeBuddy(ctx).let {
+            YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
+        }
+        val charmCount = BuddyStorage.activeCharms(ctx).size
+        binding.remindersBuddySubtitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "பட்டி: $buddyName • $charmCount சார்ம்ஸ் • பழக்க நினைவூட்டல்கள்",
+            "Buddy: $buddyName • $charmCount Charms • Smart Habit Alerts"
+        )
+        binding.remindersBuddySubtitle.setTextColor(palette.mutedTextColor)
+        binding.remindersBuddyChevron.setColorFilter(palette.accentColor)
         val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய நினைவூட்டல்", getString(R.string.yaazh_add_reminder))
         binding.remindersAddNewBtn.text = addLabel
         binding.remindersTabUpcoming.text = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
@@ -279,11 +308,7 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersEmptyHint.text = YaazhLabels.pickCompact(
             ctx,
             "இந்தப் பிரிவில் நினைவூட்டல்கள் இல்லை. '+ புதிய நினைவூட்டல்' அழுத்தி சேர்க்கலாம்.",
-            YaazhLabels.pickCompact(
-                requireContext(),
-                "இந்த பிரிவில் நினைவூட்டல்கள் இல்லை. + புதிய நினைவூட்டல் அழுத்தி ஒன்றை சேர்க்கவும்.",
-                "No reminders in this tab yet. Tap + New Reminder to schedule one."
-            )
+            "No reminders in this tab yet. Tap + New Reminder to schedule one."
         )
 
         val buttons = listOf(
@@ -317,29 +342,37 @@ class ReminderManagerFragment : Fragment() {
     }
 
     private fun loadVirathamReminders(palette: YaazhThemeHelper.HeritagePalette) {
-        val ctx = context ?: return
+        val ctx = context?.applicationContext ?: return
+        val uiCtx = context ?: return
         ensureBackgroundThread {
-            TamilPackRepository(ctx).ensureSeeded()
-            val db = YaazhDatabase.getInstance(ctx)
-            val entities = db.virathamReminderDao().getAll()
-            val overrides = db.virathamOccurrenceDao().getAll()
-                .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
-            val nextDates = VirathamNextOccurrence.buildNextMap(ctx, entities, includeDisabledFallback = true)
-            val rows = entities.map { entity ->
-                val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
-                val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
-                ReminderRow.VirathamRow(
-                    entity,
-                    title,
-                    VirathamNextOccurrence.subtitle(ctx, entity, nextDates, overrides)
-                )
+            runCatching {
+                TamilPackRepository(ctx).ensureSeeded()
+                val db = YaazhDatabase.getInstance(ctx)
+                val entities = db.virathamReminderDao().getAll()
+                val overrides = db.virathamOccurrenceDao().getAll()
+                    .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+                val nextDates = VirathamNextOccurrence.buildNextMap(ctx, entities, includeDisabledFallback = true)
+                entities.map { entity ->
+                    val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
+                    val title = type?.let { YaazhThemeHelper.formatBilingual(uiCtx, it.title) } ?: entity.typeKey
+                    ReminderRow.VirathamRow(
+                        entity,
+                        title,
+                        VirathamNextOccurrence.subtitle(uiCtx, entity, nextDates, overrides)
+                    )
+                }
+            }.onSuccess { rows ->
+                bindAdapter(rows, palette)
+            }.onFailure { err ->
+                android.util.Log.w("YaazhReminders", "Failed loading viratham reminders", err)
+                bindAdapter(emptyList(), palette)
             }
-            bindAdapter(rows, palette)
         }
     }
 
     private fun loadEventReminders(tab: Int, palette: YaazhThemeHelper.HeritagePalette) {
-        val ctx = context ?: return
+        val ctx = context?.applicationContext ?: return
+        val uiCtx = context ?: return
         val now = getNowSeconds()
         val fromTS = if (tab == TAB_COMPLETED || tab == TAB_PERSONAL) {
             DateTime().minusMonths(PAST_MONTHS_WINDOW).seconds()
@@ -350,50 +383,55 @@ class ReminderManagerFragment : Fragment() {
 
         ctx.eventsHelper.getEvents(fromTS, toTS) { events ->
             ensureBackgroundThread {
-                val repo = TamilPackRepository(ctx)
-                repo.ensureSeeded()
-                val stateMap = YaazhDatabase.getInstance(ctx).reminderStateDao()
-                    .getAll()
-                    .associateBy { it.reminderKey }
-                val personalEvents = if (tab == TAB_PERSONAL) {
-                    val typeByCalendarId = ctx.eventsHelper.getCalendarsSync().associate { (it.id ?: -1L) to it.type }
-                    events.filter { typeByCalendarId[it.calendarId] != HOLIDAY_EVENT }
-                } else {
-                    events
-                }
-                val (eventUpCount, rows) = ReminderEventFilter.buildRows(ctx, tab, personalEvents, stateMap, now)
-                val allVirathams = YaazhDatabase.getInstance(ctx).virathamReminderDao().getAll()
-                val enabledVirathams = allVirathams.filter { it.enabled }
-                val shownVirathams = enabledVirathams.ifEmpty {
-                    if (rows.isEmpty()) allVirathams.take(UPCOMING_DEFAULT_VIRATHAM_PREVIEW) else emptyList()
-                }
-                val virathamRows = if (tab == TAB_UPCOMING) {
-                    val overrides = YaazhDatabase.getInstance(ctx).virathamOccurrenceDao().getAll()
-                        .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
-                    val nextDates = VirathamNextOccurrence.buildNextMap(
-                        ctx, shownVirathams, includeDisabledFallback = true
-                    )
-                    shownVirathams.map { entity ->
-                        val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
-                        val title = type?.let { YaazhThemeHelper.formatBilingual(ctx, it.title) } ?: entity.typeKey
-                        ReminderRow.VirathamRow(
-                            entity,
-                            title,
-                            VirathamNextOccurrence.subtitle(ctx, entity, nextDates, overrides)
-                        )
+                val result = runCatching {
+                    val repo = TamilPackRepository(ctx)
+                    repo.ensureSeeded()
+                    val db = YaazhDatabase.getInstance(ctx)
+                    val stateMap = db.reminderStateDao().getAll().associateBy { it.reminderKey }
+                    val personalEvents = if (tab == TAB_PERSONAL) {
+                        val typeByCalendarId = ctx.eventsHelper.getCalendarsSync()
+                            .associate { (it.id ?: -1L) to it.type }
+                        events.filter { typeByCalendarId[it.calendarId] != HOLIDAY_EVENT }
+                    } else {
+                        events
                     }
-                } else {
-                    emptyList()
+                    val (eventUpCount, rows) = ReminderEventFilter.buildRows(uiCtx, tab, personalEvents, stateMap, now)
+                    val allVirathams = db.virathamReminderDao().getAll()
+                    val enabledVirathams = allVirathams.filter { it.enabled }
+                    val shownVirathams = enabledVirathams.ifEmpty {
+                        if (rows.isEmpty()) allVirathams.take(UPCOMING_DEFAULT_VIRATHAM_PREVIEW) else emptyList()
+                    }
+                    val virathamRows = if (tab == TAB_UPCOMING) {
+                        val overrides = db.virathamOccurrenceDao().getAll()
+                            .associateBy { VirathamOccurrencePlanner.overrideKey(it.typeKey, it.dateCode) }
+                        val nextDates = VirathamNextOccurrence.buildNextMap(
+                            ctx, shownVirathams, includeDisabledFallback = true
+                        )
+                        shownVirathams.map { entity ->
+                            val type = VirathamType.entries.firstOrNull { it.key == entity.typeKey }
+                            val title = type?.let {
+                                YaazhThemeHelper.formatBilingual(uiCtx, it.title)
+                            } ?: entity.typeKey
+                            ReminderRow.VirathamRow(
+                                entity,
+                                title,
+                                VirathamNextOccurrence.subtitle(uiCtx, entity, nextDates, overrides)
+                            )
+                        }
+                    } else {
+                        emptyList()
+                    }
+                    val combined = rows + virathamRows
+                    val totalUpcoming = if (tab == TAB_UPCOMING) combined.size else eventUpCount + enabledVirathams.size
+                    totalUpcoming to combined
                 }
-                val combined = rows + virathamRows
-                val totalUpcoming = if (tab == TAB_UPCOMING) {
-                    combined.size
-                } else {
-                    eventUpCount + enabledVirathams.size
+                val (totalUpcoming, combined) = result.getOrElse { err ->
+                    android.util.Log.w("YaazhReminders", "Failed loading event reminders", err)
+                    0 to emptyList()
                 }
                 activity?.runOnUiThread {
-                    if (_binding != null) {
-                        val upLbl = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
+                    if (_binding != null && isAdded) {
+                        val upLbl = YaazhLabels.pickCompact(uiCtx, "வரவிருக்கும்", "Upcoming")
                         binding.remindersTabUpcoming.text = "$upLbl ($totalUpcoming)"
                         bindAdapter(combined, palette)
                     }
@@ -437,24 +475,26 @@ class ReminderManagerFragment : Fragment() {
                         }
                     },
                     onSnoozeEvent = { ev ->
+                        val uiCtx = context ?: return@ReminderAdapter
                         updateReminderState(
                             ev,
                             getNowSeconds() + SNOOZE_ONE_HOUR_SEC,
                             false,
                             YaazhLabels.pickCompact(
-                                requireContext(),
+                                uiCtx,
                                 "1 மணி நேரம் ஒத்திவைக்கப்பட்டது",
                                 "Snoozed 1 hour"
                             )
                         )
                     },
                     onCompleteEvent = { ev ->
+                        val uiCtx = context ?: return@ReminderAdapter
                         updateReminderState(
                             ev,
                             0L,
                             true,
                             YaazhLabels.pickCompact(
-                                requireContext(),
+                                uiCtx,
                                 "முடிந்ததாக குறிக்கப்பட்டது",
                                 "Marked completed"
                             )
@@ -534,13 +574,15 @@ class ReminderManagerFragment : Fragment() {
                             item.event.importId
                         )?.illustrationRes ?: R.drawable.art_yaazh_bell
                     }
-                    YaazhArtworkHelper.applyPersonalCategoryArtwork(
-                        b.reminderItemIcon,
-                        item.event.yaazhEventType,
-                        item.event.title,
-                        eventIconRes,
-                        palette.isDark
-                    )
+                    runCatching {
+                        YaazhArtworkHelper.applyPersonalCategoryArtwork(
+                            b.reminderItemIcon,
+                            item.event.yaazhEventType,
+                            item.event.title,
+                            eventIconRes,
+                            palette.isDark
+                        )
+                    }.onFailure { b.reminderItemIcon.setImageResource(eventIconRes) }
                     b.reminderItemTitle.text = YaazhEventTitleFormatter.displayTitle(b.root.context, item.event)
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle
@@ -556,7 +598,9 @@ class ReminderManagerFragment : Fragment() {
                     val iconRes = YaazhOccasionArtworkRegistry.resolveVirathamType(item.entity.typeKey)
                         ?.illustrationRes
                         ?: R.drawable.ic_occ_fallback_viratham
-                    YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, iconRes)
+                    runCatching {
+                        YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, iconRes)
+                    }.onFailure { b.reminderItemIcon.setImageResource(iconRes) }
                     b.reminderItemTitle.text = item.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle

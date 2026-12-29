@@ -25,10 +25,11 @@ object Formatter {
     private const val PATTERN_HOURS_24 = "HH"
 
     fun getDateFromCode(context: Context, dayCode: String, shortMonth: Boolean = false): String {
+        if (dayCode.length < 8) return dayCode
         val dateTime = getDateTimeFromCode(dayCode)
         val day = dateTime.toString(DAY_PATTERN)
         val year = dateTime.toString(YEAR_PATTERN)
-        val monthIndex = Integer.valueOf(dayCode.substring(4, 6))
+        val monthIndex = dayCode.substring(4, 6).toIntOrNull()?.coerceIn(1, 12) ?: 1
         var month = getMonthName(context, monthIndex)
         if (shortMonth) {
             month = month.substring(0, Math.min(month.length, 3))

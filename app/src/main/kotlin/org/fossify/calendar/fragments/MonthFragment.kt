@@ -114,6 +114,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             mTargetDate = Formatter.getDateTimeFromCode(mDayCode)
             getDays(false)    // prefill the screen asap, even if without events
         }
+        binding.monthBuddyBtn.beVisibleIf(
+            context?.let { org.fossify.calendar.buddy.BuddyStorage.showHomeShortcut(it) } ?: true
+        )
         MonthTamilChrome.applyHeaderAndCards(
             this,
             binding,
@@ -203,6 +206,11 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         }
         binding.monthViewBtn.setOnClickListener {
             (activity as? MainActivity)?.openViewChooser()
+        }
+        binding.monthBuddyBtn.setOnClickListener {
+            context?.let { ctx ->
+                startActivity(Intent(ctx, org.fossify.calendar.buddy.PocketBuddyActivity::class.java))
+            }
         }
         binding.monthSettingsBtn.setOnClickListener {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))

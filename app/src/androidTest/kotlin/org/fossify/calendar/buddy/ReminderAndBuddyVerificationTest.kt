@@ -1,0 +1,183 @@
+package org.fossify.calendar.buddy
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.fossify.calendar.R
+import org.fossify.calendar.activities.MainActivity
+import org.fossify.calendar.extensions.config
+import org.fossify.calendar.extensions.eventsDB
+import org.fossify.calendar.helpers.YEAR
+import org.fossify.calendar.models.Event
+import org.joda.time.LocalDate
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+
+@RunWith(AndroidJUnit4::class)
+class ReminderAndBuddyVerificationTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val insertedIds = mutableListOf<Long>()
+
+    @After
+    fun cleanUp() {
+        insertedIds.forEach { id ->
+            runCatching { context.eventsDB.deleteEventsWithIds(listOf(id)) }
+        }
+        insertedIds.clear()
+    }
+
+    private fun insertEvent(event: Event): Long {
+        val id = context.eventsDB.insertOrUpdate(event)
+        insertedIds.add(id)
+        return id
+    }
+
+    private fun epochSec(date: LocalDate, hour: Int = 10): Long {
+        return date.toDateTimeAtStartOfDay().withHourOfDay(hour).millis / 1000
+    }
+
+    private fun saveWindowBitmap(rootView: View, name: String) {
+        val dir = File(context.filesDir, "widgets").apply { mkdirs() }
+        val w = rootView.width.coerceAtLeast(1)
+        val h = rootView.height.coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        rootView.draw(Canvas(bmp))
+        FileOutputStream(File(dir, name)).use { out ->
+            bmp.compress(Bitmap.CompressFormat.PNG, 95, out)
+        }
+        bmp.recycle()
+    }
+
+    @Test
+    fun remindersTabHandlesRealEventsAcrossAllFilterTabsWithoutCrashing() {
+        context.config.onboardingCompleted = true
+        val today = LocalDate.now()
+        insertEvent(
+            Event(
+                id = null,
+                startTS = epochSec(today.plusDays(2)),
+                endTS = epochSec(today.plusDays(2)) + 3600,
+                title = "Murali Birthday",
+                yaazhEventType = "birthday",
+                personName = "Murali",
+                repeatInterval = YEAR,
+                flags = 1,
+                reminder1Minutes = 15
+            )
+        )
+        insertEvent(
+            Event(
+                id = null,
+                startTS = epochSec(today.plusDays(5), 16),
+                endTS = epochSec(today.plusDays(5), 17),
+                title = "Temple Lamp Lighting",
+                yaazhEventType = "family_occasion",
+                reminder1Minutes = 30
+            )
+        )
+        insertEvent(
+            Event(
+                id = null,
+                startTS = epochSec(today.minusDays(2), 9),
+                endTS = epochSec(today.minusDays(2), 10),
+                title = "Completed Errand",
+                yaazhEventType = "personal_reminder"
+            )
+        )
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.openRemindersTab()
+            }
+            Thread.sleep(1500)
+            val tabIds = listOf(
+                R.id.reminders_tab_upcoming,
+                R.id.reminders_tab_completed,
+                R.id.reminders_tab_snoozed,
+                R.id.reminders_tab_viratham,
+                R.id.reminders_tab_personal
+            )
+            tabIds.forEach { id ->
+                scenario.onActivity { activity ->
+                    assertFalse(activity.isFinishing)
+                    activity.findViewById<View>(id)?.performClick()
+                }
+                Thread.sleep(700)
+            }
+            scenario.onActivity { activity ->
+                assertFalse(activity.isFinishing)
+                val recycler = activity.findViewById<View>(R.id.reminders_recycler)
+                assertNotNull(recycler)
+                saveWindowBitmap(activity.window.decorView, "reminders_with_real_events.png")
+            }
+        }
+    }
+
+    @Test
+    fun pocketBuddyStudioRendersAllFiveTabsAndPersistsCustomItems() {
+        val customCharm = CharmItem(
+            id = "test_custom_charm",
+            nameTa = "என் யாழ்",
+            nameEn = "My Yaazh",
+            theme = CharmTheme.CUSTOM,
+            sound = CharmSound.BELL,
+            quoteTa = "நம்பிக்கை",
+            quoteEn = "Faith & Focus",
+            accentColor = 0xFFD4A23E.toInt(),
+            isCustom = true
+        )
+        BuddyStorage.saveCustomCharm(context, customCharm)
+        assertTrue(BuddyStorage.allCharms(context).any { it.id == "test_custom_charm" })
+
+        val customBuddy = BuddyProfile(
+            id = "test_custom_buddy",
+            nameTa = "என் பட்டி",
+            nameEn = "My Buddy",
+            taglineTa = "தனிப்பயன்",
+            taglineEn = "Custom",
+            motionStyle = BuddyMotionStyle.WALK_HOP,
+            auraStyle = BuddyAuraStyle.GOLDEN_STARS,
+            accentColor = 0xFF0A4D3C.toInt(),
+            defaultGreetTa = "வணக்கம்",
+            defaultGreetEn = "Hello",
+            isCustom = true
+        )
+        BuddyStorage.saveCustomBuddy(context, customBuddy)
+        BuddyStorage.setActiveBuddyId(context, "test_custom_buddy")
+        assertEquals("test_custom_buddy", BuddyStorage.activeBuddy(context).id)
+        BuddyStorage.setActiveBuddyId(context, "murugar")
+        BuddyStorage.deleteCustomCharm(context, "test_custom_charm")
+        BuddyStorage.deleteCustomBuddy(context, "test_custom_buddy")
+
+        ActivityScenario.launch(PocketBuddyActivity::class.java).use { scenario ->
+            val shots = mapOf(
+                0 to "buddy_studio_home.png",
+                1 to "buddy_studio_collection.png",
+                2 to "buddy_studio_buddy.png",
+                3 to "buddy_studio_unwind.png",
+                4 to "buddy_studio_customize.png"
+            )
+            shots.forEach { (tab, filename) ->
+                scenario.onActivity { activity ->
+                    assertFalse(activity.isFinishing)
+                    activity.openTab(tab)
+                }
+                Thread.sleep(500)
+                scenario.onActivity { activity ->
+                    saveWindowBitmap(activity.window.decorView, filename)
+                }
+            }
+        }
+    }
+}

@@ -8,6 +8,8 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import org.fossify.calendar.activities.ManageCalendarsActivity
 import org.fossify.calendar.activities.SettingsActivity
+import org.fossify.calendar.buddy.BuddyStorage
+import org.fossify.calendar.buddy.PocketBuddyActivity
 import org.fossify.calendar.databinding.FragmentYaazhMoreBinding
 import org.fossify.calendar.google.ui.GoogleSyncActivity
 import org.fossify.calendar.tamil.data.CityRepository
@@ -28,6 +30,9 @@ class YaazhMoreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.moreBuddyStudioRow.setOnClickListener {
+            context?.let { ctx -> startActivity(Intent(ctx, PocketBuddyActivity::class.java)) }
+        }
         binding.moreGoogleSyncRow.setOnClickListener {
             startActivity(Intent(requireContext(), GoogleSyncActivity::class.java))
         }
@@ -77,6 +82,7 @@ class YaazhMoreFragment : Fragment() {
         YaazhThemeHelper.styleCard(binding.moreListCard, palette)
 
         val titles = listOf(
+            binding.moreBuddyStudioBtn,
             binding.moreGoogleSyncBtn,
             binding.moreSettingsBtn,
             binding.moreCustomizationBtn,
@@ -87,6 +93,7 @@ class YaazhMoreFragment : Fragment() {
         titles.forEach { it.setTextColor(palette.headingColor) }
 
         val subtitles = listOf(
+            binding.moreBuddyStudioSubtitle,
             binding.moreGoogleSyncSubtitle,
             binding.moreSettingsSubtitle,
             binding.moreCustomizationSubtitle,
@@ -107,6 +114,7 @@ class YaazhMoreFragment : Fragment() {
         icons.forEach { it.setColorFilter(palette.headingColor) }
 
         val chevrons = listOf(
+            binding.moreBuddyStudioChevron,
             binding.moreGoogleSyncChevron,
             binding.moreSettingsChevron,
             binding.moreCustomizationChevron,
@@ -116,6 +124,20 @@ class YaazhMoreFragment : Fragment() {
         )
         chevrons.forEach { it.setColorFilter(palette.accentColor) }
 
+        binding.moreBuddyStudioBtn.text = YaazhLabels.pickCompact(
+            ctx,
+            "பாக்கெட் பட்டி & சார்ம்ஸ் ஸ்டுடியோ",
+            "Pocket Buddy & Charms Studio"
+        )
+        val activeBuddyName = BuddyStorage.activeBuddy(ctx).let {
+            YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
+        }
+        val charmCount = BuddyStorage.activeCharms(ctx).size
+        binding.moreBuddyStudioSubtitle.text = YaazhLabels.pickCompact(
+            ctx,
+            "$activeBuddyName • $charmCount சார்ம்ஸ் • ஓவர்லே & நினைவூட்டல்கள்",
+            "$activeBuddyName • $charmCount Charms • Overlays & Smart Habits"
+        )
         binding.moreGoogleSyncBtn.text = YaazhLabels.pickCompact(
             ctx,
             "Google Calendar ஒத்திசைவு",
