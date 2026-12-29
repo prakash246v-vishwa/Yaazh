@@ -128,12 +128,12 @@ class ReminderAndBuddyVerificationTest {
 
     @Test
     fun staleEventIconPrefsAndMultiFrameBuddiesWorkSafely() {
-        val prefs = context.getSharedPreferences("yaazh_event_icons", Context.MODE_PRIVATE)
-        prefs.edit().putInt("icon_title_stalecrashtest", 0x7f080246).commit()
-        assertEquals(0, YaazhEventIconPrefs.getIconForTitle(context, "StaleCrashTest"))
+        val prefs = context.getSharedPreferences("yaazh_event_categories", Context.MODE_PRIVATE)
+        prefs.edit().putInt("icon_title_StaleCrashTest", 0x7f080246).commit()
+        assertEquals(0, YaazhEventIconPrefs.iconForTitle(context, "StaleCrashTest"))
 
-        YaazhEventIconPrefs.setIconForTitle(context, "ValidIconTest", R.drawable.art_yaazh_bell)
-        assertEquals(R.drawable.art_yaazh_bell, YaazhEventIconPrefs.getIconForTitle(context, "ValidIconTest"))
+        YaazhEventIconPrefs.saveIconForTitle(context, "ValidIconTest", R.drawable.art_yaazh_bell)
+        assertEquals(R.drawable.art_yaazh_bell, YaazhEventIconPrefs.iconForTitle(context, "ValidIconTest"))
 
         val aqua = BuddyCatalog.builtInBuddies.first { it.id == "aqua_girl" }
         val aquaFrames = BuddyArtworkEngine.loadBuddyStageFrames(context, aqua, 240)
