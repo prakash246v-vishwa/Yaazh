@@ -108,8 +108,22 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             override fun onDraw(canvas: Canvas) {
                 drawBuddyAndAura(canvas)
             }
-        }.apply {
-            setOnTouchListener { _, ev -> handleSpriteTouch(ev) }
+
+            override fun onTouchEvent(ev: MotionEvent): Boolean {
+                val hit = buddyHitRect.contains(ev.x, ev.y)
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) return hit
+                if (ev.actionMasked == MotionEvent.ACTION_UP && hit) {
+                    performClick()
+                    return true
+                }
+                return super.onTouchEvent(ev)
+            }
+
+            override fun performClick(): Boolean {
+                super.performClick()
+                onBuddyTapped()
+                return true
+            }
         }
         addView(spriteCanvasView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
@@ -305,16 +319,6 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         startXFraction = buddyXFraction
         targetXFraction = if (enterFromRight) -0.18f else 1.18f
         ensureAnimating()
-    }
-
-    private fun handleSpriteTouch(ev: MotionEvent): Boolean {
-        val hit = buddyHitRect.contains(ev.x, ev.y)
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) return hit
-        if (ev.actionMasked == MotionEvent.ACTION_UP && hit) {
-            onBuddyTapped()
-            return true
-        }
-        return false
     }
 
     private fun onBuddyTapped() {
