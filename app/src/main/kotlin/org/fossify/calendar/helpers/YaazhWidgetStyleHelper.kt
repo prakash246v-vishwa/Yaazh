@@ -3,17 +3,15 @@
 package org.fossify.calendar.helpers
 
 import android.content.Context
-import android.graphics.Color
-import android.view.View
 import android.widget.RemoteViews
 import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 
 /**
- * Shared Heritage theme & visual token resolver for YAAZH home-screen widgets.
- * Replaces flat white Fossify defaults with deep obsidian-emerald / warm cream
- * cards, gold accents, and crisp legible text over any phone wallpaper.
+ * Shared OriginOS 7 inspired Frosted Glass & Heritage visual token resolver
+ * for all 5 YAAZH home-screen widgets. Defaults to Frosted Clear Glass so user
+ * wallpapers softly shine through while Tamil & English text stays high-contrast.
  */
 internal object YaazhWidgetStyleHelper {
     data class WidgetStyle(
@@ -28,46 +26,32 @@ internal object YaazhWidgetStyleHelper {
         val badgeTextColor: Int,
     )
 
-    fun resolve(context: Context, explicitBgMode: Int? = null): WidgetStyle {
-        val useDark = when (explicitBgMode) {
-            1 -> true
-            2 -> false
-            3 -> true
-            else -> {
-                val cfgBg = context.config.widgetBgColor
-                val isUntouchedDefaultWhite = (cfgBg and 0x00FFFFFF) == 0x00FFFFFF
-                if (isUntouchedDefaultWhite) {
-                    YaazhThemeHelper.isDarkActive(context)
-                } else {
-                    YaazhThemeHelper.relativeLuminance(cfgBg) < 0.45
-                }
-            }
-        }
-        val isTranslucent = explicitBgMode == 3
-        return when {
-            isTranslucent -> WidgetStyle(
+    fun resolve(context: Context, explicitGlassMode: Int? = null): WidgetStyle {
+        val mode = explicitGlassMode ?: context.config.widgetGlassStyle
+        return when (mode) {
+            WIDGET_GLASS_EMERALD -> WidgetStyle(
                 isDark = true,
-                bgDrawableRes = R.drawable.bg_yaazh_widget_translucent,
-                innerCardDrawableRes = R.drawable.bg_yaazh_widget_inner_card_dark,
+                bgDrawableRes = R.drawable.bg_yaazh_widget_glass_emerald,
+                innerCardDrawableRes = R.drawable.bg_yaazh_widget_glass_inner_emerald,
                 badgeBgDrawableRes = R.drawable.bg_yaazh_widget_badge_gold,
-                titleColor = 0xFFF5C75B.toInt(),
-                primaryTextColor = 0xFFF8F3E8.toInt(),
+                titleColor = 0xFFFFE599.toInt(),
+                primaryTextColor = 0xFFFFFBF2.toInt(),
+                mutedTextColor = 0xFFE3ECE6.toInt(),
+                goldTextColor = 0xFFF7CE68.toInt(),
+                badgeTextColor = 0xFFFFF2C4.toInt()
+            )
+            WIDGET_GLASS_SMOKE -> WidgetStyle(
+                isDark = true,
+                bgDrawableRes = R.drawable.bg_yaazh_widget_glass_smoke,
+                innerCardDrawableRes = R.drawable.bg_yaazh_widget_glass_inner_smoke,
+                badgeBgDrawableRes = R.drawable.bg_yaazh_widget_badge_gold,
+                titleColor = 0xFFF7CE68.toInt(),
+                primaryTextColor = 0xFFF9F5EC.toInt(),
                 mutedTextColor = 0xFFD0DBD3.toInt(),
                 goldTextColor = 0xFFF5C75B.toInt(),
-                badgeTextColor = 0xFFFFE599.toInt()
+                badgeTextColor = 0xFFFFECB3.toInt()
             )
-            useDark -> WidgetStyle(
-                isDark = true,
-                bgDrawableRes = R.drawable.bg_yaazh_widget_dark,
-                innerCardDrawableRes = R.drawable.bg_yaazh_widget_inner_card_dark,
-                badgeBgDrawableRes = R.drawable.bg_yaazh_widget_badge_gold,
-                titleColor = 0xFFF5C75B.toInt(),
-                primaryTextColor = 0xFFF7F1E3.toInt(),
-                mutedTextColor = 0xFFB8C7BE.toInt(),
-                goldTextColor = 0xFFF2C55A.toInt(),
-                badgeTextColor = 0xFFFFE499.toInt()
-            )
-            else -> WidgetStyle(
+            WIDGET_GLASS_CREAM -> WidgetStyle(
                 isDark = false,
                 bgDrawableRes = R.drawable.bg_yaazh_widget_cream,
                 innerCardDrawableRes = R.drawable.bg_yaazh_widget_inner_card_cream,
@@ -78,17 +62,27 @@ internal object YaazhWidgetStyleHelper {
                 goldTextColor = 0xFF8E610B.toInt(),
                 badgeTextColor = 0xFFFAF4E6.toInt()
             )
+            else -> WidgetStyle(
+                isDark = false,
+                bgDrawableRes = R.drawable.bg_yaazh_widget_glass_frost,
+                innerCardDrawableRes = R.drawable.bg_yaazh_widget_glass_inner_frost,
+                badgeBgDrawableRes = R.drawable.bg_yaazh_widget_badge_emerald,
+                titleColor = 0xFF0A4027.toInt(),
+                primaryTextColor = 0xFF111C16.toInt(),
+                mutedTextColor = 0xFF394B40.toInt(),
+                goldTextColor = 0xFF7D5206.toInt(),
+                badgeTextColor = 0xFFFFFBF2.toInt()
+            )
         }
     }
 
     fun resolveForTextColor(context: Context, textColor: Int): WidgetStyle {
         val textLum = YaazhThemeHelper.relativeLuminance(textColor)
-        return resolve(context, if (textLum < 0.45) 2 else 1)
+        return resolve(context, if (textLum >= 0.45) WIDGET_GLASS_SMOKE else context.config.widgetGlassStyle)
     }
 
     fun applyCardBackground(views: RemoteViews, bgViewId: Int, style: WidgetStyle) {
         views.setImageViewResource(bgViewId, style.bgDrawableRes)
-        views.setInt(bgViewId, "setColorFilter", Color.TRANSPARENT)
-        views.setViewVisibility(bgViewId, View.VISIBLE)
+        views.setInt(bgViewId, "setColorFilter", 0)
     }
 }

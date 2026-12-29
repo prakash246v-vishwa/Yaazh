@@ -746,49 +746,70 @@ class PanchangamFragment : Fragment() {
         palette: YaazhThemeHelper.HeritagePalette,
         container: LinearLayout,
     ): Boolean {
-        val ctx = requireContext()
-        var renderedAny = false
         events.sortedBy { it.startTS }.forEach { event ->
-            val timeStr = if (event.getIsAllDay()) {
-                YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
-            } else {
-                Formatter.getTimeFromTS(ctx, event.startTS)
-            }
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(ZERO_DIMENSION, EVENT_ROW_PAD_DP, ZERO_DIMENSION, EVENT_ROW_PAD_DP)
-                setOnClickListener {
-                    Intent(ctx, getActivityToOpen(event.isTask())).apply {
-                        putExtra(EVENT_ID, event.id)
-                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
-                        ctx.startActivity(this)
-                    }
+            container.addView(buildDayEventRow(event, palette))
+        }
+        return events.isNotEmpty()
+    }
+
+    private fun buildDayEventRow(
+        event: Event,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ): LinearLayout {
+        val ctx = requireContext()
+        val density = ctx.resources.displayMetrics.density
+        val timeStr = if (event.getIsAllDay()) {
+            YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
+        } else {
+            val start = Formatter.getTimeFromTS(ctx, event.startTS)
+            if (event.endTS > event.startTS) "$start – ${Formatter.getTimeFromTS(ctx, event.endTS)}" else start
+        }
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val hPad = (10 * density).toInt()
+            val vPad = (8 * density).toInt()
+            setPadding(hPad, vPad, hPad, vPad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (6 * density).toInt() }
+            YaazhThemeHelper.styleElevatedBox(this, palette, MINI_BOX_CORNER_DP)
+            setOnClickListener {
+                Intent(ctx, getActivityToOpen(event.isTask())).apply {
+                    putExtra(EVENT_ID, event.id)
+                    putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                    ctx.startActivity(this)
                 }
             }
-            val timeView = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ZERO_DIMENSION, LinearLayout.LayoutParams.WRAP_CONTENT, EVENT_TIME_WEIGHT
-                )
-                text = timeStr
-                textSize = EVENT_TIME_TEXT_SP
-                setTextColor(palette.headingColor)
-            }
-            val titleView = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ZERO_DIMENSION, LinearLayout.LayoutParams.WRAP_CONTENT, EVENT_TITLE_WEIGHT
-                )
-                text = YaazhEventTitleFormatter.displayTitle(ctx, event)
-                textSize = EVENT_TITLE_TEXT_SP
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textColor)
-            }
-            row.addView(timeView)
-            row.addView(titleView)
-            container.addView(row)
-            renderedAny = true
         }
-        return renderedAny
+        val fallbackIcon = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
+            .takeIf { it != 0 } ?: R.drawable.art_yaazh_bell
+        val iconView = ImageView(ctx).apply {
+            val size = (24 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = (10 * density).toInt() }
+            val bmp = YaazhArtworkHelper.getPersonalEventBitmap(ctx, event.yaazhEventType, event.title, fallbackIcon)
+            if (bmp != null) setImageBitmap(bmp) else setImageResource(fallbackIcon)
+        }
+        val textCol = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(ZERO_DIMENSION, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        textCol.addView(TextView(ctx).apply {
+            text = YaazhEventTitleFormatter.displayTitle(ctx, event)
+            textSize = EVENT_TITLE_TEXT_SP
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textColor)
+        })
+        val metaText = if (event.location.isNotBlank()) "$timeStr • ${event.location.trim()}" else timeStr
+        textCol.addView(TextView(ctx).apply {
+            text = metaText
+            textSize = EVENT_TIME_TEXT_SP
+            setTextColor(palette.headingColor)
+        })
+        row.addView(iconView)
+        row.addView(textCol)
+        return row
     }
 
     override fun onDestroyView() {
@@ -804,9 +825,6 @@ class PanchangamFragment : Fragment() {
         private const val REMINDER_LINE_PAD_DP = 4
         private const val EVENT_TIME_TEXT_SP = 12f
         private const val EVENT_TITLE_TEXT_SP = 14f
-        private const val EVENT_ROW_PAD_DP = 6
-        private const val EVENT_TIME_WEIGHT = 0.32f
-        private const val EVENT_TITLE_WEIGHT = 0.68f
         private const val ZERO_DIMENSION = 0
         private const val MINI_BOX_CORNER_DP = 10f
         private const val CHIP_CORNER_DP = 18f

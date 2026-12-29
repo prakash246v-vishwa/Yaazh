@@ -36,15 +36,20 @@ import org.fossify.calendar.helpers.FONT_STYLE_SERIF
 import org.fossify.calendar.helpers.HERITAGE_BG_CREAM
 import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.HERITAGE_BG_EMERALD_MIST
+import org.fossify.calendar.helpers.HERITAGE_BG_LOTUS_ROSE
+import org.fossify.calendar.helpers.HERITAGE_BG_PEACOCK_TEAL
+import org.fossify.calendar.helpers.HERITAGE_BG_ROYAL_CRIMSON
+import org.fossify.calendar.helpers.HERITAGE_BG_SAFFRON_SAND
 import org.fossify.calendar.helpers.HERITAGE_BG_TEMPLE_GOLD
 import org.fossify.calendar.helpers.ICON_STYLE_AUTO
 import org.fossify.calendar.helpers.ICON_STYLE_HALO
 import org.fossify.calendar.helpers.ICON_STYLE_ORIGINAL
 import org.fossify.calendar.helpers.ICON_STYLE_SOFT_PILL
 import org.fossify.calendar.helpers.ICON_STYLE_TINT_ACCENT
-import org.fossify.calendar.helpers.THEME_MODE_DARK
-import org.fossify.calendar.helpers.THEME_MODE_LIGHT
-import org.fossify.calendar.helpers.THEME_MODE_SYSTEM
+import org.fossify.calendar.helpers.WIDGET_GLASS_CREAM
+import org.fossify.calendar.helpers.WIDGET_GLASS_EMERALD
+import org.fossify.calendar.helpers.WIDGET_GLASS_FROST
+import org.fossify.calendar.helpers.WIDGET_GLASS_SMOKE
 import org.fossify.calendar.helpers.YAAZH_COLOR_APP_BG
 import org.fossify.calendar.helpers.YAAZH_COLOR_CARD_BG
 import org.fossify.calendar.helpers.YAAZH_COLOR_HEADING
@@ -117,7 +122,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private var selPersonalMax = 4
     private var selWidgetCount = 5
     private var selWidgetCategories = ""
-    private var selThemeMode = THEME_MODE_SYSTEM
+    private var selWidgetGlassStyle = WIDGET_GLASS_FROST
+    private var selWidgetShowTamilBadge = true
+    private var selWidgetShowLiveChip = true
+    private var selWidgetTextScale = 100
     private var selIconStyle = ICON_STYLE_AUTO
     private var selWallpaperDim = 55
     private var pendingAssetSlot: String? = null
@@ -170,7 +178,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selPersonalMax = config.personalSectionMaxItems
         selWidgetCount = config.widgetUpcomingCount
         selWidgetCategories = config.widgetUpcomingCategories
-        selThemeMode = config.yaazhThemeMode
+        selWidgetGlassStyle = config.widgetGlassStyle
+        selWidgetShowTamilBadge = config.widgetShowTamilBadge
+        selWidgetShowLiveChip = config.widgetShowLiveChip
+        selWidgetTextScale = config.widgetTextScalePercent
         selIconStyle = config.yaazhIconStyle
         selWallpaperDim = config.wallpaperDimPercent
         colorSlots.forEach { slot -> colorTemps[slot.key] = config.customColor(slot.key) }
@@ -203,7 +214,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         binding.themeCreamLabel.text = YaazhLabels.pick(this, "கிரீம்", "Cream")
         binding.themeTempleGoldLabel.text = YaazhLabels.pick(this, "தங்கம்", "Gold")
         binding.themeEmeraldMistLabel.text = YaazhLabels.pick(this, "மரகதம்", "Emerald")
-        binding.themeDarkForestLabel.text = YaazhLabels.pick(this, "இரவு", "Night")
+        binding.themeDarkForestLabel.text = YaazhLabels.pick(this, "தாமரை", "Lotus")
         binding.customPreviewGregorian.text = YaazhLabels.pick(
             this,
             "15 ஜன 2027 • வெள்ளிக்கிழமை",
@@ -258,13 +269,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
             binding.themeCream to HERITAGE_BG_CREAM,
             binding.themeTempleGold to HERITAGE_BG_TEMPLE_GOLD,
             binding.themeEmeraldMist to HERITAGE_BG_EMERALD_MIST,
-            binding.themeDarkForest to HERITAGE_BG_DARK_FOREST
+            binding.themeDarkForest to HERITAGE_BG_LOTUS_ROSE
         ).forEach { (view, value) ->
             view.setOnClickListener {
                 selectedThemePreset = value
-                if (YaazhThemesCatalog.specFor(value).isDarkFirst && selThemeMode == THEME_MODE_LIGHT) {
-                    selThemeMode = THEME_MODE_SYSTEM
-                }
                 refreshPreview()
             }
         }
@@ -275,7 +283,6 @@ class YaazhCustomizationActivity : SimpleActivity() {
             config.yaazhFontStyle = selectedFontStyle
             config.heritageBgPreset = selectedThemePreset
             config.yaazhTileAccentColor = selectedAccentColor
-            config.yaazhThemeMode = selThemeMode
             config.yaazhIconStyle = selIconStyle
             config.wallpaperDimPercent = selWallpaperDim
             config.calendarRowMode = selRowMode
@@ -287,6 +294,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
             config.personalSectionMaxItems = selPersonalMax
             config.widgetUpcomingCount = selWidgetCount
             config.widgetUpcomingCategories = selWidgetCategories
+            config.widgetGlassStyle = selWidgetGlassStyle
+            config.widgetShowTamilBadge = selWidgetShowTamilBadge
+            config.widgetShowLiveChip = selWidgetShowLiveChip
+            config.widgetTextScalePercent = selWidgetTextScale
             colorTemps.forEach { (key, value) -> config.setCustomColor(key, value) }
             scaleTemps.forEach { (key, value) -> config.setScalePercent(key, value) }
             panchTemps.forEach { (key, value) -> config.setPanchangamFieldVisible(key, value) }
@@ -299,12 +310,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
     private fun previewPalette(): YaazhThemeHelper.HeritagePalette {
         val spec = YaazhThemesCatalog.specFor(selectedThemePreset)
-        val useDark = when (selThemeMode) {
-            THEME_MODE_DARK -> true
-            THEME_MODE_LIGHT -> false
-            else -> spec.isDarkFirst || YaazhThemeHelper.isSystemNightMode(this)
-        }
-        val base = if (useDark) spec.dark else spec.light
+        val base = spec.light
         val bg = colorTemps[YAAZH_COLOR_APP_BG]?.takeIf { it != 0 } ?: base.backgroundColor
         val card = colorTemps[YAAZH_COLOR_CARD_BG]?.takeIf { it != 0 } ?: base.cardColor
         val heading = colorTemps[YAAZH_COLOR_HEADING]?.takeIf { it != 0 } ?: base.headingColor
@@ -314,7 +320,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             cardColor = card,
             headingColor = YaazhThemeHelper.ensureReadableInk(heading, card, base.headingColor),
             textColor = YaazhThemeHelper.ensureReadableInk(text, card, base.textColor),
-            isDark = useDark
+            isDark = false
         )
     }
 
@@ -468,10 +474,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         container.addView(
             YaazhCustomAssetsUiHelper.buildCuratedThemeStrip(this, selectedThemePreset, palette) { spec ->
                 selectedThemePreset = spec.id
-                if (spec.isDarkFirst && selThemeMode == THEME_MODE_LIGHT) {
-                    selThemeMode = THEME_MODE_SYSTEM
-                }
-                selectedAccentColor = (if (palette.isDark || spec.isDarkFirst) spec.dark else spec.light).accentColor
+                selectedAccentColor = spec.light.accentColor
                 renderColorSwatches()
                 refreshAdvancedValues()
                 refreshPreview()
@@ -861,7 +864,26 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
         }
 
-        sectionTitle(parent, "விட்ஜெட் நினைவூட்டல்கள்", "Reminder Widget")
+        sectionTitle(parent, "விட்ஜெட் & கண்ணாடி தீம்", "OriginOS Glass Widgets")
+        cycleRow(parent, "widgetGlassStyle", "விட்ஜெட் கண்ணாடி பாணி", "Widget Glass Style", { widgetGlassLabel() }) {
+            selWidgetGlassStyle = when (selWidgetGlassStyle) {
+                WIDGET_GLASS_FROST -> WIDGET_GLASS_EMERALD
+                WIDGET_GLASS_EMERALD -> WIDGET_GLASS_SMOKE
+                WIDGET_GLASS_SMOKE -> WIDGET_GLASS_CREAM
+                else -> WIDGET_GLASS_FROST
+            }
+        }
+        cycleRow(parent, "widgetTamilBadge", "தமிழ் தேதி அடையாளம்", "Widget Tamil Badge", {
+            visibilityLabel(selWidgetShowTamilBadge)
+        }) { selWidgetShowTamilBadge = !selWidgetShowTamilBadge }
+        cycleRow(parent, "widgetLiveChip", "நல்ல நேரம் / ராகு சில்", "Widget Live Time Chip", {
+            visibilityLabel(selWidgetShowLiveChip)
+        }) { selWidgetShowLiveChip = !selWidgetShowLiveChip }
+        cycleRow(parent, "widgetTextScale", "விட்ஜெட் எழுத்து அளவு", "Widget Text Size", { "$selWidgetTextScale%" }) {
+            val scales = intArrayOf(85, 100, 115, 130)
+            val idx = (scales.indexOf(selWidgetTextScale) + 1).mod(scales.size)
+            selWidgetTextScale = scales[idx]
+        }
         cycleRow(parent, "widgetCount", "உருப்படிகள் எண்ணிக்கை", "Visible Events", { selWidgetCount.toString() }) {
             selWidgetCount = if (selWidgetCount >= 5) 1 else selWidgetCount + 1
         }
@@ -873,16 +895,16 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
         }
 
-        sectionTitle(parent, "தீம் முன்னமைவுகள்", "Theme Presets")
+        sectionTitle(parent, "தீம் முன்னமைவுகள்", "Light Theme Presets")
         val presetNames = listOf(
             "YAAZH Original" to "original",
             "Emerald Temple" to "emerald",
             "Antique Gold" to "gold",
             "Warm Cream" to "cream",
-            "Traditional Dark" to "dark",
-            "Deep Green Night" to "deepgreen",
+            "Lotus Rose" to "lotus",
+            "Peacock Lagoon" to "peacock",
+            "Vaikasi Indigo" to "indigo",
             "Minimal Light" to "minlight",
-            "Minimal Dark" to "mindark",
             "High Contrast" to "contrast"
         )
         val presetRow = LinearLayout(this).apply {
@@ -928,17 +950,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
     }
 
     private fun buildAppearanceAndAssetSections(parent: LinearLayout) {
-        sectionTitle(parent, "பகல் / இரவு & தீம் தொகுப்பு", "Appearance Mode & 12 Curated Themes")
+        sectionTitle(parent, "பாரம்பரிய தீம் தொகுப்பு", "12 Curated Light Themes")
         themeGalleryContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         parent.addView(themeGalleryContainer)
 
-        cycleRow(parent, "themeMode", "பகல் / இரவு முறை", "Light / Dark Mode", { themeModeLabel() }) {
-            selThemeMode = when (selThemeMode) {
-                THEME_MODE_SYSTEM -> THEME_MODE_LIGHT
-                THEME_MODE_LIGHT -> THEME_MODE_DARK
-                else -> THEME_MODE_SYSTEM
-            }
-        }
         cycleRow(parent, "iconStyle", "ஐகான் பாணி", "Icon Style", { iconStyleLabel() }) {
             selIconStyle = when (selIconStyle) {
                 ICON_STYLE_AUTO -> ICON_STYLE_ORIGINAL
@@ -1030,10 +1045,11 @@ class YaazhCustomizationActivity : SimpleActivity() {
         }
     }
 
-    private fun themeModeLabel(): String = when (selThemeMode) {
-        THEME_MODE_LIGHT -> YaazhLabels.pickCompact(this, "பகல் (Light)", "Light")
-        THEME_MODE_DARK -> YaazhLabels.pickCompact(this, "இரவு (Dark)", "Dark")
-        else -> YaazhLabels.pickCompact(this, "தானியங்கி (System)", "Auto (System)")
+    private fun widgetGlassLabel(): String = when (selWidgetGlassStyle) {
+        WIDGET_GLASS_EMERALD -> YaazhLabels.pickCompact(this, "மரகதக் கண்ணாடி", "Emerald Glass")
+        WIDGET_GLASS_SMOKE -> YaazhLabels.pickCompact(this, "புகைக் கண்ணாடி", "Smoked Glass")
+        WIDGET_GLASS_CREAM -> YaazhLabels.pickCompact(this, "கிரீம் அட்டை", "Warm Cream")
+        else -> YaazhLabels.pickCompact(this, "பனிக்கண்ணாடி (Glass)", "Frosted Glass")
     }
 
     private fun iconStyleLabel(): String = when (selIconStyle) {
@@ -1099,7 +1115,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
             cycleValueViews["panch_${slot.key}"]?.text = visibilityLabel(panchTemps[slot.key] ?: true)
         }
         val palette = previewPalette()
-        cycleValueViews["themeMode"]?.text = themeModeLabel()
+        cycleValueViews["widgetGlassStyle"]?.text = widgetGlassLabel()
+        cycleValueViews["widgetTamilBadge"]?.text = visibilityLabel(selWidgetShowTamilBadge)
+        cycleValueViews["widgetLiveChip"]?.text = visibilityLabel(selWidgetShowLiveChip)
+        cycleValueViews["widgetTextScale"]?.text = "$selWidgetTextScale%"
         cycleValueViews["iconStyle"]?.text = iconStyleLabel()
         cycleValueViews["wallpaperDim"]?.text = "$selWallpaperDim%"
         listOf(
@@ -1147,7 +1166,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selPersonalMax = 4
         selWidgetCount = 5
         selWidgetCategories = ""
-        selThemeMode = THEME_MODE_SYSTEM
+        selWidgetGlassStyle = WIDGET_GLASS_FROST
+        selWidgetShowTamilBadge = true
+        selWidgetShowLiveChip = true
+        selWidgetTextScale = 100
         selIconStyle = ICON_STYLE_AUTO
         selWallpaperDim = 55
         panchTemps.keys.forEach { panchTemps[it] = true }
@@ -1173,26 +1195,25 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 selectedThemePreset = HERITAGE_BG_CREAM
                 selectedAccentColor = getColor(R.color.yaazh_rahu_amber)
             }
-            "dark" -> {
-                selectedThemePreset = HERITAGE_BG_DARK_FOREST
-                selectedAccentColor = getColor(R.color.yaazh_antique_gold)
+            "lotus" -> {
+                selectedThemePreset = HERITAGE_BG_LOTUS_ROSE
+                selectedAccentColor = getColor(R.color.yaazh_festival_crimson)
             }
-            "deepgreen" -> {
-                selectedThemePreset = HERITAGE_BG_DARK_FOREST
+            "peacock" -> {
+                selectedThemePreset = HERITAGE_BG_PEACOCK_TEAL
                 selectedAccentColor = getColor(R.color.yaazh_emerald_primary)
+            }
+            "indigo" -> {
+                selectedThemePreset = HERITAGE_BG_SAFFRON_SAND
+                selectedAccentColor = getColor(R.color.yaazh_antique_gold)
             }
             "minlight" -> {
                 selectedThemePreset = HERITAGE_BG_CREAM
                 selectedBoxStyle = DATE_BOX_MINIMAL
                 selectedBorderStyle = BORDER_STYLE_NONE
             }
-            "mindark" -> {
-                selectedThemePreset = HERITAGE_BG_DARK_FOREST
-                selectedBoxStyle = DATE_BOX_MINIMAL
-                selectedBorderStyle = BORDER_STYLE_NONE
-            }
             "contrast" -> {
-                selectedThemePreset = HERITAGE_BG_DARK_FOREST
+                selectedThemePreset = HERITAGE_BG_ROYAL_CRIMSON
                 selectedAccentColor = getColor(R.color.yaazh_antique_gold_bright)
                 scaleTemps[YAAZH_SCALE_GREGORIAN_TEXT] = 115
                 scaleTemps[YAAZH_SCALE_TAMIL_TEXT] = 115
@@ -1491,7 +1512,7 @@ private object YaazhVisualCardsRenderer {
             Triple(binding.themeCream, HERITAGE_BG_CREAM, R.drawable.art_yaazh_year_courtyard),
             Triple(binding.themeTempleGold, HERITAGE_BG_TEMPLE_GOLD, R.drawable.art_yaazh_day_banner),
             Triple(binding.themeEmeraldMist, HERITAGE_BG_EMERALD_MIST, R.drawable.art_yaazh_month_header),
-            Triple(binding.themeDarkForest, HERITAGE_BG_DARK_FOREST, R.drawable.art_yaazh_night_temple)
+            Triple(binding.themeDarkForest, HERITAGE_BG_LOTUS_ROSE, R.drawable.art_yaazh_year_courtyard)
         )
         themes.forEach { (view, preset, artRes) ->
             val isSel = preset == selectedTheme

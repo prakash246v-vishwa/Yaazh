@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package org.fossify.calendar.helpers
 
 import android.app.PendingIntent
@@ -62,6 +64,13 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                         setTextViewText(R.id.widget_date, today.dayOfMonth.toString())
                         setTextViewText(R.id.widget_month, "$monthShort • $weekdayShort")
                         setTextViewText(R.id.widget_tamil_date, tamilLabel)
+                        setViewVisibility(
+                            R.id.widget_tamil_date,
+                            if (context.config.widgetShowTamilBadge) View.VISIBLE else View.GONE
+                        )
+                        val scaleFactor = context.config.widgetTextScalePercent / 100f
+                        setFloat(R.id.widget_month, "setTextSize", 13f * scaleFactor)
+                        setFloat(R.id.widget_panchangam_line, "setTextSize", 11.5f * scaleFactor)
                         val specialObs = info.observances.firstOrNull { it.isGovtHoliday }
                             ?: info.observances.firstOrNull { it.category == ObservanceCategory.FESTIVAL }
                             ?: info.observances.firstOrNull { it.virathamType != null }
@@ -90,6 +99,10 @@ class MyWidgetDateProvider : AppWidgetProvider() {
                             R.id.widget_panchangam_line,
                             "$liveChip • $tithiName • $nakName\n" +
                                 "${YaazhLabels.pickCompact(context, "ராகு", "Rahu")} $rahuTime"
+                        )
+                        setViewVisibility(
+                            R.id.widget_panchangam_line,
+                            if (context.config.widgetShowLiveChip) View.VISIBLE else View.GONE
                         )
 
                         setupAppOpenIntent(context, this)

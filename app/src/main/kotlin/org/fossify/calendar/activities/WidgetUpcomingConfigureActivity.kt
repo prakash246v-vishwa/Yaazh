@@ -78,8 +78,8 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
             }
             categoriesValue.text = categoryLabel()
         }
-        bgValue = addCycleRow(root, "பின்னணி", "Background") {
-            selBgMode = (selBgMode + 1) % 4
+        bgValue = addCycleRow(root, "பின்னணி", "Glass Theme") {
+            selBgMode = (selBgMode + 1) % 5
             bgValue.text = bgLabel()
         }
         countValue.text = selCount.toString()
@@ -144,10 +144,11 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
     }
 
     private fun bgLabel(): String = when (selBgMode) {
-        1 -> YaazhLabels.pickCompact(this, "மரகதம்", "Emerald")
-        2 -> YaazhLabels.pickCompact(this, "கிரீம்", "Cream")
-        3 -> YaazhLabels.pickCompact(this, "வெளிப்படை", "Transparent")
-        else -> YaazhLabels.pickCompact(this, "தீம்", "Theme")
+        1 -> YaazhLabels.pickCompact(this, "பனிக்கண்ணாடி", "Frosted Glass")
+        2 -> YaazhLabels.pickCompact(this, "மரகதக் கண்ணாடி", "Emerald Glass")
+        3 -> YaazhLabels.pickCompact(this, "புகைக் கண்ணாடி", "Smoked Glass")
+        4 -> YaazhLabels.pickCompact(this, "கிரீம் அட்டை", "Warm Cream")
+        else -> YaazhLabels.pickCompact(this, "இயல்பு (Glass)", "App Default (Glass)")
     }
 
     private fun widgetPrefs() = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)

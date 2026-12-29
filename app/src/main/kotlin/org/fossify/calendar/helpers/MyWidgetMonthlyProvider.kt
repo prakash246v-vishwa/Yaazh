@@ -33,7 +33,6 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private val NEW_EVENT = "new_event"
 
     companion object {
-        private const val RGB_COLOR_MASK = 0x00FFFFFF
         private var targetDate = DateTime.now().withDayOfMonth(1)
     }
 
@@ -113,9 +112,11 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
         MonthlyCalendarImpl(monthlyCalendar, context).getMonth(targetDate!!)
     }
 
+    @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun updateDays(context: Context, views: RemoteViews, days: List<DayMonthly>) {
         val displayWeekNumbers = context.config.showWeekNumbers
-        val textColor = context.config.widgetTextColor
+        val style = YaazhWidgetStyleHelper.resolve(context)
+        val textColor = if (style.isDark) style.primaryTextColor else context.config.widgetTextColor
         val dimPastEvents = context.config.dimPastEvents
         val dimCompletedTasks = context.config.dimCompletedTasks
         val smallerFontSize = context.getWidgetFontSize() - 3f
@@ -305,7 +306,7 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     ) {
         val newRemoteView = RemoteViews(context.packageName, R.layout.day_monthly_number_view).apply {
             setText(R.id.day_monthly_number_id, day.value.toString())
-            val tamilDay = if (day.isThisMonth) {
+            val tamilDay = if (day.isThisMonth && context.config.widgetShowTamilBadge) {
                 TamilFormatter.parseDayCode(day.code)?.let { date ->
                     runCatching {
                         tamilRepo.getDayInfo(date, selectedCity)
@@ -339,7 +340,6 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     private val monthlyCalendar = object : MonthlyCalendar {
         override fun updateMonthlyCalendar(context: Context, month: String, days: ArrayList<DayMonthly>, checkedEvents: Boolean, currTargetDate: DateTime) {
             val largerFontSize = context.getWidgetFontSize() + 3f
-            val textColor = context.config.widgetTextColor
             val showGrid = context.config.showGrid
             val resources = context.resources
 
@@ -359,34 +359,32 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
                 val headerMonth = if (!tamilMonth.isNullOrBlank()) "$tamilMonth • $month" else month
                 views.setText(R.id.top_value, headerMonth)
 
-                val cfgBg = context.config.widgetBgColor
-                val untouchedWhite = (cfgBg and RGB_COLOR_MASK) == RGB_COLOR_MASK
-                if (untouchedWhite) {
-                    val style = YaazhWidgetStyleHelper.resolveForTextColor(context, textColor)
-                    YaazhWidgetStyleHelper.applyCardBackground(views, R.id.widget_month_background, style)
-                    views.setTextColor(R.id.top_value, style.titleColor)
-                } else {
-                    views.applyColorFilter(R.id.widget_month_background, cfgBg)
-                    views.setTextColor(R.id.top_value, textColor)
-                }
+                val style = YaazhWidgetStyleHelper.resolve(context)
+                YaazhWidgetStyleHelper.applyCardBackground(views, R.id.widget_month_background, style)
+                val effectiveTextColor = style.primaryTextColor
+                views.setTextColor(R.id.top_value, style.titleColor)
                 views.setTextSize(R.id.top_value, largerFontSize)
 
-                var bmp = resources.getColoredBitmap(org.fossify.commons.R.drawable.ic_chevron_left_vector, textColor)
+                var bmp = resources.getColoredBitmap(
+                    org.fossify.commons.R.drawable.ic_chevron_left_vector, effectiveTextColor
+                )
                 views.setImageViewBitmap(R.id.top_left_arrow, bmp)
 
-                bmp = resources.getColoredBitmap(org.fossify.commons.R.drawable.ic_chevron_right_vector, textColor)
+                bmp = resources.getColoredBitmap(
+                    org.fossify.commons.R.drawable.ic_chevron_right_vector, effectiveTextColor
+                )
                 views.setImageViewBitmap(R.id.top_right_arrow, bmp)
 
-                bmp = resources.getColoredBitmap(R.drawable.ic_today_vector, textColor)
+                bmp = resources.getColoredBitmap(R.drawable.ic_today_vector, effectiveTextColor)
                 views.setImageViewBitmap(R.id.top_go_to_today, bmp)
 
-                bmp = resources.getColoredBitmap(org.fossify.commons.R.drawable.ic_plus_vector, textColor)
+                bmp = resources.getColoredBitmap(org.fossify.commons.R.drawable.ic_plus_vector, effectiveTextColor)
                 views.setImageViewBitmap(R.id.top_new_event, bmp)
 
                 val shouldGoToTodayBeVisible = currTargetDate.withTime(0, 0, 0, 0) != DateTime.now().withDayOfMonth(1).withTime(0, 0, 0, 0)
                 views.setVisibleIf(R.id.top_go_to_today, shouldGoToTodayBeVisible)
 
-                updateDayLabels(context, views, resources, textColor)
+                updateDayLabels(context, views, resources, effectiveTextColor)
                 updateDays(context, views, days)
                 setupIntent(context, views, PREV, R.id.top_left_arrow)
                 setupIntent(context, views, NEXT, R.id.top_right_arrow)

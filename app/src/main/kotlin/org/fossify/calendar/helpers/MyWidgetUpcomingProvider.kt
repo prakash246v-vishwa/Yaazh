@@ -95,7 +95,14 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
             .orEmpty()
             .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
         val bgMode = prefs.getInt(KEY_BG + widgetId, 0)
-        val style = YaazhWidgetStyleHelper.resolve(context, bgMode.takeIf { it in 1..3 })
+        val explicitGlass = when (bgMode) {
+            1 -> WIDGET_GLASS_FROST
+            2 -> WIDGET_GLASS_EMERALD
+            3 -> WIDGET_GLASS_SMOKE
+            4 -> WIDGET_GLASS_CREAM
+            else -> null
+        }
+        val style = YaazhWidgetStyleHelper.resolve(context, explicitGlass)
         val upcoming = if (categoryFilter.isEmpty()) {
             allUpcoming
         } else {
@@ -237,6 +244,9 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
                     .filter { !it.isTask() && it.calendarId !in hiddenIds }
                     .sortedBy { it.startTS }
                     .distinctBy { event ->
+                        YaazhEventTitleFormatter.displayTitle(context, event).trim().lowercase()
+                    }
+                    .distinctBy { event ->
                         val normTitle = YaazhEventTitleFormatter.displayTitle(context, event).trim().lowercase()
                         val seriesId = event.id?.takeIf { it > 0L }?.toString()
                         seriesId ?: normTitle
@@ -256,7 +266,7 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
         private const val OPEN_INTENT_ID_VALUE = 73
         private const val MAX_ROWS = 5
         private const val FETCH_LIMIT = 50
-        private const val UPCOMING_WINDOW_DAYS = 400
+        private const val UPCOMING_WINDOW_DAYS = 364
         private const val SECONDS_PER_DAY = 86400L
         private const val PREFS_NAME = "yaazh_widget_upcoming"
         private const val KEY_COUNT = "count_"
@@ -289,9 +299,11 @@ private fun bindUpcomingEventRow(
         ?: YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
         ?: R.drawable.art_yaazh_bell
 
+    val scaleFactor = context.config.widgetTextScalePercent / 100f
     views.setInt(containerId, "setBackgroundResource", style.innerCardDrawableRes)
     views.setTextColor(textId, style.primaryTextColor)
     views.setTextViewText(textId, "$title\n$monthShort ${eventDate.dayOfMonth}")
+    views.setFloat(textId, "setTextSize", 13f * scaleFactor)
     views.setInt(textId, "setMaxLines", 2)
     views.setInt(badgeId, "setBackgroundResource", style.badgeBgDrawableRes)
     views.setTextColor(badgeId, style.badgeTextColor)
