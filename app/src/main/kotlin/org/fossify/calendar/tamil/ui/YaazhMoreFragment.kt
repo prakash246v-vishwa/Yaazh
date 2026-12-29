@@ -168,12 +168,10 @@ class YaazhMoreFragment : Fragment() {
             YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
         }
         val charmCount = BuddyStorage.activeCharms(ctx).size
-        binding.moreBuddyStudioSubtitle.text = YaazhLabels.pickSettings(
-            ctx, "$activeBuddyName • $charmCount சார்ம்ஸ் • ஓவர்லே & நினைவூட்டல்கள்",
-            "$activeBuddyName • $charmCount Charms • Overlays & Habits"
-        )
+        val buddyMeta = YaazhLabels.pickSettings(ctx, "$charmCount சார்ம்ஸ் & நினைவுகள்", "$charmCount Charms & Habits")
+        binding.moreBuddyStudioSubtitle.text = "$activeBuddyName • $buddyMeta"
         binding.moreGoogleSyncBtn.text = YaazhLabels.pickSettings(
-            ctx, "Google Calendar இணைப்பு", "Google Calendar Sync"
+            ctx, "கூகுள் காலண்டர் இணைப்பு", "Google Calendar Sync"
         )
         binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickSettings(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
         binding.moreSettingsBtn.text = YaazhLabels.pickSettings(ctx, "அமைப்புகள்", "Settings")

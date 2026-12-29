@@ -161,9 +161,9 @@ class ReminderAndBuddyVerificationTest {
         BuddyStorage.deleteCustomCharm(context, "test_custom_charm")
         BuddyStorage.deleteCustomBuddy(context, "test_custom_buddy")
 
-        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.ANALOG_CLOCK })
-        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.DIGITAL_CLOCK })
-        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.TAMIL_DATE_COIN })
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.CLOCK_ANALOG })
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.CLOCK_DIGITAL })
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.TAMIL_DATE })
         assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.FOCUS_TIMER })
         BuddyStorage.setBuddyEntrySide(context, BuddyEntrySide.RIGHT)
         assertEquals(BuddyEntrySide.RIGHT, BuddyStorage.buddyEntrySide(context))
@@ -175,7 +175,7 @@ class ReminderAndBuddyVerificationTest {
         assertTrue(BuddyStorage.isEventBuddyAnnounce(context, 9999L))
         YaazhCrashLogger.record(context, "TestDiag", IllegalStateException("diag-check"))
         assertTrue(YaazhCrashLogger.readLogs(context).contains("diag-check"))
-        YaazhCrashLogger.clear(context)
+        YaazhCrashLogger.clearLogs(context)
 
         ActivityScenario.launch(PocketBuddyActivity::class.java).use { scenario ->
             val shots = mapOf(
