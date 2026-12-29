@@ -48,7 +48,7 @@ class ReminderAndBuddyVerificationTest {
     }
 
     private fun saveWindowBitmap(rootView: View, name: String) {
-        val dir = File(context.filesDir, "widgets").apply { mkdirs() }
+        val dir = File(context.filesDir, "buddy_shots").apply { mkdirs() }
         val w = rootView.width.coerceAtLeast(1)
         val h = rootView.height.coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

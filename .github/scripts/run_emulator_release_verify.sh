@@ -41,9 +41,11 @@ adb shell appwidget grantbind --package com.yaazh.calendar.debug --user 0 || tru
 # build job); connected test failures fail this job and upload reports via the workflow step.
 ./gradlew connectedFossDebugAndroidTest --no-daemon
 
-# Pull any rendered widget verification PNGs into screenshots/ for visual inspection.
-for f in $(adb shell run-as com.yaazh.calendar.debug ls files/widgets 2>/dev/null | tr -d '\r' || true); do
-  if [[ "$f" == *.png ]]; then
-    adb exec-out run-as com.yaazh.calendar.debug cat "files/widgets/$f" > "screenshots/$f" || true
-  fi
+# Pull any rendered widget & buddy studio verification PNGs into screenshots/ for visual inspection.
+for dir in widgets buddy_shots; do
+  for f in $(adb shell run-as com.yaazh.calendar.debug ls "files/$dir" 2>/dev/null | tr -d '\r' || true); do
+    if [[ "$f" == *.png ]]; then
+      adb exec-out run-as com.yaazh.calendar.debug cat "files/$dir/$f" > "screenshots/$f" || true
+    fi
+  done
 done
