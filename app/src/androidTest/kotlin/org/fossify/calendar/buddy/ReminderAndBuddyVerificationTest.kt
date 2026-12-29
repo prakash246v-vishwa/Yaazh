@@ -129,8 +129,11 @@ class ReminderAndBuddyVerificationTest {
     @Test
     fun staleEventIconPrefsAndMultiFrameBuddiesWorkSafely() {
         val prefs = context.getSharedPreferences("yaazh_event_categories", Context.MODE_PRIVATE)
-        prefs.edit().putInt("icon_title_StaleCrashTest", 0x7f080246).commit()
+        prefs.edit().putInt("icon_title_StaleCrashTest", 0x7fff9999).commit()
         assertEquals(0, YaazhEventIconPrefs.iconForTitle(context, "StaleCrashTest"))
+
+        prefs.edit().putInt("icon_title_WrongTypeTest", R.string.app_name).commit()
+        assertEquals(0, YaazhEventIconPrefs.iconForTitle(context, "WrongTypeTest"))
 
         YaazhEventIconPrefs.saveIconForTitle(context, "ValidIconTest", R.drawable.art_yaazh_bell)
         assertEquals(R.drawable.art_yaazh_bell, YaazhEventIconPrefs.iconForTitle(context, "ValidIconTest"))
