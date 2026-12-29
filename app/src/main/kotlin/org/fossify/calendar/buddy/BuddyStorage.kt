@@ -28,9 +28,17 @@ internal object BuddyStorage {
     private const val KEY_CHARMS_LOCKED = "charms_locked"
     private const val KEY_CHARMS_X_NORM = "charms_x_norm"
     private const val KEY_BUDDY_SIZE = "buddy_size_pct"
+    private const val KEY_BUDDY_ALPHA = "buddy_alpha_pct"
+    private const val KEY_BUDDY_ENTRY_SIDE = "buddy_entry_side"
+    private const val KEY_BUDDY_OUTFIT_PREFIX = "buddy_outfit_"
+    private const val KEY_BUDDY_DRESS_COLOR_PREFIX = "buddy_dress_color_"
     private const val KEY_BUDDY_SPEED = "buddy_speed"
     private const val KEY_BUBBLE_STYLE = "bubble_style"
     private const val KEY_BUDDY_PEEK_ONLY = "buddy_peek_only"
+    private const val KEY_CHARMS_TOUCH_THROUGH = "charms_touch_through"
+    private const val KEY_CALENDAR_BUDDY_ALL = "calendar_buddy_all"
+    private const val KEY_CALENDAR_BUDDY_EVENT_IDS = "calendar_buddy_event_ids"
+    private const val KEY_FOCUS_TIMER_END_MS = "focus_timer_end_ms"
     private const val KEY_PANCH_BRIEF = "panch_brief"
     private const val KEY_RAHU_ALERT = "rahu_alert"
     private const val KEY_NALLA_SPARKLE = "nalla_sparkle"
@@ -75,14 +83,17 @@ internal object BuddyStorage {
     fun activeBuddyId(ctx: Context): String = p(ctx).getString(KEY_ACTIVE_BUDDY, "murugar") ?: "murugar"
     fun setActiveBuddyId(ctx: Context, id: String) = p(ctx).edit().putString(KEY_ACTIVE_BUDDY, id).apply()
 
-    fun charmSizePercent(ctx: Context): Int = p(ctx).getInt(KEY_CHARM_SIZE, 100).coerceIn(70, 140)
-    fun setCharmSizePercent(ctx: Context, pct: Int) = p(ctx).edit().putInt(KEY_CHARM_SIZE, pct).apply()
+    fun charmSizePercent(ctx: Context): Int = p(ctx).getInt(KEY_CHARM_SIZE, 100).coerceIn(60, 150)
+    fun setCharmSizePercent(ctx: Context, pct: Int) =
+        p(ctx).edit().putInt(KEY_CHARM_SIZE, pct.coerceIn(60, 150)).apply()
 
-    fun chainLengthPercent(ctx: Context): Int = p(ctx).getInt(KEY_CHAIN_LEN, 100).coerceIn(70, 140)
-    fun setChainLengthPercent(ctx: Context, pct: Int) = p(ctx).edit().putInt(KEY_CHAIN_LEN, pct).apply()
+    fun chainLengthPercent(ctx: Context): Int = p(ctx).getInt(KEY_CHAIN_LEN, 100).coerceIn(40, 180)
+    fun setChainLengthPercent(ctx: Context, pct: Int) =
+        p(ctx).edit().putInt(KEY_CHAIN_LEN, pct.coerceIn(40, 180)).apply()
 
-    fun charmOpacityPercent(ctx: Context): Int = p(ctx).getInt(KEY_CHARM_ALPHA, 100).coerceIn(50, 100)
-    fun setCharmOpacityPercent(ctx: Context, pct: Int) = p(ctx).edit().putInt(KEY_CHARM_ALPHA, pct).apply()
+    fun charmOpacityPercent(ctx: Context): Int = p(ctx).getInt(KEY_CHARM_ALPHA, 100).coerceIn(20, 100)
+    fun setCharmOpacityPercent(ctx: Context, pct: Int) =
+        p(ctx).edit().putInt(KEY_CHARM_ALPHA, pct.coerceIn(20, 100)).apply()
 
     fun isGyroSwayEnabled(ctx: Context): Boolean = p(ctx).getBoolean(KEY_GYRO_SWAY, true)
     fun setGyroSwayEnabled(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean(KEY_GYRO_SWAY, on).apply()
@@ -93,12 +104,61 @@ internal object BuddyStorage {
     fun isCharmsLocked(ctx: Context): Boolean = p(ctx).getBoolean(KEY_CHARMS_LOCKED, false)
     fun setCharmsLocked(ctx: Context, locked: Boolean) = p(ctx).edit().putBoolean(KEY_CHARMS_LOCKED, locked).apply()
 
+    fun isCharmsTouchThrough(ctx: Context): Boolean = p(ctx).getBoolean(KEY_CHARMS_TOUCH_THROUGH, false)
+    fun setCharmsTouchThrough(ctx: Context, on: Boolean) =
+        p(ctx).edit().putBoolean(KEY_CHARMS_TOUCH_THROUGH, on).apply()
+
     fun charmsXNorm(ctx: Context): Float = p(ctx).getFloat(KEY_CHARMS_X_NORM, DEFAULT_X_NORM).coerceIn(0.05f, 0.92f)
     fun setCharmsXNorm(ctx: Context, norm: Float) =
         p(ctx).edit().putFloat(KEY_CHARMS_X_NORM, norm.coerceIn(0.05f, 0.92f)).apply()
 
-    fun buddySizePercent(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_SIZE, 100).coerceIn(70, 140)
-    fun setBuddySizePercent(ctx: Context, pct: Int) = p(ctx).edit().putInt(KEY_BUDDY_SIZE, pct).apply()
+    fun buddySizePercent(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_SIZE, 100).coerceIn(60, 150)
+    fun setBuddySizePercent(ctx: Context, pct: Int) =
+        p(ctx).edit().putInt(KEY_BUDDY_SIZE, pct.coerceIn(60, 150)).apply()
+
+    fun buddyOpacityPercent(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_ALPHA, 100).coerceIn(25, 100)
+    fun setBuddyOpacityPercent(ctx: Context, pct: Int) =
+        p(ctx).edit().putInt(KEY_BUDDY_ALPHA, pct.coerceIn(25, 100)).apply()
+
+    fun buddyEntrySide(ctx: Context): BuddyEntrySide = BuddyEntrySide.fromId(p(ctx).getInt(KEY_BUDDY_ENTRY_SIDE, 0))
+    fun setBuddyEntrySide(ctx: Context, side: BuddyEntrySide) =
+        p(ctx).edit().putInt(KEY_BUDDY_ENTRY_SIDE, side.id).apply()
+
+    fun buddyOutfitId(ctx: Context, buddyId: String): String =
+        p(ctx).getString("$KEY_BUDDY_OUTFIT_PREFIX$buddyId", "").orEmpty()
+
+    fun setBuddyOutfitId(ctx: Context, buddyId: String, outfitId: String) =
+        p(ctx).edit().putString("$KEY_BUDDY_OUTFIT_PREFIX$buddyId", outfitId).apply()
+
+    fun buddyDressColor(ctx: Context, buddyId: String): Int =
+        p(ctx).getInt("$KEY_BUDDY_DRESS_COLOR_PREFIX$buddyId", 0)
+
+    fun setBuddyDressColor(ctx: Context, buddyId: String, color: Int) =
+        p(ctx).edit().putInt("$KEY_BUDDY_DRESS_COLOR_PREFIX$buddyId", color).apply()
+
+    fun isCalendarEventsBuddyEnabled(ctx: Context): Boolean = p(ctx).getBoolean(KEY_CALENDAR_BUDDY_ALL, false)
+    fun setCalendarEventsBuddyEnabled(ctx: Context, on: Boolean) =
+        p(ctx).edit().putBoolean(KEY_CALENDAR_BUDDY_ALL, on).apply()
+
+    fun isEventBuddyAnnounce(ctx: Context, eventId: Long): Boolean {
+        if (eventId <= 0L) return false
+        val set = p(ctx).getStringSet(KEY_CALENDAR_BUDDY_EVENT_IDS, emptySet()) ?: emptySet()
+        return eventId.toString() in set
+    }
+
+    fun setEventBuddyAnnounce(ctx: Context, eventId: Long, on: Boolean) {
+        if (eventId <= 0L) return
+        val cur = (p(ctx).getStringSet(KEY_CALENDAR_BUDDY_EVENT_IDS, emptySet()) ?: emptySet()).toMutableSet()
+        if (on) cur.add(eventId.toString()) else cur.remove(eventId.toString())
+        p(ctx).edit().putStringSet(KEY_CALENDAR_BUDDY_EVENT_IDS, cur).apply()
+    }
+
+    fun shouldAnnounceCalendarEvent(ctx: Context, eventId: Long): Boolean =
+        isCalendarEventsBuddyEnabled(ctx) || isEventBuddyAnnounce(ctx, eventId)
+
+    fun focusTimerEndMs(ctx: Context): Long = p(ctx).getLong(KEY_FOCUS_TIMER_END_MS, 0L)
+    fun setFocusTimerEndMs(ctx: Context, endMs: Long) =
+        p(ctx).edit().putLong(KEY_FOCUS_TIMER_END_MS, endMs).apply()
 
     fun buddySpeedMode(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_SPEED, 1).coerceIn(0, 2)
     fun setBuddySpeedMode(ctx: Context, mode: Int) = p(ctx).edit().putInt(KEY_BUDDY_SPEED, mode).apply()
@@ -372,7 +432,10 @@ internal object BuddyStorage {
         setGyroSwayEnabled(ctx, true)
         setGlobalSound(ctx, "auto")
         setCharmsLocked(ctx, false)
+        setCharmsTouchThrough(ctx, false)
         setBuddySizePercent(ctx, 100)
+        setBuddyOpacityPercent(ctx, 100)
+        setBuddyEntrySide(ctx, BuddyEntrySide.LEFT)
         setBuddySpeedMode(ctx, 1)
         setBuddyBubbleStyle(ctx, 0)
         setBuddyPeekOnly(ctx, false)

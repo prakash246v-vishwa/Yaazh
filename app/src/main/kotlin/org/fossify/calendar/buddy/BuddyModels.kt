@@ -27,6 +27,7 @@ enum class ChainStyle(val id: String, val nameTa: String, val nameEn: String) {
 
 enum class CharmTheme(val id: String, val nameTa: String, val nameEn: String) {
     ALL("all", "அனைத்தும்", "All"),
+    USEFUL("useful", "பயனுள்ளவை (Clock/Date)", "Useful Tools"),
     FAITH("faith", "பக்தி & அருள்", "Faith"),
     PROTECTION("protection", "காப்பு & திருஷ்டி", "Protection"),
     LUCK("luck", "அதிர்ஷ்டம்", "Luck"),
@@ -74,6 +75,28 @@ enum class CharmFrameStyle(val id: String, val nameTa: String, val nameEn: Strin
     }
 }
 
+enum class CharmFunctionKind(val id: String) {
+    NONE("none"),
+    CLOCK_ANALOG("clock_analog"),
+    CLOCK_DIGITAL("clock_digital"),
+    TAMIL_DATE("tamil_date"),
+    FOCUS_TIMER("focus_timer");
+
+    companion object {
+        fun fromId(id: String): CharmFunctionKind = entries.firstOrNull { it.id == id } ?: NONE
+    }
+}
+
+enum class BuddyEntrySide(val id: Int, val nameTa: String, val nameEn: String) {
+    LEFT(0, "இடது பக்கம்", "Left Edge"),
+    RIGHT(1, "வலது பக்கம்", "Right Edge"),
+    ALTERNATE(2, "மாறி மாறி", "Alternating");
+
+    companion object {
+        fun fromId(id: Int): BuddyEntrySide = entries.firstOrNull { it.id == id } ?: LEFT
+    }
+}
+
 enum class BuddyMotionStyle(val id: String, val nameTa: String, val nameEn: String) {
     PEACOCK_FLY("peacock_fly", "மயிலில் பறந்து வருவது", "Peacock / Wing Fly"),
     AQUA_FLOAT("aqua_float", "நீர்க்குமிழி மிதப்பு", "Aqua Float"),
@@ -106,6 +129,15 @@ enum class BuddyState {
     TAP_REACT,
 }
 
+data class BuddyOutfit(
+    val id: String,
+    val nameTa: String,
+    val nameEn: String,
+    val drawableRes: Int = 0,
+    val flyDrawableRes: Int = 0,
+    val colorTint: Int = 0,
+)
+
 data class CharmItem(
     val id: String,
     val nameTa: String,
@@ -114,6 +146,7 @@ data class CharmItem(
     val drawableRes: Int = 0,
     val customImageFile: String = "",
     val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
+    val functionKind: CharmFunctionKind = CharmFunctionKind.NONE,
     val rasiIndex: Int = -1,
     val rasiSymbol: String = "",
     val ritual: CharmRitual = CharmRitual.PULSE_HALO,
@@ -133,9 +166,12 @@ data class BuddyProfile(
     val taglineTa: String,
     val taglineEn: String,
     val drawableRes: Int = 0,
+    val flyDrawableRes: Int = 0,
+    val standDrawableRes: Int = 0,
     val customIdleFile: String = "",
     val customMoveFile: String = "",
     val customHappyFile: String = "",
+    val outfits: List<BuddyOutfit> = emptyList(),
     val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
     val motionStyle: BuddyMotionStyle = BuddyMotionStyle.WALK_HOP,
     val auraStyle: BuddyAuraStyle = BuddyAuraStyle.GOLDEN_STARS,

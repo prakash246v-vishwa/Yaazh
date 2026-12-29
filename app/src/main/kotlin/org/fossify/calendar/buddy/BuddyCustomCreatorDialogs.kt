@@ -5,6 +5,7 @@ package org.fossify.calendar.buddy
 import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -129,19 +130,34 @@ internal object BuddyCustomCreatorDialogs {
         var aura = BuddyAuraStyle.GOLDEN_STARS
         var frame = CharmFrameStyle.NONE_CUTOUT
         var imgPath = ""
+        var walkImgPath = ""
 
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((18 * density).toInt(), (14 * density).toInt(), (18 * density).toInt(), (10 * density).toInt())
         }
+        root.addView(TextView(ctx).apply {
+            text = YaazhLabels.pickSettings(
+                ctx,
+                "💡 குறிப்பு: வெள்ளை பின்னணி கொண்ட படங்களைத் தேர்ந்தெடுத்தால் தானாக cutout ஆகும்.",
+                "💡 Tip: Pick PNG or clean white-background art for crisp cutout."
+            )
+            textSize = 11.5f
+            setTextColor(palette.mutedTextColor)
+            setPadding(0, 0, 0, (6 * density).toInt())
+        })
         val previewImg = ImageView(ctx).apply {
             val s = (88 * density).toInt()
             layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
         }
         root.addView(previewImg)
 
-        val pickBtn = makeChipButton(ctx, palette, "Buddy படம் தேர்வு", "Pick Character Image")
+        val pickBtn = makeChipButton(ctx, palette, "1. பேசும் / முக்கியப் படம்", "1. Pick Stand / Talk Image")
+        val pickWalkBtn = makeChipButton(
+            ctx, palette, "2. நடக்கும் / பறக்கும் படம் (விருப்பம்)", "2. Walk / Fly Pose (Optional)"
+        )
         root.addView(pickBtn)
+        root.addView(pickWalkBtn)
 
         val nameInput = makeInput(ctx, palette, YaazhLabels.pickCompact(ctx, "Buddy பெயர்", "Buddy name"))
         val greetInput = makeInput(ctx, palette, YaazhLabels.pickCompact(ctx, "அறிமுக பேச்சு", "Reminder greeting"))
@@ -180,42 +196,67 @@ internal object BuddyCustomCreatorDialogs {
                 updateCharmPreview(previewImg, imgPath, frame)
             }
         }
+        pickWalkBtn.setOnClickListener {
+            onPickImage { path ->
+                walkImgPath = path
+                pickWalkBtn.text = YaazhLabels.pickCompact(
+                    ctx, "2. Walk படம் சேர்க்கப்பட்டது ✓", "2. Walk Pose Added ✓"
+                )
+            }
+        }
 
         val scroll = ScrollView(ctx).apply { addView(root) }
         AlertDialog.Builder(ctx)
             .setTitle(YaazhLabels.pickCompact(ctx, "புதிய Screen Buddy உருவாக்கு", "Create Custom Buddy"))
             .setView(scroll)
             .setPositiveButton(YaazhLabels.pickCompact(ctx, "சேமி", "Save")) { _, _ ->
-                if (imgPath.isBlank()) {
-                    ctx.toast(
-                        YaazhLabels.pickCompact(ctx, "முதலில் ஒரு படத்தைத் தேர்வு செய்யவும்", "Pick a character image")
-                    )
-                    return@setPositiveButton
-                }
-                val nm = nameInput.text.toString().trim().ifBlank { "My Buddy" }
-                val gr = greetInput.text.toString().trim().ifBlank { "ஹாய் Buddy! நேரம் ஆச்சு ✨" }
-                val hp = happyInput.text.toString().trim().ifBlank { "சூப்பர் Buddy! நலம் ✨" }
-                val buddy = BuddyProfile(
-                    id = "custom_buddy_${System.currentTimeMillis()}",
-                    nameTa = nm,
-                    nameEn = nm,
-                    taglineTa = "உங்கள் சொந்தத் தோழன்",
-                    taglineEn = "Your custom companion",
-                    customIdleFile = imgPath,
-                    frameStyle = frame,
-                    motionStyle = motion,
-                    auraStyle = aura,
-                    defaultGreetTa = gr,
-                    defaultGreetEn = gr,
-                    happyReplyTa = hp,
-                    happyReplyEn = hp,
-                    isCustom = true
+                saveCustomBuddyEntry(
+                    ctx, imgPath, walkImgPath, nameInput, greetInput, happyInput, frame, motion, aura, onSaved
                 )
-                BuddyStorage.saveCustomBuddy(ctx, buddy)
-                onSaved(buddy)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    @Suppress("LongParameterList")
+    private fun saveCustomBuddyEntry(
+        ctx: Context,
+        imgPath: String,
+        walkImgPath: String,
+        nameInput: EditText,
+        greetInput: EditText,
+        happyInput: EditText,
+        frame: CharmFrameStyle,
+        motion: BuddyMotionStyle,
+        aura: BuddyAuraStyle,
+        onSaved: (BuddyProfile) -> Unit,
+    ) {
+        if (imgPath.isBlank()) {
+            ctx.toast(YaazhLabels.pickCompact(ctx, "முதலில் ஒரு படத்தைத் தேர்வு செய்யவும்", "Pick a character image"))
+            return
+        }
+        val nm = nameInput.text.toString().trim().ifBlank { "My Buddy" }
+        val gr = greetInput.text.toString().trim().ifBlank { "ஹாய் Buddy! நேரம் ஆச்சு ✨" }
+        val hp = happyInput.text.toString().trim().ifBlank { "சூப்பர் Buddy! நலம் ✨" }
+        val buddy = BuddyProfile(
+            id = "custom_buddy_${System.currentTimeMillis()}",
+            nameTa = nm,
+            nameEn = nm,
+            taglineTa = "உங்கள் சொந்தத் தோழன்",
+            taglineEn = "Your custom companion",
+            customIdleFile = imgPath,
+            customMoveFile = walkImgPath,
+            frameStyle = frame,
+            motionStyle = motion,
+            auraStyle = aura,
+            defaultGreetTa = gr,
+            defaultGreetEn = gr,
+            happyReplyTa = hp,
+            happyReplyEn = hp,
+            isCustom = true
+        )
+        BuddyStorage.saveCustomBuddy(ctx, buddy)
+        onSaved(buddy)
     }
 
     fun showReminderEditorDialog(
@@ -395,5 +436,148 @@ internal object BuddyCustomCreatorDialogs {
         row.addView(valueTv)
         parent.addView(row)
         return valueTv
+    }
+
+    fun buildOutfitAndColorStrip(
+        ctx: Context,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): LinearLayout {
+        val activeBuddy = BuddyStorage.activeBuddy(ctx)
+        val wrapper = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (10 * d).toInt())
+        }
+        if (activeBuddy.outfits.isNotEmpty()) {
+            wrapper.addView(buildOutfitSelectorRow(ctx, activeBuddy, palette, d, onMeetBuddy, onDataChanged))
+        }
+        wrapper.addView(buildDressColorRow(ctx, activeBuddy, palette, d, onMeetBuddy, onDataChanged))
+        return wrapper
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildOutfitSelectorRow(
+        ctx: Context,
+        buddy: BuddyProfile,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): android.widget.HorizontalScrollView {
+        val activeOutfit = BuddyStorage.buddyOutfitId(ctx, buddy.id)
+        val strip = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        buddy.outfits.forEachIndexed { idx, outfit ->
+            val sel = activeOutfit == outfit.id || (activeOutfit.isBlank() && idx == 0)
+            strip.addView(TextView(ctx).apply {
+                text = YaazhLabels.pickCompact(ctx, outfit.nameTa, outfit.nameEn)
+                textSize = 11.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (sel) palette.pillTextColor else palette.textColor)
+                setPadding((11 * d).toInt(), (6 * d).toInt(), (11 * d).toInt(), (6 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (6 * d).toInt() }
+                if (sel) {
+                    YaazhThemeHelper.stylePill(this, palette, 14f)
+                } else {
+                    YaazhThemeHelper.styleCard(this, palette, 14f)
+                }
+                setOnClickListener {
+                    BuddyStorage.setBuddyOutfitId(ctx, buddy.id, outfit.id)
+                    BuddyArtworkEngine.clearCache()
+                    onMeetBuddy()
+                    onDataChanged()
+                }
+            })
+        }
+        return android.widget.HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(strip)
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildDressColorRow(
+        ctx: Context,
+        buddy: BuddyProfile,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): android.widget.HorizontalScrollView {
+        val activeColor = BuddyStorage.buddyDressColor(ctx, buddy.id)
+        val colorRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (8 * d).toInt(), 0, 0)
+        }
+        colorRow.addView(TextView(ctx).apply {
+            text = YaazhLabels.pickSettings(ctx, "உடை நிறம்:", "Outfit Color:")
+            textSize = 12f
+            setTextColor(palette.mutedTextColor)
+            setPadding(0, 0, (8 * d).toInt(), 0)
+        })
+        BuddyCatalog.dressColorOptions.forEach { (_, _, col) ->
+            val dot = makeDressColorDot(ctx, buddy, palette, d, col, activeColor == col, onMeetBuddy, onDataChanged)
+            colorRow.addView(dot)
+        }
+        return android.widget.HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(colorRow)
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun makeDressColorDot(
+        ctx: Context,
+        buddy: BuddyProfile,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        col: Int,
+        sel: Boolean,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): android.view.View {
+        val bg = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (col == 0) Color.WHITE else col)
+            val strokeColor = if (sel) palette.accentColor else palette.borderColor
+            setStroke(((if (sel) 3f else 1.2f) * d).toInt().coerceAtLeast(1), strokeColor)
+        }
+        return android.view.View(ctx).apply {
+            val s = (28 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = (6 * d).toInt() }
+            background = bg
+            setOnClickListener {
+                BuddyStorage.setBuddyDressColor(ctx, buddy.id, col)
+                BuddyArtworkEngine.clearCache()
+                onMeetBuddy()
+                onDataChanged()
+            }
+        }
+    }
+
+    fun showCreatorGuide(ctx: Context) {
+        val body = YaazhLabels.pickSettings(
+            ctx,
+            "1) Home அல்லது Buddy tab-ல் '+ Custom' தட்டவும்.\n" +
+                "2) Gallery-லிருந்து உங்கள் படம் / cartoon / கடவுள் படத்தை எடுக்கவும் " +
+                "(வெள்ளைப் பின்னணி இருந்தால் தானாக நீங்கிவிடும்!).\n" +
+                "3) Custom Buddy-க்கு வரும் போது Walk/Fly படம் & பேசும் படம் " +
+                "இரண்டையும் தனித்தனியாகக் கொடுக்கலாம் (அல்லது 1 படமே போதும்).\n" +
+                "4) Charm Locket style (Gold, Lotus, Heart, Star), Entry Side, " +
+                "உடை நிறம் & Sound தேர்வு செய்து Save பண்ணுங்க!",
+            "1) Tap '+ Custom' in Home or Buddy tab.\n" +
+                "2) Pick any photo/sticker from your gallery (plain white background is auto-removed!).\n" +
+                "3) Optionally pick separate Walk/Fly + Talk poses for Custom Buddy, or just 1 photo.\n" +
+                "4) Choose Locket Frame, Entry Side, Outfit Color & Sound, then save!"
+        )
+        AlertDialog.Builder(ctx)
+            .setTitle(YaazhLabels.pickSettings(ctx, "உருவாக்கும் வழிகாட்டி", "Custom Buddy & Charm Guide"))
+            .setMessage(body)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 }

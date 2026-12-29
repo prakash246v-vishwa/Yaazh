@@ -380,6 +380,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_TAMIL_ONLY)
         set(value) = prefs.edit().putInt(YAAZH_TAMIL_LANGUAGE_MODE, value).apply()
 
+    var settingsLangStyle: Int
+        get() = prefs.getInt(YAAZH_SETTINGS_LANG_STYLE, SETTINGS_LANG_EASY_HYBRID)
+        set(value) = prefs.edit().putInt(YAAZH_SETTINGS_LANG_STYLE, value).apply()
+
     var panchangamCityId: String
         get() = prefs.getString(YAAZH_PANCHANGAM_CITY_ID, "chennai") ?: "chennai"
         set(value) = prefs.edit().putString(YAAZH_PANCHANGAM_CITY_ID, value).apply()

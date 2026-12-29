@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LightingColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -49,6 +50,13 @@ internal object BuddyArtworkEngine {
         val key = "charm_${charm.id}_${charm.customImageFile}_${charm.frameStyle.id}_$sizePx"
         cache.get(key)?.let { if (!it.isRecycled) return it }
         val bmp = when {
+            charm.functionKind != CharmFunctionKind.NONE -> {
+                val preview = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                BuddyFunctionalCharmsRenderer.drawFunctionalCharm(
+                    ctx, Canvas(preview), charm, sizePx / 2f, sizePx / 2f, sizePx * 0.48f, 1f
+                )
+                preview
+            }
             charm.rasiIndex >= 0 -> renderZodiacCoin(charm.rasiSymbol, sizePx)
             charm.customImageFile.isNotBlank() -> loadCustomImage(charm.customImageFile, charm.frameStyle, sizePx)
             charm.drawableRes != 0 -> loadResourceSprite(ctx, charm.drawableRes, sizePx)
@@ -59,15 +67,86 @@ internal object BuddyArtworkEngine {
     }
 
     fun loadBuddyBitmap(ctx: Context, buddy: BuddyProfile, sizePx: Int = 320): Bitmap? {
-        val key = "buddy_${buddy.id}_${buddy.customIdleFile}_${buddy.frameStyle.id}_$sizePx"
-        cache.get(key)?.let { if (!it.isRecycled) return it }
-        val bmp = when {
-            buddy.customIdleFile.isNotBlank() -> loadCustomImage(buddy.customIdleFile, buddy.frameStyle, sizePx)
-            buddy.drawableRes != 0 -> loadResourceSprite(ctx, buddy.drawableRes, sizePx)
-            else -> null
+        return loadBuddyStageBitmaps(ctx, buddy, sizePx).second
+    }
+
+    /** Returns Pair(enterFlyBitmap, standTalkBitmap) honoring active outfit and custom dress tint. */
+    fun loadBuddyStageBitmaps(
+        ctx: Context,
+        buddy: BuddyProfile,
+        sizePx: Int = 340,
+    ): Pair<Bitmap?, Bitmap?> {
+        if (buddy.isCustom) {
+            val stand = loadBuddyVariantBitmap(
+                ctx, "${buddy.id}_stand", buddy.customIdleFile, buddy.drawableRes, buddy.frameStyle, 0, sizePx
+            )
+            val enter = if (buddy.customMoveFile.isNotBlank()) {
+                loadBuddyVariantBitmap(
+                    ctx, "${buddy.id}_move", buddy.customMoveFile, buddy.drawableRes, buddy.frameStyle, 0, sizePx
+                )
+            } else {
+                stand
+            }
+            return enter to stand
         }
-        if (bmp != null) cache.put(key, bmp)
-        return bmp
+
+        val outfitId = BuddyStorage.buddyOutfitId(ctx, buddy.id)
+        val outfit = buddy.outfits.firstOrNull { it.id == outfitId } ?: buddy.outfits.firstOrNull()
+        val standRes = outfit?.drawableRes?.takeIf { it != 0 }
+            ?: buddy.standDrawableRes.takeIf { it != 0 }
+            ?: buddy.drawableRes
+        val flyRes = outfit?.flyDrawableRes?.takeIf { it != 0 }
+            ?: buddy.flyDrawableRes.takeIf { it != 0 }
+            ?: standRes
+        val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
+        val tint = if (userTint != 0) userTint else (outfit?.colorTint ?: 0)
+
+        val flyBmp = loadBuddyVariantBitmap(
+            ctx, "${buddy.id}_fly_${outfit?.id}", "", flyRes, buddy.frameStyle, tint, sizePx
+        )
+        val standBmp = if (standRes == flyRes) {
+            flyBmp
+        } else {
+            loadBuddyVariantBitmap(ctx, "${buddy.id}_stand_${outfit?.id}", "", standRes, buddy.frameStyle, tint, sizePx)
+        }
+        return flyBmp to standBmp
+    }
+
+    private fun loadBuddyVariantBitmap(
+        ctx: Context,
+        tag: String,
+        customFile: String,
+        resId: Int,
+        frame: CharmFrameStyle,
+        tintColor: Int,
+        sizePx: Int,
+    ): Bitmap? {
+        val key = "buddy_${tag}_${customFile}_${frame.id}_${tintColor}_$sizePx"
+        cache.get(key)?.let { if (!it.isRecycled) return it }
+        val base = when {
+            customFile.isNotBlank() -> loadCustomImage(customFile, frame, sizePx)
+            resId != 0 -> loadResourceSprite(ctx, resId, sizePx)
+            else -> null
+        } ?: return null
+        val out = if (tintColor != 0) applyGentleOutfitAccent(base, tintColor) else base
+        cache.put(key, out)
+        return out
+    }
+
+    private fun applyGentleOutfitAccent(src: Bitmap, accent: Int): Bitmap {
+        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val blend = Color.argb(
+            255,
+            ((Color.red(accent) + 255 * 2) / 3).coerceIn(0, 255),
+            ((Color.green(accent) + 255 * 2) / 3).coerceIn(0, 255),
+            ((Color.blue(accent) + 255 * 2) / 3).coerceIn(0, 255)
+        )
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = LightingColorFilter(blend, 0x00141008)
+        }
+        c.drawBitmap(src, 0f, 0f, p)
+        return out
     }
 
     fun importUserUri(ctx: Context, uri: Uri, fileNamePrefix: String): String? {

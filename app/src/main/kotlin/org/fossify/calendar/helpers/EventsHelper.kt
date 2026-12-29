@@ -541,7 +541,9 @@ class EventsHelper(val context: Context) {
             )
         }
 
-        events.addAll(getRepeatableEventsFor(fromTS, toTS, eventId, applyTypeFilter, searchQuery))
+        runCatching {
+            events.addAll(getRepeatableEventsFor(fromTS, toTS, eventId, applyTypeFilter, searchQuery))
+        }
 
         events = events
             .asSequence()
@@ -552,7 +554,9 @@ class EventsHelper(val context: Context) {
         // Display-only filter: Google public-holiday calendars stay intact in
         // storage/sync, but their events are not shown in YAAZH calendar views.
         if (applyTypeFilter) {
-            val hiddenCalendarIds = GoogleHolidayCalendarClassifier.hiddenCalendarIds(getCalendarsSync())
+            val hiddenCalendarIds = runCatching {
+                GoogleHolidayCalendarClassifier.hiddenCalendarIds(getCalendarsSync())
+            }.getOrDefault(emptySet())
             if (hiddenCalendarIds.isNotEmpty()) {
                 events = events.filterNot { it.calendarId in hiddenCalendarIds }.toMutableList() as ArrayList<Event>
             }

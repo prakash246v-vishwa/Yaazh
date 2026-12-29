@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhSliderControls
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 
 internal object PocketBuddyCustomizeBuilder {
@@ -37,10 +38,11 @@ internal object PocketBuddyCustomizeBuilder {
             root.addView(buildOverlayPermissionBanner(ctx, palette))
         }
         appendCharmsSection(root, ctx, palette, onOverlaySettingsChanged)
-        appendBuddySection(root, ctx, palette)
+        appendBuddySection(root, ctx, palette, onDataChanged)
         appendPanchangamSection(root, ctx, palette, onOverlaySettingsChanged)
         root.addView(pillBtn(ctx, palette, "இயல்புநிலைக்கு மீட்டு", "Reset Buddy & Charm Defaults") {
             BuddyStorage.resetDefaults(ctx)
+            BuddyArtworkEngine.clearCache()
             onOverlaySettingsChanged()
             onDataChanged()
         })
@@ -69,12 +71,21 @@ internal object PocketBuddyCustomizeBuilder {
         palette: YaazhThemeHelper.HeritagePalette,
         onChanged: () -> Unit,
     ) {
-        sectionTitle(root, ctx, palette, "சங்கிலி & தொங்கும் சார்ம்ஸ் அமைப்புகள்", "Hanging Charms Customization")
+        sectionTitle(root, ctx, palette, "சங்கிலி & தொங்கும் சார்ம்ஸ்", "Hanging Charms Customization")
         addSwitchRow(
             root, ctx, palette, "பிற Apps மேல் Charms தொங்கவிடு", "Floating Charms Overlay",
             BuddyStorage.isOverlayCharmsEnabled(ctx)
         ) { on ->
             BuddyStorage.setOverlayCharmsEnabled(ctx, on)
+            onChanged()
+        }
+        addSwitchRow(
+            root, ctx, palette,
+            "பின் திரை தொடுதல் (Touch-Through)",
+            "Touch-Through Mode (Tap passes behind charms)",
+            BuddyStorage.isCharmsTouchThrough(ctx)
+        ) { on ->
+            BuddyStorage.setCharmsTouchThrough(ctx, on)
             onChanged()
         }
         addCycleRow(root, ctx, palette, "தொங்கும் பாணி", "Hang Layout", {
@@ -93,39 +104,42 @@ internal object PocketBuddyCustomizeBuilder {
             BuddyStorage.setChainStyle(ctx, list[(list.indexOf(BuddyStorage.chainStyle(ctx)) + 1) % list.size])
             onChanged()
         }
-        appendCharmSizeAndSoundRows(root, ctx, palette, onChanged)
+        appendCharmSlidersAndSound(root, ctx, palette, onChanged)
     }
 
-    private fun appendCharmSizeAndSoundRows(
+    private fun appendCharmSlidersAndSound(
         root: LinearLayout,
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
         onChanged: () -> Unit,
     ) {
-        addCycleRow(root, ctx, palette, "Charm அளவு", "Charm Size", { "${BuddyStorage.charmSizePercent(ctx)}%" }) {
-            val opts = listOf(75, 90, 100, 115, 130, 140)
-            val cur = BuddyStorage.charmSizePercent(ctx)
-            BuddyStorage.setCharmSizePercent(ctx, opts[(opts.indexOf(cur) + 1) % opts.size])
-            onChanged()
-        }
-        addCycleRow(
-            root, ctx, palette, "சங்கிலி நீளம்", "Chain Length",
-            { "${BuddyStorage.chainLengthPercent(ctx)}%" }
-        ) {
-            val opts = listOf(75, 90, 100, 120, 135)
-            val cur = BuddyStorage.chainLengthPercent(ctx)
-            BuddyStorage.setChainLengthPercent(ctx, opts[(opts.indexOf(cur) + 1) % opts.size])
-            onChanged()
-        }
-        addCycleRow(
-            root, ctx, palette, "ஒளிர்வு (Opacity)", "Charm Opacity",
-            { "${BuddyStorage.charmOpacityPercent(ctx)}%" }
-        ) {
-            val opts = listOf(60, 75, 90, 100)
-            val cur = BuddyStorage.charmOpacityPercent(ctx)
-            BuddyStorage.setCharmOpacityPercent(ctx, opts[(opts.indexOf(cur) + 1) % opts.size])
-            onChanged()
-        }
+        root.addView(
+            YaazhSliderControls.buildSliderRow(
+                ctx, palette, YaazhLabels.pickSettings(ctx, "Charm அளவு", "Charm Size"),
+                60, 150, BuddyStorage.charmSizePercent(ctx), "%"
+            ) { v ->
+                BuddyStorage.setCharmSizePercent(ctx, v)
+                onChanged()
+            }
+        )
+        root.addView(
+            YaazhSliderControls.buildSliderRow(
+                ctx, palette, YaazhLabels.pickSettings(ctx, "சங்கிலி நீளம்", "Chain Length"),
+                40, 180, BuddyStorage.chainLengthPercent(ctx), "%"
+            ) { v ->
+                BuddyStorage.setChainLengthPercent(ctx, v)
+                onChanged()
+            }
+        )
+        root.addView(
+            YaazhSliderControls.buildSliderRow(
+                ctx, palette, YaazhLabels.pickSettings(ctx, "Charms ஒளிர்வு / Transparency", "Charms Opacity"),
+                20, 100, BuddyStorage.charmOpacityPercent(ctx), "%"
+            ) { v ->
+                BuddyStorage.setCharmOpacityPercent(ctx, v)
+                onChanged()
+            }
+        )
         addSwitchRow(
             root, ctx, palette, "Phone சாய்த்தால் ஆடும் (Gyro Sway)", "Gravity Tilt Sway",
             BuddyStorage.isGyroSwayEnabled(ctx)
@@ -155,17 +169,44 @@ internal object PocketBuddyCustomizeBuilder {
         }
     }
 
-    private fun appendBuddySection(root: LinearLayout, ctx: Context, palette: YaazhThemeHelper.HeritagePalette) {
+    private fun appendBuddySection(
+        root: LinearLayout,
+        ctx: Context,
+        palette: YaazhThemeHelper.HeritagePalette,
+        onDataChanged: () -> Unit,
+    ) {
         sectionTitle(root, ctx, palette, "Screen Buddy அமைப்புகள்", "Buddy Appearance & Motion")
         addSwitchRow(
             root, ctx, palette, "நினைவூட்டலில் Buddy திரை மேல் வருவார்", "Floating Buddy Pop-in",
             BuddyStorage.isOverlayBuddyEnabled(ctx)
         ) { on -> BuddyStorage.setOverlayBuddyEnabled(ctx, on) }
-        addCycleRow(root, ctx, palette, "Buddy அளவு", "Buddy Size", { "${BuddyStorage.buddySizePercent(ctx)}%" }) {
-            val opts = listOf(75, 100, 120, 135)
-            val cur = BuddyStorage.buddySizePercent(ctx)
-            BuddyStorage.setBuddySizePercent(ctx, opts[(opts.indexOf(cur) + 1) % opts.size])
+        addSwitchRow(
+            root, ctx, palette,
+            "எல்லா Calendar Events-க்கும் Buddy நினைவூட்ட",
+            "Announce All Calendar Events with Buddy",
+            BuddyStorage.isCalendarEventsBuddyEnabled(ctx)
+        ) { on -> BuddyStorage.setCalendarEventsBuddyEnabled(ctx, on) }
+        addCycleRow(root, ctx, palette, "Buddy வரும் பக்கம்", "Buddy Entry Side", {
+            val s = BuddyStorage.buddyEntrySide(ctx)
+            YaazhLabels.pickCompact(ctx, s.nameTa, s.nameEn)
+        }) {
+            val sides = BuddyEntrySide.entries
+            val next = sides[(sides.indexOf(BuddyStorage.buddyEntrySide(ctx)) + 1) % sides.size]
+            BuddyStorage.setBuddyEntrySide(ctx, next)
+            onDataChanged()
         }
+        root.addView(
+            YaazhSliderControls.buildSliderRow(
+                ctx, palette, YaazhLabels.pickSettings(ctx, "Buddy அளவு", "Buddy Size"),
+                60, 150, BuddyStorage.buddySizePercent(ctx), "%"
+            ) { v -> BuddyStorage.setBuddySizePercent(ctx, v) }
+        )
+        root.addView(
+            YaazhSliderControls.buildSliderRow(
+                ctx, palette, YaazhLabels.pickSettings(ctx, "Buddy ஒளிர்வு / Transparency", "Buddy Opacity"),
+                25, 100, BuddyStorage.buddyOpacityPercent(ctx), "%"
+            ) { v -> BuddyStorage.setBuddyOpacityPercent(ctx, v) }
+        )
         addCycleRow(root, ctx, palette, "வேகம்", "Walk / Fly Speed", {
             when (BuddyStorage.buddySpeedMode(ctx)) {
                 0 -> YaazhLabels.pickCompact(ctx, "மெதுவாக", "Calm")
@@ -230,7 +271,7 @@ internal object PocketBuddyCustomizeBuilder {
     ) {
         val d = ctx.resources.displayMetrics.density
         parent.addView(TextView(ctx).apply {
-            text = YaazhLabels.pickCompact(ctx, ta, en)
+            text = YaazhLabels.pickSettings(ctx, ta, en)
             textSize = 14.5f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(palette.headingColor)
@@ -258,7 +299,7 @@ internal object PocketBuddyCustomizeBuilder {
             YaazhThemeHelper.styleCard(this, palette, 12f)
         }
         row.addView(TextView(ctx).apply {
-            text = YaazhLabels.pickCompact(ctx, ta, en)
+            text = YaazhLabels.pickSettings(ctx, ta, en)
             textSize = 13.5f
             setTextColor(palette.textColor)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -292,7 +333,7 @@ internal object PocketBuddyCustomizeBuilder {
             YaazhThemeHelper.styleCard(this, palette, 12f)
         }
         row.addView(TextView(ctx).apply {
-            text = YaazhLabels.pickCompact(ctx, ta, en)
+            text = YaazhLabels.pickSettings(ctx, ta, en)
             textSize = 13.5f
             setTextColor(palette.textColor)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

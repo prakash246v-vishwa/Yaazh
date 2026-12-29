@@ -773,6 +773,21 @@ class EventActivity : SimpleActivity() {
             showEventColorDialog()
         }
 
+        eventBuddyAnnounceSwitch.apply {
+            text = YaazhLabels.pickSettings(
+                this@EventActivity,
+                "✨ Screen Buddy-ம் நினைவூட்ட",
+                "✨ Announce with Screen Buddy"
+            )
+            setTextColor(YaazhThemeHelper.getPalette(this@EventActivity).textColor)
+            val evId = mEvent.id ?: -1L
+            isChecked = if (evId > 0L) {
+                org.fossify.calendar.buddy.BuddyStorage.isEventBuddyAnnounce(this@EventActivity, evId)
+            } else {
+                org.fossify.calendar.buddy.BuddyStorage.isCalendarEventsBuddyEnabled(this@EventActivity)
+            }
+        }
+
         eventSaveCta.setOnClickListener {
             if (::mEvent.isInitialized) {
                 saveCurrentEvent()
@@ -2578,7 +2593,12 @@ class EventActivity : SimpleActivity() {
 
     private fun storeEvent(wasRepeatable: Boolean) {
         if (mEvent.id == null) {
-            eventsHelper.insertEvent(mEvent, addToCalDAV = true, showToasts = true) {
+            eventsHelper.insertEvent(mEvent, addToCalDAV = true, showToasts = true) { savedId ->
+                org.fossify.calendar.buddy.BuddyStorage.setEventBuddyAnnounce(
+                    this@EventActivity,
+                    savedId,
+                    binding.eventBuddyAnnounceSwitch.isChecked
+                )
                 hideKeyboard()
 
                 if (DateTime.now().isAfter(mEventStartDateTime.millis)) {
@@ -2599,6 +2619,12 @@ class EventActivity : SimpleActivity() {
                 }
             } else {
                 hideKeyboard()
+                val existingId = mEvent.id ?: -1L
+                org.fossify.calendar.buddy.BuddyStorage.setEventBuddyAnnounce(
+                    this@EventActivity,
+                    existingId,
+                    binding.eventBuddyAnnounceSwitch.isChecked
+                )
                 eventsHelper.updateEvent(mEvent, updateAtCalDAV = true, showToasts = true) {
                     finish()
                 }

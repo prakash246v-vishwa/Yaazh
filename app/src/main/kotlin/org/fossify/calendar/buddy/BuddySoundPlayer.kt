@@ -12,11 +12,12 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /**
- * Pure offline harmonic tone synthesizer for Temple Bell, Wind Chime, Water Drop, and Wood Tap.
- * Avoids bundling heavy audio files while delivering warm acoustic feedback on charm touch/flick.
+ * Pure offline harmonic tone synthesizer for Temple Bell, Wind Chime, Water Drop, Wood Tap,
+ * and metallic charm-to-charm collision clink sounds.
  */
 internal object BuddySoundPlayer {
     private const val SAMPLE_RATE = 22050
+    private var lastClinkMs = 0L
 
     fun play(context: Context, charmSound: CharmSound) {
         val global = BuddyStorage.globalSound(context)
@@ -25,6 +26,16 @@ internal object BuddySoundPlayer {
         if (resolved == CharmSound.NONE) return
         ensureBackgroundThread {
             runCatching { playSynthesized(resolved) }
+        }
+    }
+
+    fun playCollisionClink(context: Context) {
+        if (BuddyStorage.globalSound(context) == CharmSound.NONE.id) return
+        val now = System.currentTimeMillis()
+        if (now - lastClinkMs < 240L) return
+        lastClinkMs = now
+        ensureBackgroundThread {
+            runCatching { playMetallicClink() }
         }
     }
 
@@ -65,7 +76,25 @@ internal object BuddySoundPlayer {
                 .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                 .toShort()
         }
-        val bufferBytes = count * 2
+        emitPcm(samples, count, (durationSec * 1000).toLong() + 40L)
+    }
+
+    private fun playMetallicClink() {
+        val durationSec = 0.18
+        val count = (SAMPLE_RATE * durationSec).toInt()
+        val samples = ShortArray(count)
+        for (i in 0 until count) {
+            val t = i.toDouble() / SAMPLE_RATE
+            val env = exp(-t * 18.0)
+            val wave = (0.52 * sin(2 * PI * 2120.0 * t) + 0.48 * sin(2 * PI * 3180.0 * t)) * env
+            samples[i] = (wave * Short.MAX_VALUE * 0.24).toInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                .toShort()
+        }
+        emitPcm(samples, count, 220L)
+    }
+
+    private fun emitPcm(samples: ShortArray, count: Int, waitMs: Long) {
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -81,11 +110,11 @@ internal object BuddySoundPlayer {
                     .build()
             )
             .setTransferMode(AudioTrack.MODE_STATIC)
-            .setBufferSizeInBytes(bufferBytes)
+            .setBufferSizeInBytes(count * 2)
             .build()
         track.write(samples, 0, count)
         track.play()
-        Thread.sleep((durationSec * 1000).toLong() + 40L)
+        Thread.sleep(waitMs)
         track.stop()
         track.release()
     }

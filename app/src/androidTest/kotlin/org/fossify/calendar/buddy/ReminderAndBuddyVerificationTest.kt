@@ -13,6 +13,7 @@ import org.fossify.calendar.extensions.config
 import org.fossify.calendar.extensions.eventsDB
 import org.fossify.calendar.helpers.YEAR
 import org.fossify.calendar.models.Event
+import org.fossify.calendar.tamil.ui.YaazhCrashLogger
 import org.joda.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -159,6 +160,22 @@ class ReminderAndBuddyVerificationTest {
         BuddyStorage.setActiveBuddyId(context, "murugar")
         BuddyStorage.deleteCustomCharm(context, "test_custom_charm")
         BuddyStorage.deleteCustomBuddy(context, "test_custom_buddy")
+
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.CLOCK_ANALOG })
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.CLOCK_DIGITAL })
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.TAMIL_DATE })
+        assertTrue(BuddyCatalog.builtInCharms.any { it.functionKind == CharmFunctionKind.FOCUS_TIMER })
+        BuddyStorage.setBuddyEntrySide(context, BuddyEntrySide.RIGHT)
+        assertEquals(BuddyEntrySide.RIGHT, BuddyStorage.buddyEntrySide(context))
+        BuddyStorage.setBuddyOutfitId(context, "aqua_girl", "a_pattu")
+        assertEquals("a_pattu", BuddyStorage.buddyOutfitId(context, "aqua_girl"))
+        BuddyStorage.setBuddyDressColor(context, "aqua_girl", 0xFFD4A23E.toInt())
+        assertEquals(0xFFD4A23E.toInt(), BuddyStorage.buddyDressColor(context, "aqua_girl"))
+        BuddyStorage.setEventBuddyAnnounce(context, 9999L, true)
+        assertTrue(BuddyStorage.isEventBuddyAnnounce(context, 9999L))
+        YaazhCrashLogger.record(context, "TestDiag", IllegalStateException("diag-check"))
+        assertTrue(YaazhCrashLogger.readLogs(context).contains("diag-check"))
+        YaazhCrashLogger.clearLogs(context)
 
         ActivityScenario.launch(PocketBuddyActivity::class.java).use { scenario ->
             val shots = mapOf(

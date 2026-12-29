@@ -135,6 +135,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private val scaleTemps = mutableMapOf<String, Int>()
     private val panchTemps = mutableMapOf<String, Boolean>()
     private val cycleValueViews = mutableMapOf<String, TextView>()
+    private val sliderRows = mutableMapOf<String, LinearLayout>()
     private val colorSwatchViews = mutableMapOf<String, View>()
     private val sampleCells = mutableListOf<LinearLayout>()
     private val sampleNumberViews = mutableListOf<TextView>()
@@ -602,6 +603,34 @@ class YaazhCustomizationActivity : SimpleActivity() {
         parent.addView(row)
     }
 
+    private fun sliderRow(
+        parent: LinearLayout,
+        id: String,
+        ta: String,
+        en: String,
+        min: Int,
+        max: Int,
+        initial: Int,
+        suffix: String,
+        onChanged: (Int) -> Unit,
+    ) {
+        val row = YaazhSliderControls.buildSliderRow(
+            ctx = this,
+            palette = previewPalette(),
+            title = YaazhLabels.pickSettings(this, ta, en),
+            min = min,
+            max = max,
+            initial = initial,
+            unitSuffix = suffix,
+            onValueChanged = { v ->
+                onChanged(v)
+                refreshPreview()
+            }
+        )
+        sliderRows[id] = row
+        parent.addView(row)
+    }
+
     private fun colorRow(parent: LinearLayout, slot: ColorSlot) {
         val density = resources.displayMetrics.density
         val palette = previewPalette()
@@ -803,13 +832,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
         cycleRow(parent, "personalSection", "தனிப்பட்ட பிரிவு", "Personal Section", {
             visibilityLabel(selShowPersonalSection)
         }) { selShowPersonalSection = !selShowPersonalSection }
-        cycleRow(parent, "personalMax", "அதிகபட்ச உருப்படிகள்", "Max Items Shown", { selPersonalMax.toString() }) {
-            selPersonalMax = when (selPersonalMax) {
-                2 -> 4
-                4 -> 6
-                6 -> 10
-                else -> 2
-            }
+        sliderRow(parent, "personalMax", "அதிகபட்ச உருப்படிகள்", "Max Items Shown", 1, 12, selPersonalMax, "") {
+            selPersonalMax = it
         }
 
         sectionTitle(parent, "அனிமேஷன்", "Animation")
@@ -840,15 +864,19 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }
         }
 
-        sectionTitle(parent, "அளவுகள்", "Sizes")
+        sectionTitle(parent, "அளவுகள் (இழுத்து அல்லது எண் தட்டி மாற்றவும்)", "Sizes (Slide or tap number)")
         scaleSlots.forEach { slot ->
-            cycleRow(parent, "scale_${slot.key}", slot.labelTa, slot.labelEn, {
-                "${scaleTemps[slot.key] ?: 100}%"
-            }) {
-                val options = intArrayOf(70, 85, 100, 115, 130, 150)
-                val current = scaleTemps[slot.key] ?: 100
-                val nextIndex = (options.indexOf(current) + 1).mod(options.size)
-                scaleTemps[slot.key] = options[nextIndex]
+            sliderRow(
+                parent = parent,
+                id = "scale_${slot.key}",
+                ta = slot.labelTa,
+                en = slot.labelEn,
+                min = 60,
+                max = 160,
+                initial = scaleTemps[slot.key] ?: 100,
+                suffix = "%"
+            ) { v ->
+                scaleTemps[slot.key] = v
             }
         }
 
@@ -879,14 +907,14 @@ class YaazhCustomizationActivity : SimpleActivity() {
         cycleRow(parent, "widgetLiveChip", "நல்ல நேரம் / ராகு சில்", "Widget Live Time Chip", {
             visibilityLabel(selWidgetShowLiveChip)
         }) { selWidgetShowLiveChip = !selWidgetShowLiveChip }
-        cycleRow(parent, "widgetTextScale", "விட்ஜெட் எழுத்து அளவு", "Widget Text Size", { "$selWidgetTextScale%" }) {
-            val scales = intArrayOf(85, 100, 115, 130)
-            val idx = (scales.indexOf(selWidgetTextScale) + 1).mod(scales.size)
-            selWidgetTextScale = scales[idx]
-        }
-        cycleRow(parent, "widgetCount", "உருப்படிகள் எண்ணிக்கை", "Visible Events", { selWidgetCount.toString() }) {
-            selWidgetCount = if (selWidgetCount >= 5) 1 else selWidgetCount + 1
-        }
+        sliderRow(
+            parent, "widgetTextScale", "விட்ஜெட் எழுத்து அளவு", "Widget Text Size",
+            70, 150, selWidgetTextScale, "%"
+        ) { selWidgetTextScale = it }
+        sliderRow(
+            parent, "widgetCount", "உருப்படிகள் எண்ணிக்கை", "Visible Events",
+            1, 8, selWidgetCount, ""
+        ) { selWidgetCount = it }
         cycleRow(parent, "widgetCats", "பிரிவுகள்", "Categories", { widgetCategoryLabel() }) {
             selWidgetCategories = when (selWidgetCategories) {
                 "" -> "birthday,wedding_anniversary,anniversary"
@@ -983,11 +1011,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
         addCustomAssetRow(parent, YaazhCustomAssets.SLOT_DAY_BANNER, "நாள் முகப்பு படம்", "Day Banner Image")
         addCustomAssetRow(parent, YaazhCustomAssets.SLOT_MORE_BANNER, "மேலும் முகப்பு படம்", "More Banner Image")
         addCustomAssetRow(parent, YaazhCustomAssets.SLOT_WALLPAPER, "பயன்பாட்டு பின்னணி படம்", "App Wallpaper Photo")
-        cycleRow(parent, "wallpaperDim", "பின்னணி மங்கல்", "Wallpaper Dim Opacity", { "$selWallpaperDim%" }) {
-            val dims = intArrayOf(25, 40, 55, 70, 85)
-            val idx = (dims.indexOf(selWallpaperDim) + 1).mod(dims.size)
-            selWallpaperDim = dims[idx]
-        }
+        sliderRow(
+            parent, "wallpaperDim", "பின்னணி மங்கல்", "Wallpaper Dim Opacity",
+            0, 90, selWallpaperDim, "%"
+        ) { selWallpaperDim = it }
         addCustomAssetRow(
             parent,
             YaazhCustomAssets.SLOT_BRAND_CREST,
@@ -1100,7 +1127,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             visibilityLabel(selShowFestivalNames)
         cycleValueViews["personalSection"]?.text =
             visibilityLabel(selShowPersonalSection)
-        cycleValueViews["personalMax"]?.text = selPersonalMax.toString()
+        sliderRows["personalMax"]?.let { YaazhSliderControls.updateSliderValue(it, selPersonalMax) }
         cycleValueViews["animStyle"]?.text = when (selAnimStyle) {
             ANIMATION_FADE -> YaazhLabels.pickCompact(this, "மங்கல்", "Fade")
             ANIMATION_NONE -> YaazhLabels.pickCompact(this, "இல்லை", "None")
@@ -1118,9 +1145,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
         cycleValueViews["widgetGlassStyle"]?.text = widgetGlassLabel()
         cycleValueViews["widgetTamilBadge"]?.text = visibilityLabel(selWidgetShowTamilBadge)
         cycleValueViews["widgetLiveChip"]?.text = visibilityLabel(selWidgetShowLiveChip)
-        cycleValueViews["widgetTextScale"]?.text = "$selWidgetTextScale%"
+        sliderRows["widgetTextScale"]?.let { YaazhSliderControls.updateSliderValue(it, selWidgetTextScale) }
         cycleValueViews["iconStyle"]?.text = iconStyleLabel()
-        cycleValueViews["wallpaperDim"]?.text = "$selWallpaperDim%"
+        sliderRows["wallpaperDim"]?.let { YaazhSliderControls.updateSliderValue(it, selWallpaperDim) }
         listOf(
             YaazhCustomAssets.SLOT_MONTH_BANNER,
             YaazhCustomAssets.SLOT_DAY_BANNER,
@@ -1130,10 +1157,12 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ).forEach { slot ->
             cycleValueViews["asset_$slot"]?.text = assetSlotStatusLabel(slot)
         }
-        cycleValueViews["widgetCount"]?.text = selWidgetCount.toString()
+        sliderRows["widgetCount"]?.let { YaazhSliderControls.updateSliderValue(it, selWidgetCount) }
         cycleValueViews["widgetCats"]?.text = widgetCategoryLabel()
         scaleSlots.forEach { slot ->
-            cycleValueViews["scale_${slot.key}"]?.text = "${scaleTemps[slot.key] ?: 100}%"
+            sliderRows["scale_${slot.key}"]?.let {
+                YaazhSliderControls.updateSliderValue(it, scaleTemps[slot.key] ?: 100)
+            }
         }
         colorSlots.forEach { slot ->
             val swatch = colorSwatchViews[slot.key] ?: return@forEach

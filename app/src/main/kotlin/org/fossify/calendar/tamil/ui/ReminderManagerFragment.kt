@@ -230,36 +230,40 @@ class ReminderManagerFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.remindersRecycler.layoutManager = LinearLayoutManager(requireContext())
-        binding.remindersTabUpcoming.setOnClickListener {
-            activeTab = TAB_UPCOMING
-            loadData()
-        }
-        binding.remindersTabCompleted.setOnClickListener {
-            activeTab = TAB_COMPLETED
-            loadData()
-        }
-        binding.remindersTabSnoozed.setOnClickListener {
-            activeTab = TAB_SNOOZED
-            loadData()
-        }
-        binding.remindersTabViratham.setOnClickListener {
-            activeTab = TAB_VIRATHAM
-            loadData()
-        }
-        binding.remindersTabPersonal.setOnClickListener {
-            activeTab = TAB_PERSONAL
-            loadData()
-        }
-        binding.remindersBackBtn.setOnClickListener {
-            (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
-        }
-        binding.remindersBuddyCard.setOnClickListener {
-            context?.let { ctx ->
-                startActivity(Intent(ctx, PocketBuddyActivity::class.java))
+        runCatching {
+            binding.remindersRecycler.layoutManager = LinearLayoutManager(view.context)
+            binding.remindersTabUpcoming.setOnClickListener {
+                activeTab = TAB_UPCOMING
+                loadData()
             }
+            binding.remindersTabCompleted.setOnClickListener {
+                activeTab = TAB_COMPLETED
+                loadData()
+            }
+            binding.remindersTabSnoozed.setOnClickListener {
+                activeTab = TAB_SNOOZED
+                loadData()
+            }
+            binding.remindersTabViratham.setOnClickListener {
+                activeTab = TAB_VIRATHAM
+                loadData()
+            }
+            binding.remindersTabPersonal.setOnClickListener {
+                activeTab = TAB_PERSONAL
+                loadData()
+            }
+            binding.remindersBackBtn.setOnClickListener {
+                (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
+            }
+            binding.remindersBuddyCard.setOnClickListener {
+                context?.let { ctx ->
+                    startActivity(Intent(ctx, PocketBuddyActivity::class.java))
+                }
+            }
+            binding.remindersAddNewBtn.setOnClickListener { context?.launchNewEventIntent() }
+        }.onFailure { err ->
+            context?.let { YaazhCrashLogger.record(it, "Reminders.onViewCreated", err) }
         }
-        binding.remindersAddNewBtn.setOnClickListener { context?.launchNewEventIntent() }
     }
 
     override fun onResume() {
@@ -269,6 +273,17 @@ class ReminderManagerFragment : Fragment() {
 
     private fun loadData() {
         val ctx = context ?: return
+        runCatching {
+            loadDataInternal(ctx)
+        }.onFailure { err ->
+            YaazhCrashLogger.record(ctx, "Reminders.loadData", err)
+            if (_binding != null) {
+                binding.remindersEmptyHint.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun loadDataInternal(ctx: Context) {
         val palette = YaazhThemeHelper.getPalette(ctx)
         YaazhArtworkHelper.applyWallpaperBackground(binding.remindersRoot, palette)
         binding.remindersTitle.text = YaazhLabels.pickCompact(ctx, "நினைவூட்டல்கள்", getString(R.string.reminders))
@@ -560,6 +575,14 @@ class ReminderManagerFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
+            runCatching {
+                bindItem(holder, position)
+            }.onFailure { err ->
+                YaazhCrashLogger.record(holder.binding.root.context, "Reminders.onBindViewHolder", err)
+            }
+        }
+
+        private fun bindItem(holder: Holder, position: Int) {
             val b = holder.binding
             YaazhThemeHelper.styleCard(b.reminderCard, palette)
             when (val item = items[position]) {
