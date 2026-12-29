@@ -36,13 +36,28 @@ internal object PocketBuddyStudioTabs {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (16 * d).toInt())
         }
+        appendCollectionSection(root, ctx, palette, selectedTheme, onFilterChanged, onCreateCustomCharm, onDataChanged)
+        return ScrollView(ctx).apply { addView(root) }
+    }
+
+    @Suppress("LongParameterList")
+    fun appendCollectionSection(
+        root: LinearLayout,
+        ctx: Context,
+        palette: YaazhThemeHelper.HeritagePalette,
+        selectedTheme: CharmTheme,
+        onFilterChanged: (CharmTheme) -> Unit,
+        onCreateCustomCharm: () -> Unit,
+        onDataChanged: () -> Unit,
+    ) {
+        val d = ctx.resources.displayMetrics.density
         val activeIds = BuddyStorage.activeCharmIds(ctx)
         root.addView(
             buildSectionHeaderRow(
                 ctx, palette,
                 "அதிர்ஷ்டப் பதக்கங்கள் (${activeIds.size}/4)",
                 "Lucky Charms (${activeIds.size}/4 hung)",
-                "+ சொந்தம்", "+ Custom", 0, onCreateCustomCharm
+                "+ சொந்தம்", "+ Custom", 12, onCreateCustomCharm
             )
         )
         root.addView(buildThemeFilterScroller(ctx, palette, selectedTheme, d, onFilterChanged))
@@ -55,7 +70,6 @@ internal object PocketBuddyStudioTabs {
             grid.addView(buildCharmGridCard(ctx, palette, charm, charm.id in activeIds, onDataChanged))
         }
         root.addView(grid)
-        return ScrollView(ctx).apply { addView(root) }
     }
 
     private fun buildThemeFilterScroller(
@@ -172,10 +186,10 @@ internal object PocketBuddyStudioTabs {
         onDataChanged()
     }
 
+    @Suppress("LongParameterList")
     fun buildBuddyTab(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
-        onMeetBuddy: () -> Unit,
         onCreateCustomBuddy: () -> Unit,
         onAddReminder: () -> Unit,
         onEditReminder: (BuddyReminderItem) -> Unit,
@@ -184,13 +198,32 @@ internal object PocketBuddyStudioTabs {
         val d = ctx.resources.displayMetrics.density
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (20 * d).toInt())
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (24 * d).toInt())
         }
+        val previewBox = android.widget.FrameLayout(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (220 * d).toInt()
+            ).apply { bottomMargin = (10 * d).toInt() }
+            YaazhThemeHelper.styleCard(this, palette, 18f)
+        }
+        val stage = ScreenBuddyStageView(ctx).apply {
+            onReminderComplete = {
+                ctx.toast(YaazhLabels.pickSettings(ctx, "சூப்பர் Buddy! ✨", "Completed! ✨"))
+            }
+        }
+        previewBox.addView(
+            stage,
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        root.addView(previewBox)
         root.addView(
             buildSectionHeaderRow(
                 ctx, palette,
                 "உங்கள் Screen Buddy", "Your Screen Buddy",
-                "+ சொந்த Buddy", "+ Custom", 0, onCreateCustomBuddy
+                "+ சொந்த Buddy", "+ Custom Buddy", 0, onCreateCustomBuddy
             )
         )
         val buddyStrip = LinearLayout(ctx).apply {
@@ -200,18 +233,36 @@ internal object PocketBuddyStudioTabs {
         val activeBuddy = BuddyStorage.activeBuddy(ctx)
         BuddyStorage.allBuddies(ctx).forEach { b ->
             val sel = b.id == activeBuddy.id
-            buddyStrip.addView(buildSingleBuddyCard(ctx, palette, b, sel, d, onMeetBuddy, onDataChanged))
+            buddyStrip.addView(buildSingleBuddyCard(ctx, palette, b, sel, d, {
+                stage.showGreetingEntrance()
+            }, onDataChanged))
         }
         root.addView(android.widget.HorizontalScrollView(ctx).apply {
             isHorizontalScrollBarEnabled = false
             addView(buddyStrip)
         })
         root.addView(
-            BuddyCustomCreatorDialogs.buildOutfitAndColorStrip(ctx, palette, d, onMeetBuddy, onDataChanged)
+            BuddyCustomCreatorDialogs.buildOutfitAndColorStrip(ctx, palette, d, {
+                stage.showGreetingEntrance()
+            }, onDataChanged)
+        )
+        root.addView(
+            org.fossify.calendar.tamil.ui.YaazhSliderControls.buildSliderRow(
+                ctx,
+                palette,
+                YaazhLabels.pickSettings(ctx, "Buddy அசைவு வேகம்", "Animation Speed"),
+                30,
+                150,
+                BuddyStorage.buddySpeedPercent(ctx),
+                "%"
+            ) { v ->
+                BuddyStorage.setBuddySpeedPercent(ctx, v)
+                stage.reloadFromStorage()
+            }
         )
         val streak = BuddyStorage.streakCount(ctx)
         root.addView(TextView(ctx).apply {
-            text = "🔥 " + YaazhLabels.pickCompact(ctx, "தொடர் சாதனை: $streak நாள்", "Habit Streak: $streak days")
+            text = "🔥 " + YaazhLabels.pickSettings(ctx, "தொடர் சாதனை: $streak நாள்", "Habit Streak: $streak days")
             textSize = 12.5f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(palette.headingColor)
@@ -221,9 +272,9 @@ internal object PocketBuddyStudioTabs {
         root.addView(
             PocketBuddyCustomizeBuilder.pillBtn(
                 ctx, palette,
-                "📖 சொந்த Buddy / Charm உருவாக்க வழிகாட்டி",
-                "📖 How to Create Custom Buddy & Charm Guide"
-            ) { BuddyCustomCreatorDialogs.showCreatorGuide(ctx) }
+                "🤖 சொந்த AI 3D Buddy உருவாக்குவது எப்படி? (Prompt Guide)",
+                "🤖 AI 2×2 Custom Buddy Guide & Copy Prompts"
+            ) { BuddyCustomAiCreatorHelper.showCreatorGuide(ctx) }
         )
         root.addView(
             buildSectionHeaderRow(
@@ -379,6 +430,26 @@ internal object PocketBuddyStudioTabs {
                 }
                 BuddyStorage.saveReminders(ctx, list)
                 BuddyReminderScheduler.rescheduleAll(ctx)
+            }
+        })
+        card.addView(TextView(ctx).apply {
+            text = "🗑️"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            minWidth = (42 * d).toInt()
+            minHeight = (42 * d).toInt()
+            setPadding((6 * d).toInt(), 0, (4 * d).toInt(), 0)
+            setOnClickListener {
+                android.app.AlertDialog.Builder(ctx)
+                    .setTitle(YaazhLabels.pickSettings(ctx, "நினைவூட்டலை நீக்கவா?", "Delete Reminder?"))
+                    .setMessage(YaazhLabels.pickCompact(ctx, item.titleTa, item.titleEn))
+                    .setPositiveButton(YaazhLabels.pickSettings(ctx, "நீக்கு", "Delete")) { _, _ ->
+                        BuddyStorage.deleteReminder(ctx, item.id)
+                        BuddyReminderScheduler.rescheduleAll(ctx)
+                        onChanged()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
             }
         })
         card.setOnClickListener { onEdit(item) }

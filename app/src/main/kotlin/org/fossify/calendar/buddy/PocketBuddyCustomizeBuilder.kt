@@ -12,6 +12,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
+import org.fossify.calendar.extensions.config
+import org.fossify.calendar.helpers.SETTINGS_LANG_EASY_HYBRID
+import org.fossify.calendar.helpers.SETTINGS_LANG_ENGLISH
+import org.fossify.calendar.helpers.SETTINGS_LANG_PURE_TAMIL
 import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.tamil.ui.YaazhSliderControls
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
@@ -36,6 +40,22 @@ internal object PocketBuddyCustomizeBuilder {
         }
         if (!Settings.canDrawOverlays(ctx)) {
             root.addView(buildOverlayPermissionBanner(ctx, palette))
+        }
+        sectionTitle(root, ctx, palette, "மொழி & பொது அமைப்புகள்", "Language & Studio Preferences")
+        addCycleRow(root, ctx, palette, "Studio & மெனு மொழி", "Studio & Menu Language", {
+            when (ctx.config.settingsLangStyle) {
+                SETTINGS_LANG_PURE_TAMIL -> "தமிழ் (Tamil)"
+                SETTINGS_LANG_ENGLISH -> "English"
+                else -> "English • தமிழ்"
+            }
+        }) {
+            val next = when (ctx.config.settingsLangStyle) {
+                SETTINGS_LANG_EASY_HYBRID -> SETTINGS_LANG_ENGLISH
+                SETTINGS_LANG_ENGLISH -> SETTINGS_LANG_PURE_TAMIL
+                else -> SETTINGS_LANG_EASY_HYBRID
+            }
+            ctx.config.settingsLangStyle = next
+            onDataChanged()
         }
         appendCharmsSection(root, ctx, palette, onOverlaySettingsChanged)
         appendBuddySection(root, ctx, palette, onDataChanged)
@@ -207,13 +227,12 @@ internal object PocketBuddyCustomizeBuilder {
                 25, 100, BuddyStorage.buddyOpacityPercent(ctx), "%"
             ) { v -> BuddyStorage.setBuddyOpacityPercent(ctx, v) }
         )
-        addCycleRow(root, ctx, palette, "வேகம்", "Walk / Fly Speed", {
-            when (BuddyStorage.buddySpeedMode(ctx)) {
-                0 -> YaazhLabels.pickCompact(ctx, "மெதுவாக", "Calm")
-                2 -> YaazhLabels.pickCompact(ctx, "வேகம்", "Lively")
-                else -> YaazhLabels.pickCompact(ctx, "இயல்பு", "Normal")
-            }
-        }) { BuddyStorage.setBuddySpeedMode(ctx, (BuddyStorage.buddySpeedMode(ctx) + 1) % 3) }
+        root.addView(
+            YaazhSliderControls.buildSliderRow(
+                ctx, palette, YaazhLabels.pickSettings(ctx, "Buddy அசைவு வேகம்", "Buddy Animation Speed"),
+                30, 150, BuddyStorage.buddySpeedPercent(ctx), "%"
+            ) { v -> BuddyStorage.setBuddySpeedPercent(ctx, v) }
+        )
         addCycleRow(root, ctx, palette, "பேச்சு அட்டை வடிவம்", "Speech Bubble Theme", {
             when (BuddyStorage.buddyBubbleStyle(ctx)) {
                 1 -> YaazhLabels.pickCompact(ctx, "கோவில் மரகதம்", "Temple Emerald")

@@ -119,146 +119,6 @@ internal object BuddyCustomCreatorDialogs {
             .show()
     }
 
-    fun showCustomBuddyDialog(
-        ctx: Context,
-        palette: YaazhThemeHelper.HeritagePalette,
-        onPickImage: ((String) -> Unit) -> Unit,
-        onSaved: (BuddyProfile) -> Unit,
-    ) {
-        val density = ctx.resources.displayMetrics.density
-        var motion = BuddyMotionStyle.PEACOCK_FLY
-        var aura = BuddyAuraStyle.GOLDEN_STARS
-        var frame = CharmFrameStyle.NONE_CUTOUT
-        var imgPath = ""
-        var walkImgPath = ""
-
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((18 * density).toInt(), (14 * density).toInt(), (18 * density).toInt(), (10 * density).toInt())
-        }
-        root.addView(TextView(ctx).apply {
-            text = YaazhLabels.pickSettings(
-                ctx,
-                "💡 குறிப்பு: வெள்ளை பின்னணி கொண்ட படங்களைத் தேர்ந்தெடுத்தால் தானாக cutout ஆகும்.",
-                "💡 Tip: Pick PNG or clean white-background art for crisp cutout."
-            )
-            textSize = 11.5f
-            setTextColor(palette.mutedTextColor)
-            setPadding(0, 0, 0, (6 * density).toInt())
-        })
-        val previewImg = ImageView(ctx).apply {
-            val s = (88 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        }
-        root.addView(previewImg)
-
-        val pickBtn = makeChipButton(ctx, palette, "1. பேசும் / முக்கியப் படம்", "1. Pick Stand / Talk Image")
-        val pickWalkBtn = makeChipButton(
-            ctx, palette, "2. நடக்கும் / பறக்கும் படம் (விருப்பம்)", "2. Walk / Fly Pose (Optional)"
-        )
-        root.addView(pickBtn)
-        root.addView(pickWalkBtn)
-
-        val nameInput = makeInput(ctx, palette, YaazhLabels.pickCompact(ctx, "Buddy பெயர்", "Buddy name"))
-        val greetInput = makeInput(ctx, palette, YaazhLabels.pickCompact(ctx, "அறிமுக பேச்சு", "Reminder greeting"))
-        val happyInput = makeInput(
-            ctx,
-            palette,
-            YaazhLabels.pickCompact(ctx, "முடித்தபின் பதில்", "Happy completion line")
-        )
-        root.addView(nameInput)
-        root.addView(greetInput)
-        root.addView(happyInput)
-
-        val frameRow = addCycleOption(root, ctx, palette, "வடிவம்", "Cutout / Frame") {
-            val list = CharmFrameStyle.entries
-            frame = list[(list.indexOf(frame) + 1) % list.size]
-            updateCharmPreview(previewImg, imgPath, frame)
-            YaazhLabels.pickCompact(ctx, frame.nameTa, frame.nameEn)
-        }
-        val motionRow = addCycleOption(root, ctx, palette, "அசைவு பாணி", "Motion Style") {
-            val list = BuddyMotionStyle.entries
-            motion = list[(list.indexOf(motion) + 1) % list.size]
-            YaazhLabels.pickCompact(ctx, motion.nameTa, motion.nameEn)
-        }
-        val auraRow = addCycleOption(root, ctx, palette, "ஒளி / துகள்கள்", "Particle Aura") {
-            val list = BuddyAuraStyle.entries
-            aura = list[(list.indexOf(aura) + 1) % list.size]
-            YaazhLabels.pickCompact(ctx, aura.nameTa, aura.nameEn)
-        }
-        frameRow.text = YaazhLabels.pickCompact(ctx, frame.nameTa, frame.nameEn)
-        motionRow.text = YaazhLabels.pickCompact(ctx, motion.nameTa, motion.nameEn)
-        auraRow.text = YaazhLabels.pickCompact(ctx, aura.nameTa, aura.nameEn)
-
-        pickBtn.setOnClickListener {
-            onPickImage { path ->
-                imgPath = path
-                updateCharmPreview(previewImg, imgPath, frame)
-            }
-        }
-        pickWalkBtn.setOnClickListener {
-            onPickImage { path ->
-                walkImgPath = path
-                pickWalkBtn.text = YaazhLabels.pickCompact(
-                    ctx, "2. Walk படம் சேர்க்கப்பட்டது ✓", "2. Walk Pose Added ✓"
-                )
-            }
-        }
-
-        val scroll = ScrollView(ctx).apply { addView(root) }
-        AlertDialog.Builder(ctx)
-            .setTitle(YaazhLabels.pickCompact(ctx, "புதிய Screen Buddy உருவாக்கு", "Create Custom Buddy"))
-            .setView(scroll)
-            .setPositiveButton(YaazhLabels.pickCompact(ctx, "சேமி", "Save")) { _, _ ->
-                saveCustomBuddyEntry(
-                    ctx, imgPath, walkImgPath, nameInput, greetInput, happyInput, frame, motion, aura, onSaved
-                )
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    @Suppress("LongParameterList")
-    private fun saveCustomBuddyEntry(
-        ctx: Context,
-        imgPath: String,
-        walkImgPath: String,
-        nameInput: EditText,
-        greetInput: EditText,
-        happyInput: EditText,
-        frame: CharmFrameStyle,
-        motion: BuddyMotionStyle,
-        aura: BuddyAuraStyle,
-        onSaved: (BuddyProfile) -> Unit,
-    ) {
-        if (imgPath.isBlank()) {
-            ctx.toast(YaazhLabels.pickCompact(ctx, "முதலில் ஒரு படத்தைத் தேர்வு செய்யவும்", "Pick a character image"))
-            return
-        }
-        val nm = nameInput.text.toString().trim().ifBlank { "My Buddy" }
-        val gr = greetInput.text.toString().trim().ifBlank { "ஹாய் Buddy! நேரம் ஆச்சு ✨" }
-        val hp = happyInput.text.toString().trim().ifBlank { "சூப்பர் Buddy! நலம் ✨" }
-        val buddy = BuddyProfile(
-            id = "custom_buddy_${System.currentTimeMillis()}",
-            nameTa = nm,
-            nameEn = nm,
-            taglineTa = "உங்கள் சொந்தத் தோழன்",
-            taglineEn = "Your custom companion",
-            customIdleFile = imgPath,
-            customMoveFile = walkImgPath,
-            frameStyle = frame,
-            motionStyle = motion,
-            auraStyle = aura,
-            defaultGreetTa = gr,
-            defaultGreetEn = gr,
-            happyReplyTa = hp,
-            happyReplyEn = hp,
-            isCustom = true
-        )
-        BuddyStorage.saveCustomBuddy(ctx, buddy)
-        onSaved(buddy)
-    }
-
     fun showReminderEditorDialog(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
@@ -354,7 +214,7 @@ internal object BuddyCustomCreatorDialogs {
         else -> YaazhLabels.pickCompact(ctx, "4 மணிக்கு ஒருமுறை", "Every 4 hrs")
     }
 
-    private fun updateCharmPreview(iv: ImageView, path: String, frame: CharmFrameStyle) {
+    internal fun updateCharmPreview(iv: ImageView, path: String, frame: CharmFrameStyle) {
         if (path.isBlank()) {
             iv.setImageResource(org.fossify.calendar.R.drawable.ic_yaazh_charm_studio)
             return
@@ -363,7 +223,7 @@ internal object BuddyCustomCreatorDialogs {
         iv.setImageBitmap(BuddyArtworkEngine.loadCharmBitmap(iv.context, dummy, 180))
     }
 
-    private fun makeChipButton(
+    internal fun makeChipButton(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
         ta: String,
@@ -388,7 +248,7 @@ internal object BuddyCustomCreatorDialogs {
         }
     }
 
-    private fun makeInput(ctx: Context, palette: YaazhThemeHelper.HeritagePalette, hintStr: String): EditText {
+    internal fun makeInput(ctx: Context, palette: YaazhThemeHelper.HeritagePalette, hintStr: String): EditText {
         val d = ctx.resources.displayMetrics.density
         return EditText(ctx).apply {
             hint = hintStr
@@ -407,7 +267,7 @@ internal object BuddyCustomCreatorDialogs {
         }
     }
 
-    private fun addCycleOption(
+    internal fun addCycleOption(
         parent: LinearLayout,
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
@@ -566,25 +426,4 @@ internal object BuddyCustomCreatorDialogs {
         }
     }
 
-    fun showCreatorGuide(ctx: Context) {
-        val body = YaazhLabels.pickSettings(
-            ctx,
-            "1) Home அல்லது Buddy tab-ல் '+ Custom' தட்டவும்.\n" +
-                "2) Gallery-லிருந்து உங்கள் படம் / cartoon / கடவுள் படத்தை எடுக்கவும் " +
-                "(வெள்ளைப் பின்னணி இருந்தால் தானாக நீங்கிவிடும்!).\n" +
-                "3) Custom Buddy-க்கு வரும் போது Walk/Fly படம் & பேசும் படம் " +
-                "இரண்டையும் தனித்தனியாகக் கொடுக்கலாம் (அல்லது 1 படமே போதும்).\n" +
-                "4) Charm Locket style (Gold, Lotus, Heart, Star), Entry Side, " +
-                "உடை நிறம் & Sound தேர்வு செய்து Save பண்ணுங்க!",
-            "1) Tap '+ Custom' in Home or Buddy tab.\n" +
-                "2) Pick any photo/sticker from your gallery (plain white background is auto-removed!).\n" +
-                "3) Optionally pick separate Walk/Fly + Talk poses for Custom Buddy, or just 1 photo.\n" +
-                "4) Choose Locket Frame, Entry Side, Outfit Color & Sound, then save!"
-        )
-        AlertDialog.Builder(ctx)
-            .setTitle(YaazhLabels.pickSettings(ctx, "உருவாக்கும் வழிகாட்டி", "Custom Buddy & Charm Guide"))
-            .setMessage(body)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
 }

@@ -61,6 +61,7 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
     var onCharmsReordered: ((List<String>) -> Unit)? = null
     var onClusterDragged: ((Float) -> Unit)? = null
     var onOverlayDragXDelta: ((Float) -> Unit)? = null
+    var onHitRectsUpdated: ((List<RectF>) -> Unit)? = null
     var isRahuCaution: Boolean = false
     var isOverlayMode: Boolean = false
 
@@ -124,7 +125,7 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         alphaMultiplier = BuddyStorage.charmOpacityPercent(ctx) / 100f
         gyroEnabled = BuddyStorage.isGyroSwayEnabled(ctx)
         locked = BuddyStorage.isCharmsLocked(ctx)
-        clusterCenterNorm = if (isOverlayMode) BuddyStorage.charmsXNorm(ctx) else 0.5f
+        clusterCenterNorm = 0.5f
 
         nodes.clear()
         val px = (76 * resources.displayMetrics.density * sizeMultiplier).toInt()
@@ -160,9 +161,27 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         val targets = if (index in nodes.indices) listOf(nodes[index]) else nodes
         targets.forEachIndexed { idx, n ->
             val sign = if (idx % 2 == 0) 1f else -1f
-            n.angularVel += sign * 0.24f
+            n.angularVel += sign * 0.14f
             triggerRitual(n, isFlick = true)
         }
+        kickPhysics()
+    }
+
+    fun triggerNodeTap(index: Int) {
+        val node = nodes.getOrNull(index) ?: return
+        if (node.charm.functionKind == CharmFunctionKind.FOCUS_TIMER) {
+            toggleFocusTimer()
+        }
+        node.angularVel = (node.angularVel + 0.08f).coerceIn(-0.18f, 0.18f)
+        triggerRitual(node, isFlick = false)
+        onCharmSelected?.invoke(node.charm)
+        kickPhysics()
+    }
+
+    fun nudgeNodeDrag(index: Int, dx: Float) {
+        val node = nodes.getOrNull(index) ?: return
+        node.angularVel = (-dx / 380f).coerceIn(-0.16f, 0.16f)
+        node.angleRad = (node.angleRad - dx / 480f).coerceIn(-0.45f, 0.45f)
         kickPhysics()
     }
 
@@ -211,12 +230,12 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
 
     private fun stepPhysics(): Boolean {
         var anyMoving = false
-        val targetTilt = if (gyroEnabled) gravityTiltX * 0.42f else 0f
+        val targetTilt = if (gyroEnabled) gravityTiltX * 0.28f else 0f
         nodes.forEach { n ->
             if (draggedIndex < 0 || nodes.getOrNull(draggedIndex) !== n) {
-                val springForce = -0.055f * (n.angleRad - targetTilt)
-                n.angularVel = (n.angularVel + springForce) * 0.945f
-                n.angleRad = (n.angleRad + n.angularVel).coerceIn(-0.85f, 0.85f)
+                val springForce = -0.032f * (n.angleRad - targetTilt)
+                n.angularVel = (n.angularVel + springForce) * 0.91f
+                n.angleRad = (n.angleRad + n.angularVel).coerceIn(-0.55f, 0.55f)
                 if (abs(n.angularVel) > 0.0015f || abs(n.angleRad - targetTilt) > 0.003f) {
                     anyMoving = true
                 }
@@ -258,14 +277,15 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             val dy = b.hitRect.centerY() - a.hitRect.centerY()
             val dist = sqrt(dx * dx + dy * dy)
             val relVel = a.angularVel - b.angularVel
-            val swinging = abs(a.angularVel) > 0.02f || abs(b.angularVel) > 0.02f
-            val closing = dist < minDist && (dx * relVel > 0f || swinging)
-            if (ax != 0f && bx != 0f && closing) {
-                val impulse = ((minDist - dist) / minDist).coerceIn(0.05f, 0.25f) * 0.28f
-                a.angularVel = (a.angularVel - impulse - abs(relVel) * 0.25f).coerceIn(-0.42f, 0.42f)
-                b.angularVel = (b.angularVel + impulse + abs(relVel) * 0.25f).coerceIn(-0.42f, 0.42f)
-                a.angleRad = (a.angleRad - 0.03f).coerceIn(-0.85f, 0.85f)
-                b.angleRad = (b.angleRad + 0.03f).coerceIn(-0.85f, 0.85f)
+            val swinging = abs(a.angularVel) > 0.025f || abs(b.angularVel) > 0.025f
+            val validPair = ax != 0f && bx != 0f
+            val approaching = dist < minDist && dx * relVel > 0.004f
+            if (validPair && approaching && swinging) {
+                val impulse = ((minDist - dist) / minDist).coerceIn(0.02f, 0.14f) * 0.09f
+                a.angularVel = (a.angularVel * 0.55f - impulse).coerceIn(-0.16f, 0.16f)
+                b.angularVel = (b.angularVel * 0.55f + impulse).coerceIn(-0.16f, 0.16f)
+                a.angleRad = (a.angleRad - 0.015f).coerceIn(-0.55f, 0.55f)
+                b.angleRad = (b.angleRad + 0.015f).coerceIn(-0.55f, 0.55f)
                 BuddySoundPlayer.playCollisionClink(context)
                 collided = true
             }
@@ -299,6 +319,9 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             drawIndexedNode(canvas, node, idx, startX, charmSize, baseCordLen, density)
         }
         drawSparkParticles(canvas)
+        if (isOverlayMode) {
+            onHitRectsUpdated?.invoke(nodes.map { RectF(it.hitRect) })
+        }
     }
 
     private fun drawIndexedNode(

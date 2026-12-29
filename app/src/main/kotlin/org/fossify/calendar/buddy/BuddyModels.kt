@@ -1,5 +1,7 @@
 package org.fossify.calendar.buddy
 
+import android.graphics.Bitmap
+
 enum class HangMode(val id: Int, val nameTa: String, val nameEn: String) {
     SEPARATE_STRINGS(0, "தனித் தனி", "Separate"),
     JOINED_TOGETHER(1, "ஒன்றாக", "Joined"),
@@ -137,6 +139,15 @@ data class BuddyOutfit(
     val drawableRes: Int = 0,
     val flyDrawableRes: Int = 0,
     val colorTint: Int = 0,
+    val spriteSheetRes: Int = 0,
+    val mirrorWalk2: Boolean = true,
+)
+
+data class BuddyStageFrames(
+    val walk1: Bitmap? = null,
+    val walk2: Bitmap? = null,
+    val stand: Bitmap? = null,
+    val happy: Bitmap? = null,
 )
 
 data class CharmItem(
@@ -171,7 +182,10 @@ data class BuddyProfile(
     val standDrawableRes: Int = 0,
     val customIdleFile: String = "",
     val customMoveFile: String = "",
+    val customWalk2File: String = "",
     val customHappyFile: String = "",
+    val isSpriteSheet2x2: Boolean = false,
+    val mirrorWalk2: Boolean = true,
     val outfits: List<BuddyOutfit> = emptyList(),
     val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
     val motionStyle: BuddyMotionStyle = BuddyMotionStyle.WALK_HOP,

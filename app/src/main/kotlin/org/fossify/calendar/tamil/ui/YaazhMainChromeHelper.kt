@@ -5,8 +5,11 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.view.Gravity
 import android.view.View
-import android.widget.PopupMenu
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.TextView
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.widget.TextViewCompat
 import org.fossify.calendar.R
@@ -22,15 +25,9 @@ import org.fossify.calendar.helpers.YEARLY_VIEW
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.beVisibleIf
 
+@Suppress("MagicNumber")
 internal object YaazhMainChromeHelper {
     private const val TAB_CALENDAR = 0
-    private const val ORDER_CHANGE_VIEW = 0
-    private const val ORDER_TODAY = 1
-    private const val ORDER_DATE = 2
-    private const val ORDER_FILTER = 3
-    private const val ORDER_SYNC = 4
-    private const val ORDER_SETTINGS = 5
-    private const val ORDER_ABOUT = 6
     private const val INACTIVE_NAV_ALPHA = 0.85f
     private const val ACTIVE_PILL_ALPHA = 0.18f
     private const val ACTIVE_PILL_CORNER_DP = 12f
@@ -157,25 +154,53 @@ internal object YaazhMainChromeHelper {
         anchor: View,
         onAction: (Int) -> Unit,
     ) {
-        val popup = PopupMenu(activity, anchor)
-        val menu = popup.menu
-        val changeTitle = YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view")
-        menu.add(0, R.id.change_view, ORDER_CHANGE_VIEW, changeTitle)
-        menu.add(0, R.id.go_to_today, ORDER_TODAY, YaazhLabels.pickCompact(activity, "இன்று செல்", "Go to today"))
+        val d = activity.resources.displayMetrics.density
+        val items = mutableListOf(
+            R.id.change_view to YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view"),
+            R.id.go_to_today to YaazhLabels.pickCompact(activity, "இன்று செல்", "Go to today")
+        )
         if (activity.config.storedView != EVENTS_LIST_VIEW) {
-            val goDateTitle = YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date")
-            menu.add(0, R.id.go_to_date, ORDER_DATE, goDateTitle)
+            items.add(R.id.go_to_date to YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date"))
         }
-        val filterTitle = YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars")
-        menu.add(0, R.id.filter, ORDER_FILTER, filterTitle)
-        val syncTitle = YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars")
-        menu.add(0, R.id.refresh_caldav_calendars, ORDER_SYNC, syncTitle)
-        menu.add(0, R.id.settings, ORDER_SETTINGS, YaazhLabels.pickCompact(activity, "அமைப்புகள்", "Settings"))
-        menu.add(0, R.id.about, ORDER_ABOUT, YaazhLabels.pickCompact(activity, "செயலி பற்றி", "About"))
-        popup.setOnMenuItemClickListener {
-            onAction(it.itemId)
+        items.add(R.id.filter to YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars"))
+        items.add(R.id.refresh_caldav_calendars to YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars"))
+        items.add(R.id.settings to YaazhLabels.pickCompact(activity, "அமைப்புகள்", "Settings"))
+        items.add(R.id.about to YaazhLabels.pickCompact(activity, "செயலி பற்றி", "About"))
+
+        val container = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFFFFFDF7.toInt())
+                cornerRadius = 16 * d
+                setStroke((1.3f * d).toInt().coerceAtLeast(1), 0xFFD4A23E.toInt())
+            }
+            elevation = 12f * d
+        }
+        val popup = PopupWindow(
+            container,
+            (218 * d).toInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT,
             true
+        ).apply {
+            isOutsideTouchable = true
+            elevation = 14f * d
         }
-        popup.show()
+        items.forEach { (id, title) ->
+            container.addView(TextView(activity).apply {
+                text = title
+                textSize = 14.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(0xFF133A26.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = (46 * d).toInt()
+                setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+                setOnClickListener {
+                    popup.dismiss()
+                    onAction(id)
+                }
+            })
+        }
+        popup.showAsDropDown(anchor, (-168 * d).toInt(), (4 * d).toInt())
     }
 }

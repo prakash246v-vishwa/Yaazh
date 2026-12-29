@@ -236,22 +236,47 @@ private fun Activity.showYaazhReminderDialog(
         }
     }
     items.add(RadioItem(REMINDER_CUSTOM_ID, YaazhLabels.pickCompact(this, "தனிப்பயன்...", "Custom...")))
-    if (showDuringDayOption) {
-        items.add(RadioItem(REMINDER_DURING_DAY_ID, YaazhLabels.pickCompact(this, "பகல் நேரத்தில்...", "During the day...")))
-    }
+    items.add(
+        RadioItem(
+            REMINDER_DURING_DAY_ID,
+            YaazhLabels.pickCompact(this, "⏰ சரியான அலாரம் நேரம்...", "⏰ Exact Alert Clock Time...")
+        )
+    )
     RadioGroupDialog(this, items, checkedId) { value ->
         when (value) {
             REMINDER_CUSTOM_ID -> CustomIntervalPickerDialog(this, currentSeconds) {
                 callback(it)
             }
             REMINDER_DURING_DAY_ID -> {
-                val absSeconds = kotlin.math.abs(currentSeconds)
+                val initMin = kotlin.math.abs(currentSeconds) / 60
+                val defaultHour = if (currentSeconds < -1) (initMin / 60).coerceIn(0, 23) else 8
+                val defaultMinute = if (currentSeconds < -1) (initMin % 60).coerceIn(0, 59) else 30
                 TimePickerDialog(
                     this,
                     getTimePickerDialogTheme(),
-                    { _, hourOfDay, minute -> callback(hourOfDay * -3600 + minute * -60) },
-                    (absSeconds / 3600).coerceIn(0, 23),
-                    ((absSeconds % 3600) / 60).coerceIn(0, 59),
+                    { _, hourOfDay, minute ->
+                        if (showDuringDayOption) {
+                            callback(hourOfDay * -3600 + minute * -60)
+                        } else {
+                            val eventStartDt = (this as? EventActivity)?.let { act ->
+                                act.getEventStartDateTimeForReminder()
+                            }
+                            if (eventStartDt != null) {
+                                val startMin = eventStartDt.hourOfDay * 60 + eventStartDt.minuteOfDay
+                                val pickedMin = hourOfDay * 60 + minute
+                                val diffMin = if (pickedMin <= startMin) {
+                                    startMin - pickedMin
+                                } else {
+                                    startMin + 1440 - pickedMin
+                                }
+                                callback(diffMin * 60)
+                            } else {
+                                callback(hourOfDay * -3600 + minute * -60)
+                            }
+                        }
+                    },
+                    defaultHour,
+                    defaultMinute,
                     baseConfig.use24HourFormat
                 ).show()
             }
@@ -277,8 +302,8 @@ private fun yaazhReminderLabel(context: Context, seconds: Int): String = when (s
 }
 
 private fun yaazhCustomReminderLabel(context: Context, seconds: Int): String {
-    if (seconds < 0) {
-        return YaazhLabels.pickCompact(context, "பகல் நேரத்தில்", "During the day")
+    if (seconds < -1) {
+        return YaazhLabels.reminderBefore(context, seconds / 60)
     }
     val minutes = seconds / 60
     return when {
@@ -1663,6 +1688,8 @@ class EventActivity : SimpleActivity() {
             updateAttendees()
         }
     }
+
+    fun getEventStartDateTimeForReminder() = mEventStartDateTime
 
     private fun showReminder1Dialog() {
         showYaazhReminderDialog(mReminder1Minutes, mIsAllDayEvent) {

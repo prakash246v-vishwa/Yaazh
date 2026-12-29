@@ -587,6 +587,16 @@ class ReminderManagerFragment : Fragment() {
             YaazhThemeHelper.styleCard(b.reminderCard, palette)
             when (val item = items[position]) {
                 is ReminderRow.EventRow -> {
+                    b.reminderItemTitle.text = YaazhEventTitleFormatter.displayTitle(b.root.context, item.event)
+                    b.reminderItemTitle.setTextColor(palette.textColor)
+                    b.reminderItemSubtitle.text = item.subtitle
+                    b.reminderItemSubtitle.setTextColor(palette.mutedTextColor)
+                    b.reminderItemSwitch.visibility = View.GONE
+                    b.reminderActionsRow.visibility = if (item.isCompleted) View.GONE else View.VISIBLE
+                    b.reminderSnoozeBtn.setOnClickListener { onSnoozeEvent(item.event) }
+                    b.reminderCompleteBtn.setOnClickListener { onCompleteEvent(item.event) }
+                    b.root.setOnClickListener { onEventClick(item.event) }
+
                     val categoryIconRes = YaazhEventCategoryIcons.iconResForType(item.event.yaazhEventType)
                     val prefIconRes = YaazhEventIconPrefs.iconForTitle(b.root.context, item.event.title)
                     val eventIconRes = when {
@@ -605,25 +615,12 @@ class ReminderManagerFragment : Fragment() {
                             eventIconRes,
                             palette.isDark
                         )
-                    }.onFailure { b.reminderItemIcon.setImageResource(eventIconRes) }
-                    b.reminderItemTitle.text = YaazhEventTitleFormatter.displayTitle(b.root.context, item.event)
-                    b.reminderItemTitle.setTextColor(palette.textColor)
-                    b.reminderItemSubtitle.text = item.subtitle
-                    b.reminderItemSubtitle.setTextColor(palette.mutedTextColor)
-                    b.reminderItemSwitch.visibility = View.GONE
-                    b.reminderActionsRow.visibility = if (item.isCompleted) View.GONE else View.VISIBLE
-                    b.reminderSnoozeBtn.setOnClickListener { onSnoozeEvent(item.event) }
-                    b.reminderCompleteBtn.setOnClickListener { onCompleteEvent(item.event) }
-                    b.root.setOnClickListener { onEventClick(item.event) }
+                    }.onFailure {
+                        runCatching { b.reminderItemIcon.setImageResource(R.drawable.art_yaazh_bell) }
+                    }
                 }
 
                 is ReminderRow.VirathamRow -> {
-                    val iconRes = YaazhOccasionArtworkRegistry.resolveVirathamType(item.entity.typeKey)
-                        ?.illustrationRes
-                        ?: R.drawable.ic_occ_fallback_viratham
-                    runCatching {
-                        YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, iconRes)
-                    }.onFailure { b.reminderItemIcon.setImageResource(iconRes) }
                     b.reminderItemTitle.text = item.title
                     b.reminderItemTitle.setTextColor(palette.textColor)
                     b.reminderItemSubtitle.text = item.subtitle
@@ -636,6 +633,15 @@ class ReminderManagerFragment : Fragment() {
                         onVirathamToggle(item.entity, isChecked)
                     }
                     b.root.setOnClickListener { onVirathamClick(item.entity.typeKey) }
+
+                    val iconRes = YaazhOccasionArtworkRegistry.resolveVirathamType(item.entity.typeKey)
+                        ?.illustrationRes
+                        ?: R.drawable.ic_occ_fallback_viratham
+                    runCatching {
+                        YaazhArtworkHelper.applyOccasionArtwork(b.reminderItemIcon, iconRes)
+                    }.onFailure {
+                        runCatching { b.reminderItemIcon.setImageResource(R.drawable.ic_occ_fallback_viratham) }
+                    }
                 }
             }
         }

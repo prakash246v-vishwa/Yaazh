@@ -213,9 +213,6 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 startActivity(Intent(ctx, org.fossify.calendar.buddy.PocketBuddyActivity::class.java))
             }
         }
-        binding.monthSettingsBtn.setOnClickListener {
-            startActivity(Intent(requireContext(), SettingsActivity::class.java))
-        }
         binding.monthMoreMenuBtn.setOnClickListener { view ->
             (activity as? MainActivity)?.openCalendarMenuPopup(view)
         }

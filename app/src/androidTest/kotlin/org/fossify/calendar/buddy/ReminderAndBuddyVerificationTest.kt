@@ -14,6 +14,7 @@ import org.fossify.calendar.extensions.eventsDB
 import org.fossify.calendar.helpers.YEAR
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.ui.YaazhCrashLogger
+import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
 import org.joda.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -126,7 +127,52 @@ class ReminderAndBuddyVerificationTest {
     }
 
     @Test
-    fun pocketBuddyStudioRendersAllFiveTabsAndPersistsCustomItems() {
+    fun staleEventIconPrefsAndMultiFrameBuddiesWorkSafely() {
+        val prefs = context.getSharedPreferences("yaazh_event_categories", Context.MODE_PRIVATE)
+        prefs.edit().putInt("icon_title_StaleCrashTest", 0x7fff9999).commit()
+        assertEquals(0, YaazhEventIconPrefs.iconForTitle(context, "StaleCrashTest"))
+
+        prefs.edit().putInt("icon_title_WrongTypeTest", R.string.app_name).commit()
+        assertEquals(0, YaazhEventIconPrefs.iconForTitle(context, "WrongTypeTest"))
+
+        YaazhEventIconPrefs.saveIconForTitle(context, "ValidIconTest", R.drawable.art_yaazh_bell)
+        assertEquals(R.drawable.art_yaazh_bell, YaazhEventIconPrefs.iconForTitle(context, "ValidIconTest"))
+
+        val aqua = BuddyCatalog.builtInBuddies.first { it.id == "aqua_girl" }
+        val aquaFrames = BuddyArtworkEngine.loadBuddyStageFrames(context, aqua, 240)
+        assertNotNull(aquaFrames.walk1)
+        assertNotNull(aquaFrames.walk2)
+        assertNotNull(aquaFrames.stand)
+        assertNotNull(aquaFrames.happy)
+
+        val kavin = BuddyCatalog.builtInBuddies.first { it.id == "kavin" }
+        val kavinFrames = BuddyArtworkEngine.loadBuddyStageFrames(context, kavin, 240)
+        assertNotNull(kavinFrames.walk1)
+        assertNotNull(kavinFrames.walk2)
+        assertNotNull(kavinFrames.stand)
+        assertNotNull(kavinFrames.happy)
+
+        BuddyStorage.setBuddySpeedPercent(context, 42)
+        assertEquals(42, BuddyStorage.buddySpeedPercent(context))
+        BuddyStorage.setBuddySpeedPercent(context, 5)
+        assertEquals(30, BuddyStorage.buddySpeedPercent(context))
+        val tmpRem = BuddyReminderItem(
+            id = "test_del_rem",
+            titleTa = "Test",
+            titleEn = "Test",
+            messageTa = "Hi",
+            messageEn = "Hi",
+            hour = 9,
+            minute = 0
+        )
+        BuddyStorage.saveReminders(context, BuddyStorage.allReminders(context) + tmpRem)
+        assertTrue(BuddyStorage.allReminders(context).any { it.id == "test_del_rem" })
+        BuddyStorage.deleteReminder(context, "test_del_rem")
+        assertFalse(BuddyStorage.allReminders(context).any { it.id == "test_del_rem" })
+    }
+
+    @Test
+    fun pocketBuddyStudioRendersAllFourTabsAndPersistsCustomItems() {
         val customCharm = CharmItem(
             id = "test_custom_charm",
             nameTa = "என் யாழ்",
@@ -149,6 +195,8 @@ class ReminderAndBuddyVerificationTest {
             taglineEn = "Custom",
             motionStyle = BuddyMotionStyle.WALK_HOP,
             auraStyle = BuddyAuraStyle.GOLDEN_STARS,
+            isSpriteSheet2x2 = true,
+            mirrorWalk2 = true,
             accentColor = 0xFF0A4D3C.toInt(),
             defaultGreetTa = "வணக்கம்",
             defaultGreetEn = "Hello",
@@ -179,11 +227,10 @@ class ReminderAndBuddyVerificationTest {
 
         ActivityScenario.launch(PocketBuddyActivity::class.java).use { scenario ->
             val shots = mapOf(
-                0 to "buddy_studio_home.png",
-                1 to "buddy_studio_collection.png",
-                2 to "buddy_studio_buddy.png",
-                3 to "buddy_studio_unwind.png",
-                4 to "buddy_studio_customize.png"
+                0 to "buddy_studio_charms.png",
+                1 to "buddy_studio_buddy.png",
+                2 to "buddy_studio_unwind.png",
+                3 to "buddy_studio_settings.png"
             )
             shots.forEach { (tab, filename) ->
                 scenario.onActivity { activity ->
