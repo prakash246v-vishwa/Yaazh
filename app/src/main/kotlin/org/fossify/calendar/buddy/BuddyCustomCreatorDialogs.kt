@@ -520,28 +520,42 @@ internal object BuddyCustomCreatorDialogs {
             setPadding(0, 0, (8 * d).toInt(), 0)
         })
         BuddyCatalog.dressColorOptions.forEach { (_, _, col) ->
-            val sel = activeColor == col
-            val dot = android.view.View(ctx).apply {
-                val s = (28 * d).toInt()
-                layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = (6 * d).toInt() }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (col == 0) Color.WHITE else col)
-                    val strokeColor = if (sel) palette.accentColor else palette.borderColor
-                    setStroke(((if (sel) 3f else 1.2f) * d).toInt().coerceAtLeast(1), strokeColor)
-                }
-                setOnClickListener {
-                    BuddyStorage.setBuddyDressColor(ctx, buddy.id, col)
-                    BuddyArtworkEngine.clearCache()
-                    onMeetBuddy()
-                    onDataChanged()
-                }
-            }
+            val dot = makeDressColorDot(ctx, buddy, palette, d, col, activeColor == col, onMeetBuddy, onDataChanged)
             colorRow.addView(dot)
         }
         return android.widget.HorizontalScrollView(ctx).apply {
             isHorizontalScrollBarEnabled = false
             addView(colorRow)
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun makeDressColorDot(
+        ctx: Context,
+        buddy: BuddyProfile,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        col: Int,
+        sel: Boolean,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): android.view.View {
+        val bg = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (col == 0) Color.WHITE else col)
+            val strokeColor = if (sel) palette.accentColor else palette.borderColor
+            setStroke(((if (sel) 3f else 1.2f) * d).toInt().coerceAtLeast(1), strokeColor)
+        }
+        return android.view.View(ctx).apply {
+            val s = (28 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = (6 * d).toInt() }
+            background = bg
+            setOnClickListener {
+                BuddyStorage.setBuddyDressColor(ctx, buddy.id, col)
+                BuddyArtworkEngine.clearCache()
+                onMeetBuddy()
+                onDataChanged()
+            }
         }
     }
 
