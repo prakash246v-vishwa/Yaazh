@@ -35,27 +35,14 @@ internal object PocketBuddyStudioTabs {
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (16 * d).toInt())
         }
         val activeIds = BuddyStorage.activeCharmIds(ctx)
-        val headerRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        headerRow.addView(TextView(ctx).apply {
-            text = YaazhLabels.pickCompact(
-                ctx,
+        root.addView(
+            buildSectionHeaderRow(
+                ctx, palette,
                 "அதிர்ஷ்டப் பதக்கங்கள் (${activeIds.size}/4)",
-                "Lucky Charms (${activeIds.size}/4 hung)"
+                "Lucky Charms (${activeIds.size}/4 hung)",
+                "+ சொந்தம்", "+ Custom", 0, onCreateCustomCharm
             )
-            textSize = 15.5f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(palette.headingColor)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        headerRow.addView(
-            PocketBuddyCustomizeBuilder.pillBtn(ctx, palette, "+ சொந்தம்", "+ Custom") {
-                onCreateCustomCharm()
-            }
         )
-        root.addView(headerRow)
         root.addView(buildThemeFilterScroller(ctx, palette, selectedTheme, d, onFilterChanged))
 
         val filtered = BuddyStorage.allCharms(ctx).filter {
@@ -197,7 +184,13 @@ internal object PocketBuddyStudioTabs {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (20 * d).toInt())
         }
-        root.addView(buildBuddyHeaderRow(ctx, palette, onCreateCustomBuddy))
+        root.addView(
+            buildSectionHeaderRow(
+                ctx, palette,
+                "உங்கள் Screen Buddy", "Your Screen Buddy",
+                "+ சொந்த Buddy", "+ Custom", 0, onCreateCustomBuddy
+            )
+        )
         root.addView(buildBuddyPickerStrip(ctx, palette, d, onMeetBuddy, onDataChanged))
         val streak = BuddyStorage.streakCount(ctx)
         root.addView(TextView(ctx).apply {
@@ -208,33 +201,42 @@ internal object PocketBuddyStudioTabs {
             setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
             YaazhThemeHelper.styleElevatedBox(this, palette, 12f)
         })
-        root.addView(buildRemindersHeaderRow(ctx, palette, d, onAddReminder))
+        root.addView(
+            buildSectionHeaderRow(
+                ctx, palette,
+                "நாளாந்த ஸ்மார்ட் நினைவூட்டல்கள்", "Smart Habit Reminders",
+                "+ புதியது", "+ Add", 14, onAddReminder
+            )
+        )
         BuddyStorage.allReminders(ctx).forEach { r ->
             root.addView(buildReminderCard(ctx, palette, r, onEditReminder, onDataChanged))
         }
         return ScrollView(ctx).apply { addView(root) }
     }
 
-    private fun buildBuddyHeaderRow(
+    private fun buildSectionHeaderRow(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
-        onCreateCustomBuddy: () -> Unit,
+        titleTa: String,
+        titleEn: String,
+        btnTa: String,
+        btnEn: String,
+        topPadDp: Int,
+        onAction: () -> Unit,
     ): LinearLayout {
+        val d = ctx.resources.displayMetrics.density
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            if (topPadDp > 0) setPadding(0, (topPadDp * d).toInt(), 0, (6 * d).toInt())
             addView(TextView(ctx).apply {
-                text = YaazhLabels.pickCompact(ctx, "உங்கள் Screen Buddy", "Your Screen Buddy")
+                text = YaazhLabels.pickCompact(ctx, titleTa, titleEn)
                 textSize = 15.5f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(palette.headingColor)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
-            addView(
-                PocketBuddyCustomizeBuilder.pillBtn(ctx, palette, "+ சொந்த Buddy", "+ Custom") {
-                    onCreateCustomBuddy()
-                }
-            )
+            addView(PocketBuddyCustomizeBuilder.pillBtn(ctx, palette, btnTa, btnEn) { onAction() })
         }
     }
 
@@ -313,27 +315,6 @@ internal object PocketBuddyStudioTabs {
             }
         }
         return card
-    }
-
-    private fun buildRemindersHeaderRow(
-        ctx: Context,
-        palette: YaazhThemeHelper.HeritagePalette,
-        d: Float,
-        onAddReminder: () -> Unit,
-    ): LinearLayout {
-        return LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (14 * d).toInt(), 0, (6 * d).toInt())
-            addView(TextView(ctx).apply {
-                text = YaazhLabels.pickCompact(ctx, "நாளாந்த ஸ்மார்ட் நினைவூட்டல்கள்", "Smart Habit Reminders")
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(palette.headingColor)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(PocketBuddyCustomizeBuilder.pillBtn(ctx, palette, "+ புதியது", "+ Add") { onAddReminder() })
-        }
     }
 
     private fun buildReminderCard(
