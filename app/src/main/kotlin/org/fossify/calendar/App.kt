@@ -7,6 +7,7 @@ import org.fossify.calendar.extensions.hasDummyAlarm
 import org.fossify.calendar.google.GoogleSyncWorker
 import org.fossify.calendar.helpers.THEME_MODE_LIGHT
 import org.fossify.calendar.jobs.AppStartupWorker
+import org.fossify.calendar.tamil.ui.YaazhCrashLogger
 import org.fossify.calendar.tamil.ui.YaazhLocaleHelper
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.FossifyApp

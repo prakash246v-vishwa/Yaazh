@@ -451,38 +451,63 @@ internal object BuddyCustomCreatorDialogs {
             setPadding(0, (4 * d).toInt(), 0, (10 * d).toInt())
         }
         if (activeBuddy.outfits.isNotEmpty()) {
-            val activeOutfit = BuddyStorage.buddyOutfitId(ctx, activeBuddy.id)
-            val strip = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-            activeBuddy.outfits.forEachIndexed { idx, outfit ->
-                val sel = activeOutfit == outfit.id || (activeOutfit.isBlank() && idx == 0)
-                strip.addView(TextView(ctx).apply {
-                    text = YaazhLabels.pickCompact(ctx, outfit.nameTa, outfit.nameEn)
-                    textSize = 11.5f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (sel) palette.pillTextColor else palette.textColor)
-                    setPadding((11 * d).toInt(), (6 * d).toInt(), (11 * d).toInt(), (6 * d).toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginEnd = (6 * d).toInt() }
-                    if (sel) {
-                        YaazhThemeHelper.stylePill(this, palette, 14f)
-                    } else {
-                        YaazhThemeHelper.styleCard(this, palette, 14f)
-                    }
-                    setOnClickListener {
-                        BuddyStorage.setBuddyOutfitId(ctx, activeBuddy.id, outfit.id)
-                        BuddyArtworkEngine.clearCache()
-                        onMeetBuddy()
-                        onDataChanged()
-                    }
-                })
-            }
-            wrapper.addView(android.widget.HorizontalScrollView(ctx).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(strip)
+            wrapper.addView(buildOutfitSelectorRow(ctx, activeBuddy, palette, d, onMeetBuddy, onDataChanged))
+        }
+        wrapper.addView(buildDressColorRow(ctx, activeBuddy, palette, d, onMeetBuddy, onDataChanged))
+        return wrapper
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildOutfitSelectorRow(
+        ctx: Context,
+        buddy: BuddyProfile,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): android.widget.HorizontalScrollView {
+        val activeOutfit = BuddyStorage.buddyOutfitId(ctx, buddy.id)
+        val strip = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        buddy.outfits.forEachIndexed { idx, outfit ->
+            val sel = activeOutfit == outfit.id || (activeOutfit.isBlank() && idx == 0)
+            strip.addView(TextView(ctx).apply {
+                text = YaazhLabels.pickCompact(ctx, outfit.nameTa, outfit.nameEn)
+                textSize = 11.5f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (sel) palette.pillTextColor else palette.textColor)
+                setPadding((11 * d).toInt(), (6 * d).toInt(), (11 * d).toInt(), (6 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (6 * d).toInt() }
+                if (sel) {
+                    YaazhThemeHelper.stylePill(this, palette, 14f)
+                } else {
+                    YaazhThemeHelper.styleCard(this, palette, 14f)
+                }
+                setOnClickListener {
+                    BuddyStorage.setBuddyOutfitId(ctx, buddy.id, outfit.id)
+                    BuddyArtworkEngine.clearCache()
+                    onMeetBuddy()
+                    onDataChanged()
+                }
             })
         }
-        val activeColor = BuddyStorage.buddyDressColor(ctx, activeBuddy.id)
+        return android.widget.HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(strip)
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildDressColorRow(
+        ctx: Context,
+        buddy: BuddyProfile,
+        palette: YaazhThemeHelper.HeritagePalette,
+        d: Float,
+        onMeetBuddy: () -> Unit,
+        onDataChanged: () -> Unit,
+    ): android.widget.HorizontalScrollView {
+        val activeColor = BuddyStorage.buddyDressColor(ctx, buddy.id)
         val colorRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -506,7 +531,7 @@ internal object BuddyCustomCreatorDialogs {
                     setStroke(((if (sel) 3f else 1.2f) * d).toInt().coerceAtLeast(1), strokeColor)
                 }
                 setOnClickListener {
-                    BuddyStorage.setBuddyDressColor(ctx, activeBuddy.id, col)
+                    BuddyStorage.setBuddyDressColor(ctx, buddy.id, col)
                     BuddyArtworkEngine.clearCache()
                     onMeetBuddy()
                     onDataChanged()
@@ -514,11 +539,10 @@ internal object BuddyCustomCreatorDialogs {
             }
             colorRow.addView(dot)
         }
-        wrapper.addView(android.widget.HorizontalScrollView(ctx).apply {
+        return android.widget.HorizontalScrollView(ctx).apply {
             isHorizontalScrollBarEnabled = false
             addView(colorRow)
-        })
-        return wrapper
+        }
     }
 
     fun showCreatorGuide(ctx: Context) {

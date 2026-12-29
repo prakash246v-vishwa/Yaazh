@@ -430,17 +430,17 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
 
     private fun detectReminderProp(id: String?, header: String, msg: String): String {
         val combo = "${id.orEmpty()} $header $msg".lowercase()
-        return when {
-            "water" in combo || "தண்ணீர்" in combo -> "💧"
-            "study" in combo || "படிப்" in combo || "focus" in combo -> "📚"
-            "exercise" in combo || "உடற்" in combo || "stretch" in combo -> "💪"
-            "eye" in combo || "கண்" in combo -> "👀"
-            "sleep" in combo || "தூங்" in combo -> "🌙"
-            "break" in combo || "ஓய்வு" in combo -> "☕"
-            "birth" in combo || "பிறந்த" in combo -> "🎂"
-            "temple" in combo || "கோவில்" in combo || "விரத" in combo -> "🪔"
-            else -> ""
-        }
+        val propRules = listOf(
+            listOf("water", "தண்ணீர்") to "💧",
+            listOf("study", "படிப்", "focus") to "📚",
+            listOf("exercise", "உடற்", "stretch") to "💪",
+            listOf("eye", "கண்") to "👀",
+            listOf("sleep", "தூங்") to "🌙",
+            listOf("break", "ஓய்வு") to "☕",
+            listOf("birth", "பிறந்த") to "🎂",
+            listOf("temple", "கோவில்", "விரத") to "🪔"
+        )
+        return propRules.firstOrNull { (keys, _) -> keys.any { it in combo } }?.second.orEmpty()
     }
 
     private fun computeMotionOffset(density: Float): Pair<Float, Float> {

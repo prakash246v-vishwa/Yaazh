@@ -259,8 +259,10 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             val dx = bx - ax
             val dy = by - ay
             val dist = sqrt(dx * dx + dy * dy)
+            if (dist >= minDist) continue
             val relVel = a.angularVel - b.angularVel
-            if (dist < minDist && (dx * relVel > 0f || abs(a.angularVel) > 0.02f || abs(b.angularVel) > 0.02f)) {
+            val swinging = abs(a.angularVel) > 0.02f || abs(b.angularVel) > 0.02f
+            if (dx * relVel > 0f || swinging) {
                 val impulse = ((minDist - dist) / minDist).coerceIn(0.05f, 0.25f) * 0.28f
                 a.angularVel = (a.angularVel - impulse - abs(relVel) * 0.25f).coerceIn(-0.42f, 0.42f)
                 b.angularVel = (b.angularVel + impulse + abs(relVel) * 0.25f).coerceIn(-0.42f, 0.42f)
@@ -563,10 +565,10 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
                 System.currentTimeMillis() - downTimeMs > 260L &&
                 hangMode == HangMode.JOINED_TOGETHER
             if (heldLong) draggingWholeCluster = true
-            if (isOverlayMode && onOverlayDragXDelta != null &&
-                (draggingWholeCluster || hangMode == HangMode.JOINED_TOGETHER || nodes.size == 1)
-            ) {
-                onOverlayDragXDelta?.invoke(dx)
+            val moveWindow = draggingWholeCluster || hangMode == HangMode.JOINED_TOGETHER || nodes.size == 1
+            val overlayDragCb = onOverlayDragXDelta
+            if (isOverlayMode && overlayDragCb != null && moveWindow) {
+                overlayDragCb.invoke(dx)
                 node.angularVel = (-dx / 240f).coerceIn(-0.35f, 0.35f)
             } else if (draggingWholeCluster) {
                 clusterCenterNorm = (x / width.coerceAtLeast(1)).coerceIn(0.08f, 0.92f)

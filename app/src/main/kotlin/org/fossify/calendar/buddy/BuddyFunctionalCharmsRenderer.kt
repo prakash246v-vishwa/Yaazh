@@ -153,8 +153,8 @@ internal object BuddyFunctionalCharmsRenderer {
         if (cachedEpochDay != epochDay) {
             cachedEpochDay = epochDay
             val td = TamilDateCalculator.computeTamilDate(LocalDate.now(), CityRepository.getSelectedCity(ctx))
-            cachedTamilDay = td.day
-            cachedTamilMonth = td.month.nameTa.take(4)
+            cachedTamilDay = td.dayOfMonth
+            cachedTamilMonth = td.month.ta.take(4)
         }
         val r = half * 0.74f
         fillPaint.color = 0xFF0B442E.toInt()
