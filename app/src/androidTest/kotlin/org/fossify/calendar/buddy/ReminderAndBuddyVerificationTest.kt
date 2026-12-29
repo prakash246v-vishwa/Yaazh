@@ -31,10 +31,10 @@ class ReminderAndBuddyVerificationTest {
 
     @After
     fun cleanUp() {
-        insertedIds.forEach { id ->
-            runCatching { context.eventsDB.deleteEventsWithIds(listOf(id)) }
+        if (insertedIds.isNotEmpty()) {
+            runCatching { context.eventsDB.deleteEvents(insertedIds) }
+            insertedIds.clear()
         }
-        insertedIds.clear()
     }
 
     private fun insertEvent(event: Event): Long {
