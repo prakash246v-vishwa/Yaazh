@@ -21,6 +21,7 @@ import android.view.View
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -148,10 +149,10 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         val count = nodes.size.coerceAtLeast(1)
         val charmSize = 66f * density * sizeMultiplier
         val baseCordLen = 76f * density * lengthMultiplier
-        val spreadW = (charmSize * 1.25f) * count + 64f * density
-        val maxH = baseCordLen + count * charmSize * 0.45f + charmSize + 40f * density
-        return spreadW.toInt().coerceAtLeast((116 * density).toInt()) to
-            maxH.toInt().coerceAtLeast((160 * density).toInt())
+        val spreadW = charmSize * (1f + (count - 1) * 1.12f) + 20f * density
+        val maxH = baseCordLen + count * charmSize * 0.44f + charmSize + 34f * density
+        return spreadW.toInt().coerceAtLeast((106 * density).toInt()) to
+            maxH.toInt().coerceAtLeast((150 * density).toInt())
     }
 
     fun giveFlick(index: Int = -1) {
@@ -277,9 +278,18 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         if (nodes.isEmpty() || width == 0 || height == 0) return
 
         val density = resources.displayMetrics.density
-        val charmSize = 66f * density * sizeMultiplier
-        val baseCordLen = (if (isOverlayMode) 76f else 112f) * density * lengthMultiplier
-        val span = (charmSize * 1.15f) * (nodes.size - 1).coerceAtLeast(1)
+        val count = nodes.size
+        val rawSize = 66f * density * sizeMultiplier
+        val maxAllowW = (width - 14f * density).coerceAtLeast(60f)
+        val maxPerSlot = if (count > 1) maxAllowW / (1f + (count - 1) * 1.12f) else maxAllowW
+        val charmSize = min(rawSize, maxPerSlot)
+        val rawCordLen = (if (isOverlayMode) 76f else 104f) * density * lengthMultiplier
+        val baseCordLen = if (isOverlayMode) {
+            rawCordLen
+        } else {
+            min(rawCordLen, (height - charmSize - 18f * density).coerceAtLeast(30f * density))
+        }
+        val span = (charmSize * 1.12f) * (count - 1).coerceAtLeast(1)
         val startX = (width * clusterCenterNorm) - span / 2f
 
         if (hangMode == HangMode.CRADLE && nodes.size >= 2) {
@@ -320,7 +330,7 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         return when {
             hangMode == HangMode.JOINED_TOGETHER -> width * clusterCenterNorm
             draggedIndex == idx && !draggingWholeCluster -> node.anchorX
-            else -> startX + idx * charmSize * 1.15f
+            else -> startX + idx * charmSize * 1.12f
         }
     }
 

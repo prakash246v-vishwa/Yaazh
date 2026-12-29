@@ -451,19 +451,30 @@ internal object BuddyCustomCreatorDialogs {
             setPadding(0, (4 * d).toInt(), 0, (10 * d).toInt())
         }
         if (activeBuddy.outfits.isNotEmpty()) {
-            wrapper.addView(buildOutfitSelectorRow(ctx, activeBuddy, palette, d, onMeetBuddy, onDataChanged))
+            wrapper.addView(buildOutfitSelectorRow(ctx, activeBuddy, palette, d, onDataChanged))
         }
-        wrapper.addView(buildDressColorRow(ctx, activeBuddy, palette, d, onMeetBuddy, onDataChanged))
+        wrapper.addView(buildDressColorRow(ctx, activeBuddy, palette, d, onDataChanged))
+        wrapper.addView(TextView(ctx).apply {
+            text = YaazhLabels.pickCompact(ctx, "▶ இந்த Buddy & உடையுடன் வரவேற்க", "▶ Preview Entry Animation")
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(palette.headingColor)
+            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * d).toInt() }
+            YaazhThemeHelper.styleCard(this, palette, 14f)
+            setOnClickListener { onMeetBuddy() }
+        })
         return wrapper
     }
 
-    @Suppress("LongParameterList")
     private fun buildOutfitSelectorRow(
         ctx: Context,
         buddy: BuddyProfile,
         palette: YaazhThemeHelper.HeritagePalette,
         d: Float,
-        onMeetBuddy: () -> Unit,
         onDataChanged: () -> Unit,
     ): android.widget.HorizontalScrollView {
         val activeOutfit = BuddyStorage.buddyOutfitId(ctx, buddy.id)
@@ -486,8 +497,8 @@ internal object BuddyCustomCreatorDialogs {
                 }
                 setOnClickListener {
                     BuddyStorage.setBuddyOutfitId(ctx, buddy.id, outfit.id)
+                    BuddyStorage.setBuddyDressColor(ctx, buddy.id, 0)
                     BuddyArtworkEngine.clearCache()
-                    onMeetBuddy()
                     onDataChanged()
                 }
             })
@@ -498,13 +509,11 @@ internal object BuddyCustomCreatorDialogs {
         }
     }
 
-    @Suppress("LongParameterList")
     private fun buildDressColorRow(
         ctx: Context,
         buddy: BuddyProfile,
         palette: YaazhThemeHelper.HeritagePalette,
         d: Float,
-        onMeetBuddy: () -> Unit,
         onDataChanged: () -> Unit,
     ): android.widget.HorizontalScrollView {
         val activeColor = BuddyStorage.buddyDressColor(ctx, buddy.id)
@@ -520,7 +529,7 @@ internal object BuddyCustomCreatorDialogs {
             setPadding(0, 0, (8 * d).toInt(), 0)
         })
         BuddyCatalog.dressColorOptions.forEach { (_, _, col) ->
-            val dot = makeDressColorDot(ctx, buddy, palette, d, col, activeColor == col, onMeetBuddy, onDataChanged)
+            val dot = makeDressColorDot(ctx, buddy, palette, d, col, activeColor == col, onDataChanged)
             colorRow.addView(dot)
         }
         return android.widget.HorizontalScrollView(ctx).apply {
@@ -537,7 +546,6 @@ internal object BuddyCustomCreatorDialogs {
         d: Float,
         col: Int,
         sel: Boolean,
-        onMeetBuddy: () -> Unit,
         onDataChanged: () -> Unit,
     ): android.view.View {
         val bg = GradientDrawable().apply {
@@ -553,7 +561,6 @@ internal object BuddyCustomCreatorDialogs {
             setOnClickListener {
                 BuddyStorage.setBuddyDressColor(ctx, buddy.id, col)
                 BuddyArtworkEngine.clearCache()
-                onMeetBuddy()
                 onDataChanged()
             }
         }

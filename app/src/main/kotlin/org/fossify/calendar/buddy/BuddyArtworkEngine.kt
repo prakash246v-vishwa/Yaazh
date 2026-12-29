@@ -7,8 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LightingColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -34,8 +34,8 @@ import kotlin.math.sin
  */
 @Suppress("TooManyFunctions")
 internal object BuddyArtworkEngine {
-    private const val CACHE_BYTES = 16 * 1024 * 1024
-    private const val BG_CUTOFF = 34
+    private const val CACHE_BYTES = 20 * 1024 * 1024
+    private const val BG_CUTOFF = 44
     private const val MAX_DIM_DEFAULT = 240
 
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
@@ -63,6 +63,14 @@ internal object BuddyArtworkEngine {
             else -> null
         }
         if (bmp != null) cache.put(key, bmp)
+        return bmp
+    }
+
+    fun loadSpriteRes(ctx: Context, resId: Int, sizePx: Int = MAX_DIM_DEFAULT): Bitmap? {
+        val key = "sprite_${resId}_$sizePx"
+        cache.get(key)?.let { if (!it.isRecycled) return it }
+        val bmp = loadResourceSprite(ctx, resId, sizePx) ?: return null
+        cache.put(key, bmp)
         return bmp
     }
 
@@ -101,15 +109,41 @@ internal object BuddyArtworkEngine {
         val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
         val tint = if (userTint != 0) userTint else (outfit?.colorTint ?: 0)
 
-        val flyBmp = loadBuddyVariantBitmap(
+        val flyBmpRaw = loadBuddyVariantBitmap(
             ctx, "${buddy.id}_fly_${outfit?.id}", "", flyRes, buddy.frameStyle, tint, sizePx
         )
-        val standBmp = if (standRes == flyRes) {
+        val flyBmp = if (buddy.id == "murugar" && flyBmpRaw != null) {
+            flipHorizontalCached("${buddy.id}_fly_r_${outfit?.id}_$tint", flyBmpRaw, sizePx)
+        } else {
+            flyBmpRaw
+        }
+        val standBmp = if (standRes == flyRes && tint == 0) {
             flyBmp
         } else {
             loadBuddyVariantBitmap(ctx, "${buddy.id}_stand_${outfit?.id}", "", standRes, buddy.frameStyle, tint, sizePx)
         }
         return flyBmp to standBmp
+    }
+
+    fun loadMurugarFlyDownBitmap(ctx: Context, buddy: BuddyProfile, sizePx: Int = 340): Bitmap? {
+        if (buddy.id != "murugar") return null
+        val outfitId = BuddyStorage.buddyOutfitId(ctx, buddy.id)
+        val outfit = buddy.outfits.firstOrNull { it.id == outfitId } ?: buddy.outfits.firstOrNull()
+        val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
+        val tint = if (userTint != 0) userTint else (outfit?.colorTint ?: 0)
+        return loadBuddyVariantBitmap(
+            ctx, "murugar_fly_down_${outfit?.id}", "",
+            org.fossify.calendar.R.drawable.buddy_art_murugar_fly_down, buddy.frameStyle, tint, sizePx
+        )
+    }
+
+    private fun flipHorizontalCached(tag: String, src: Bitmap, sizePx: Int): Bitmap {
+        val key = "${tag}_flip_$sizePx"
+        cache.get(key)?.let { if (!it.isRecycled) return it }
+        val m = Matrix().apply { postScale(-1f, 1f, src.width / 2f, src.height / 2f) }
+        val flipped = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+        cache.put(key, flipped)
+        return flipped
     }
 
     private fun loadBuddyVariantBitmap(
@@ -128,25 +162,58 @@ internal object BuddyArtworkEngine {
             resId != 0 -> loadResourceSprite(ctx, resId, sizePx)
             else -> null
         } ?: return null
-        val out = if (tintColor != 0) applyGentleOutfitAccent(base, tintColor) else base
+        val out = if (tintColor != 0) recolorGarmentHSV(tag, base, tintColor) else base
         cache.put(key, out)
         return out
     }
 
-    private fun applyGentleOutfitAccent(src: Bitmap, accent: Int): Bitmap {
-        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        val blend = Color.argb(
-            255,
-            ((Color.red(accent) + 255 * 2) / 3).coerceIn(0, 255),
-            ((Color.green(accent) + 255 * 2) / 3).coerceIn(0, 255),
-            ((Color.blue(accent) + 255 * 2) / 3).coerceIn(0, 255)
-        )
-        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            colorFilter = LightingColorFilter(blend, 0x00141008)
+    /**
+     * Selectively recolors emerald/teal garment regions in HSV while preserving natural
+     * warm skin tones, eyes, dark hair, & Murugar's iridescent peacock wings.
+     */
+    private fun recolorGarmentHSV(tag: String, src: Bitmap, targetColor: Int): Bitmap {
+        val w = src.width
+        val h = src.height
+        val out = src.copy(Bitmap.Config.ARGB_8888, true) ?: return src
+        val pixels = IntArray(w * h)
+        out.getPixels(pixels, 0, w, 0, 0, w, h)
+        val targetHsv = FloatArray(3)
+        Color.colorToHSV(targetColor, targetHsv)
+        val mode = when {
+            tag.startsWith("murugar_stand") -> 1
+            tag.startsWith("murugar_fly") -> 2
+            else -> 0
         }
-        c.drawBitmap(src, 0f, 0f, p)
+        val pxHsv = FloatArray(3)
+
+        for (i in pixels.indices) {
+            val px = pixels[i]
+            val a = (px ushr 24) and 0xFF
+            if (a >= 24 && inGarmentRegion(mode, i % w, i / w, w, h)) {
+                pixels[i] = recolorClothPixel(px, a, pxHsv, targetHsv)
+            }
+        }
+        out.setPixels(pixels, 0, w, 0, 0, w, h)
         return out
+    }
+
+    private fun inGarmentRegion(mode: Int, x: Int, y: Int, w: Int, h: Int): Boolean {
+        return when (mode) {
+            1 -> x >= w * 0.36f && y >= h * 0.48f
+            2 -> x >= w * 0.28f && x <= w * 0.65f && y >= h * 0.40f
+            else -> true
+        }
+    }
+
+    private fun recolorClothPixel(px: Int, a: Int, pxHsv: FloatArray, targetHsv: FloatArray): Int {
+        Color.colorToHSV(px, pxHsv)
+        val isGreenCloth = pxHsv[0] in 82f..212f && pxHsv[1] >= 0.14f
+        if (!isGreenCloth || pxHsv[2] < 0.12f) return px
+        pxHsv[0] = targetHsv[0]
+        pxHsv[1] = (pxHsv[1] * 0.65f + targetHsv[1] * 0.35f).coerceIn(0.25f, 0.96f)
+        val valBoost = if (targetHsv[2] > 0.7f) 1.08f else 0.95f
+        pxHsv[2] = (pxHsv[2] * valBoost).coerceIn(0.10f, 1.0f)
+        return Color.HSVToColor(a, pxHsv)
     }
 
     fun importUserUri(ctx: Context, uri: Uri, fileNamePrefix: String): String? {

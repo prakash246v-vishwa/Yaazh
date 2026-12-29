@@ -1,9 +1,9 @@
 package org.fossify.calendar.buddy
 
 enum class HangMode(val id: Int, val nameTa: String, val nameEn: String) {
-    SEPARATE_STRINGS(0, "தனித் தனி கயிறு", "Separate strings"),
-    JOINED_TOGETHER(1, "ஒன்றாக இணைந்த கொத்து", "Joined together"),
-    CRADLE(2, "ஊஞ்சல் / மாலை", "Cradle");
+    SEPARATE_STRINGS(0, "தனித் தனி", "Separate"),
+    JOINED_TOGETHER(1, "ஒன்றாக", "Joined"),
+    CRADLE(2, "ஊஞ்சல்", "Cradle");
 
     companion object {
         fun fromId(id: Int): HangMode = entries.firstOrNull { it.id == id } ?: SEPARATE_STRINGS
@@ -125,6 +125,7 @@ enum class BuddyState {
     MOVE_IN,
     REMINDER_ANNOUNCE,
     HAPPY_CELEBRATE,
+    MOVE_OUT,
     NIGHT_SLEEP,
     TAP_REACT,
 }
