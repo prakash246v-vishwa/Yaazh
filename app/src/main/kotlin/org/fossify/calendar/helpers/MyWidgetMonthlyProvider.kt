@@ -115,7 +115,8 @@ class MyWidgetMonthlyProvider : AppWidgetProvider() {
     @Suppress("CyclomaticComplexMethod", "NestedBlockDepth")
     private fun updateDays(context: Context, views: RemoteViews, days: List<DayMonthly>) {
         val displayWeekNumbers = context.config.showWeekNumbers
-        val textColor = YaazhWidgetStyleHelper.resolve(context).primaryTextColor
+        val style = YaazhWidgetStyleHelper.resolve(context)
+        val textColor = if (style.isDark) style.primaryTextColor else context.config.widgetTextColor
         val dimPastEvents = context.config.dimPastEvents
         val dimCompletedTasks = context.config.dimCompletedTasks
         val smallerFontSize = context.getWidgetFontSize() - 3f
