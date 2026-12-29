@@ -78,8 +78,17 @@ internal object YaazhLabels {
     }
 
     fun reminderBefore(context: Context, minutes: Int): String {
-        if (minutes < 0) {
+        if (minutes == -1) {
             return pick(context, "நினைவூட்டல் இல்லை", "No reminder")
+        }
+        if (minutes < -1) {
+            val absMin = kotlin.math.abs(minutes)
+            val hr24 = (absMin / MINUTES_PER_HOUR).coerceIn(0, 23)
+            val mn = (absMin % MINUTES_PER_HOUR).coerceIn(0, 59)
+            val amPm = if (hr24 < 12) "AM" else "PM"
+            val hr12 = (hr24 % 12).let { if (it == 0) 12 else it }
+            val clock = "%d:%02d %s".format(hr12, mn, amPm)
+            return pick(context, "⏰ $clock-க்கு நினைவூட்டல்", "⏰ Alert at $clock")
         }
         if (minutes == 0) {
             return pick(context, "நிகழ்வு நேரத்தில்", "At event time")

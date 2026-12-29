@@ -63,20 +63,20 @@ internal object BuddyCatalog {
             standDrawableRes = R.drawable.buddy_art_aqua_girl,
             outfits = listOf(
                 BuddyOutfit(
-                    "a_casual", "அக்வா ஜாக்கெட்", "Aqua Modern Chic",
-                    R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl
+                    id = "a_chudidar", nameTa = "மரகத சுடிதார் (3D Walk)", nameEn = "Emerald Chudidar",
+                    spriteSheetRes = R.drawable.buddy_sheet_aqua_chudidar, mirrorWalk2 = true
                 ),
                 BuddyOutfit(
-                    "a_pattu", "மரகதப் பட்டு", "Tamil Pattu Saree",
-                    R.drawable.buddy_art_aqua_pattu, R.drawable.buddy_art_aqua_pattu
+                    id = "a_lehenga", nameTa = "பட்டு லெஹெங்கா (Langa Voni)", nameEn = "Festive Lehenga",
+                    spriteSheetRes = R.drawable.buddy_sheet_aqua_lehenga, mirrorWalk2 = true
                 ),
                 BuddyOutfit(
-                    "a_rose", "ரோஸ் தாமரைப் பட்டு", "Lotus Rose Pattu",
-                    R.drawable.buddy_art_aqua_pattu, R.drawable.buddy_art_aqua_pattu, 0xFFDB2777.toInt()
+                    id = "a_pattu", nameTa = "தமிழ் பட்டு பாவாடை", nameEn = "Tamil Pattu Saree",
+                    drawableRes = R.drawable.buddy_art_aqua_pattu, flyDrawableRes = R.drawable.buddy_art_aqua_pattu
                 ),
                 BuddyOutfit(
-                    "a_indigo", "நீல டெனிம் ஸ்டைல்", "Midnight Indigo Chic",
-                    R.drawable.buddy_art_aqua_girl, R.drawable.buddy_art_aqua_girl, 0xFF1E40AF.toInt()
+                    id = "a_casual", nameTa = "அக்வா மாடர்ன் ஜாக்கெட்", nameEn = "Aqua Modern Chic",
+                    drawableRes = R.drawable.buddy_art_aqua_girl, flyDrawableRes = R.drawable.buddy_art_aqua_girl
                 )
             ),
             motionStyle = BuddyMotionStyle.AQUA_FLOAT,
@@ -98,20 +98,20 @@ internal object BuddyCatalog {
             standDrawableRes = R.drawable.buddy_art_kavin,
             outfits = listOf(
                 BuddyOutfit(
-                    "k_varsity", "மரகத ஜாக்கெட்", "Emerald Varsity",
-                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin
+                    id = "k_veshti", nameTa = "வேஷ்டி & பட்டு சட்டை", nameEn = "Tamil Veshti & Shirt",
+                    spriteSheetRes = R.drawable.buddy_sheet_kavin_veshti, mirrorWalk2 = true
                 ),
                 BuddyOutfit(
-                    "k_royal", "நீல ஸ்போர்ட்ஸ்", "Sapphire Sporty",
-                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFF1D4ED8.toInt()
+                    id = "k_tshirt", nameTa = "டி-ஷர்ட் & ஜீன்ஸ்", nameEn = "Casual T-Shirt & Jeans",
+                    spriteSheetRes = R.drawable.buddy_sheet_kavin_tshirt, mirrorWalk2 = true
                 ),
                 BuddyOutfit(
-                    "k_crimson", "மாணிக்க ஜாக்கெட்", "Crimson Varsity",
-                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFFB91C1C.toInt()
+                    id = "k_formals", nameTa = "அலுவலக ஃபார்மல்ஸ்", nameEn = "Office Formals",
+                    spriteSheetRes = R.drawable.buddy_sheet_kavin_formals, mirrorWalk2 = true
                 ),
                 BuddyOutfit(
-                    "k_gold", "பொன் விழா உடை", "Festive Gold Tone",
-                    R.drawable.buddy_art_kavin, R.drawable.buddy_art_kavin, 0xFFD97706.toInt()
+                    id = "k_varsity", nameTa = "மரகத ஜாக்கெட்", nameEn = "Emerald Varsity",
+                    drawableRes = R.drawable.buddy_art_kavin, flyDrawableRes = R.drawable.buddy_art_kavin
                 )
             ),
             motionStyle = BuddyMotionStyle.WALK_HOP,

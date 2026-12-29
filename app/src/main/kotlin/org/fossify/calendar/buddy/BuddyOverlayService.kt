@@ -10,11 +10,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import kotlin.math.abs
 import androidx.core.app.NotificationCompat
 import org.fossify.calendar.R
 import org.fossify.calendar.tamil.data.CityRepository
@@ -33,6 +37,8 @@ class BuddyOverlayService : Service() {
     private var wm: WindowManager? = null
     private var charmsView: PhysicsCharmsCanvasView? = null
     private var charmsParams: WindowManager.LayoutParams? = null
+    private val touchHandles = mutableListOf<Pair<View, WindowManager.LayoutParams>>()
+    private var lastHitRects: List<RectF> = emptyList()
     private var buddyStageView: ScreenBuddyStageView? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -145,25 +151,18 @@ class BuddyOverlayService : Service() {
             isOverlayMode = true
             isRahuCaution = rahuActive
             onCharmsReordered = { ids -> BuddyStorage.setActiveCharmIds(this@BuddyOverlayService, ids) }
+            onHitRectsUpdated = { rects ->
+                lastHitRects = rects
+                syncTouchHandles(windowMgr, rects)
+            }
         }
         view.reloadFromStorage()
         val params = buildCompactCharmsParams(view)
-        view.onOverlayDragXDelta = { dx ->
-            val p = charmsParams
-            val v = charmsView
-            if (p != null && v != null) {
-                val screenW = resources.displayMetrics.widthPixels
-                val maxX = (screenW - p.width).coerceAtLeast(0)
-                p.x = (p.x + dx.toInt()).coerceIn(0, maxX)
-                val norm = if (maxX > 0) p.x.toFloat() / maxX else 0.5f
-                BuddyStorage.setCharmsXNorm(this@BuddyOverlayService, 0.08f + norm * 0.84f)
-                runCatching { windowMgr.updateViewLayout(v, p) }
-            }
-        }
         runCatching {
             windowMgr.addView(view, params)
             charmsView = view
             charmsParams = params
+            syncTouchHandles(windowMgr, lastHitRects)
         }
     }
 
@@ -171,13 +170,12 @@ class BuddyOverlayService : Service() {
         val screenW = resources.displayMetrics.widthPixels
         val (boxW, boxH) = view.desiredOverlayBoxPx()
         val w = boxW.coerceAtMost(screenW)
-        val norm = ((BuddyStorage.charmsXNorm(this) - 0.08f) / 0.84f).coerceIn(0f, 1f)
+        val norm = ((BuddyStorage.charmsXNorm(this) - 0.04f) / 0.92f).coerceIn(0f, 1f)
         val xPos = ((screenW - w).coerceAtLeast(0) * norm).toInt()
-        val flags = baseOverlayFlags()
         return WindowManager.LayoutParams(
             w, boxH,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            flags,
+            visualPassThroughFlags(),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -196,18 +194,125 @@ class BuddyOverlayService : Service() {
         params.width = boxW.coerceAtMost(screenW)
         params.height = boxH
         val maxX = (screenW - params.width).coerceAtLeast(0)
-        val norm = ((BuddyStorage.charmsXNorm(this) - 0.08f) / 0.84f).coerceIn(0f, 1f)
+        val norm = ((BuddyStorage.charmsXNorm(this) - 0.04f) / 0.92f).coerceIn(0f, 1f)
         params.x = (maxX * norm).toInt()
-        params.flags = baseOverlayFlags()
+        params.flags = visualPassThroughFlags()
         runCatching { windowMgr.updateViewLayout(view, params) }
+        syncTouchHandles(windowMgr, lastHitRects)
     }
 
-    private fun baseOverlayFlags(): Int {
-        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        if (BuddyStorage.isCharmsTouchThrough(this)) {
-            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+    private fun visualPassThroughFlags(): Int {
+        return WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+    }
+
+    private fun syncTouchHandles(windowMgr: WindowManager, rects: List<RectF>) {
+        if (!BuddyStorage.isOverlayCharmsEnabled(this) || BuddyStorage.isCharmsTouchThrough(this)) {
+            removeTouchHandles()
+            return
         }
-        return flags
+        val baseParams = charmsParams ?: return
+        if (touchHandles.size != rects.size) {
+            removeTouchHandles()
+            rects.forEachIndexed { idx, r -> addSingleTouchHandle(windowMgr, baseParams, idx, r) }
+            return
+        }
+        rects.forEachIndexed { idx, r ->
+            val (handleView, hp) = touchHandles[idx]
+            val targetSize = r.width().toInt().coerceIn(72, 220)
+            val targetX = baseParams.x + r.centerX().toInt() - targetSize / 2
+            val targetY = baseParams.y + r.centerY().toInt() - targetSize / 2
+            if (abs(hp.x - targetX) > 3 || abs(hp.y - targetY) > 3 || abs(hp.width - targetSize) > 4) {
+                hp.width = targetSize
+                hp.height = targetSize
+                hp.x = targetX
+                hp.y = targetY
+                runCatching { windowMgr.updateViewLayout(handleView, hp) }
+            }
+        }
+    }
+
+    private fun addSingleTouchHandle(
+        windowMgr: WindowManager,
+        baseParams: WindowManager.LayoutParams,
+        index: Int,
+        rect: RectF,
+    ) {
+        val size = rect.width().toInt().coerceIn(72, 220)
+        val hp = WindowManager.LayoutParams(
+            size, size,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = baseParams.x + rect.centerX().toInt() - size / 2
+            y = baseParams.y + rect.centerY().toInt() - size / 2
+        }
+        val handle = CharmMicroTouchView(index, windowMgr)
+        runCatching {
+            windowMgr.addView(handle, hp)
+            touchHandles.add(handle to hp)
+        }
+    }
+
+    private inner class CharmMicroTouchView(
+        private val index: Int,
+        private val windowMgr: WindowManager,
+    ) : View(this@BuddyOverlayService) {
+        private var downRawX = 0f
+        private var lastRawX = 0f
+        private var moved = false
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    lastRawX = event.rawX
+                    moved = false
+                    return true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - lastRawX
+                    if (abs(event.rawX - downRawX) > 12f) moved = true
+                    if (moved) handleHorizontalClusterMove(dx, windowMgr, index)
+                    lastRawX = event.rawX
+                    return true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) performClick()
+                    return true
+                }
+            }
+            return super.onTouchEvent(event)
+        }
+
+        override fun performClick(): Boolean {
+            super.performClick()
+            charmsView?.triggerNodeTap(index)
+            return true
+        }
+    }
+
+    private fun handleHorizontalClusterMove(dx: Float, windowMgr: WindowManager, index: Int) {
+        val p = charmsParams ?: return
+        val v = charmsView ?: return
+        if (!BuddyStorage.isCharmsLocked(this)) {
+            val screenW = resources.displayMetrics.widthPixels
+            val maxX = (screenW - p.width).coerceAtLeast(0)
+            p.x = (p.x + dx.toInt()).coerceIn(0, maxX)
+            val norm = if (maxX > 0) p.x.toFloat() / maxX else 0.5f
+            BuddyStorage.setCharmsXNorm(this, 0.04f + norm * 0.92f)
+            runCatching { windowMgr.updateViewLayout(v, p) }
+            syncTouchHandles(windowMgr, lastHitRects)
+        }
+        v.nudgeNodeDrag(index, dx)
+    }
+
+    private fun removeTouchHandles() {
+        touchHandles.forEach { (view, _) -> runCatching { wm?.removeView(view) } }
+        touchHandles.clear()
     }
 
     private fun showFloatingBuddy(reminderId: String?, title: String, message: String) {
@@ -259,6 +364,7 @@ class BuddyOverlayService : Service() {
     }
 
     private fun removeCharmsOverlay() {
+        removeTouchHandles()
         charmsView?.let { v ->
             runCatching { wm?.removeView(v) }
             charmsView = null

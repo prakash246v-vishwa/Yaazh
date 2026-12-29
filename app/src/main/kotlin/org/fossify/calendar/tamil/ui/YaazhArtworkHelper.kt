@@ -127,12 +127,22 @@ internal object YaazhArtworkHelper {
     }
 
     fun applyCutoutIcon(imageView: ImageView, resId: Int, targetMaxPx: Int = DEFAULT_ICON_PX) {
-        val bmp = getOrCreateCutout(imageView.context, resId, targetMaxPx, cropToContent = true)
+        val safeId = if (isValidDrawable(imageView.context, resId)) resId else R.drawable.art_yaazh_bell
+        val bmp = runCatching {
+            getOrCreateCutout(imageView.context, safeId, targetMaxPx, cropToContent = true)
+        }.getOrNull()
         if (bmp != null) {
             imageView.setImageBitmap(bmp)
         } else {
-            imageView.setImageResource(resId)
+            runCatching { imageView.setImageResource(safeId) }
         }
+    }
+
+    private fun isValidDrawable(context: Context, resId: Int): Boolean {
+        if (resId == 0) return false
+        return runCatching {
+            context.resources.getResourceTypeName(resId) == "drawable"
+        }.getOrDefault(false)
     }
 
     fun applyOccasionArtwork(

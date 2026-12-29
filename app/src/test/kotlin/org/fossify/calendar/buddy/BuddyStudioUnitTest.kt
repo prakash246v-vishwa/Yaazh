@@ -24,6 +24,10 @@ class BuddyStudioUnitTest {
         assertTrue("focus_timer" in builtIds)
         assertEquals("rasi_0", BuddyCatalog.zodiacCharms.first().id)
         assertEquals("rasi_11", BuddyCatalog.zodiacCharms.last().id)
+        val aqua = BuddyCatalog.builtInBuddies.first { it.id == "aqua_girl" }
+        val kavin = BuddyCatalog.builtInBuddies.first { it.id == "kavin" }
+        assertTrue(aqua.outfits.any { it.spriteSheetRes != 0 })
+        assertTrue(kavin.outfits.any { it.spriteSheetRes != 0 })
 
         assertEquals(7, BuddyCatalog.defaultHabits.size)
         val remIds = BuddyCatalog.defaultHabits.map { it.id }.toSet()

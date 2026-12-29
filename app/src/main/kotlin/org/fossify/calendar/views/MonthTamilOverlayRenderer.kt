@@ -541,13 +541,18 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         if (categoryIconRes != 0) return categoryIconRes
         val prefIconRes = org.fossify.calendar.tamil.ui.YaazhEventIconPrefs.iconForTitle(context, event.title)
         if (prefIconRes != 0) return prefIconRes
+        if (event.title.contains("பிறந்த") || event.title.contains("birth", ignoreCase = true)) {
+            return R.drawable.ic_yaazh2_birthday
+        }
         return YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
             ?: R.drawable.art_yaazh_bell
     }
 
     private fun bitmapFor(resId: Int): Bitmap? {
-        return bitmapCache.getOrPut(resId) {
-            YaazhArtworkHelper.getOccasionBitmap(context, resId) ?: renderDrawableBitmap(resId)
+        val valid = runCatching { context.resources.getResourceTypeName(resId) == "drawable" }.getOrDefault(false)
+        val safeId = if (valid) resId else R.drawable.art_yaazh_bell
+        return bitmapCache.getOrPut(safeId) {
+            YaazhArtworkHelper.getOccasionBitmap(context, safeId) ?: renderDrawableBitmap(safeId)
         }
     }
 

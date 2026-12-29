@@ -32,7 +32,7 @@ internal object BuddySoundPlayer {
     fun playCollisionClink(context: Context) {
         if (BuddyStorage.globalSound(context) == CharmSound.NONE.id) return
         val now = System.currentTimeMillis()
-        if (now - lastClinkMs < 240L) return
+        if (now - lastClinkMs < 520L) return
         lastClinkMs = now
         ensureBackgroundThread {
             runCatching { playMetallicClink() }

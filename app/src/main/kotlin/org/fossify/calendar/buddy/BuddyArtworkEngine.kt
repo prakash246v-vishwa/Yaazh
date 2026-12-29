@@ -75,39 +75,35 @@ internal object BuddyArtworkEngine {
     }
 
     fun loadBuddyBitmap(ctx: Context, buddy: BuddyProfile, sizePx: Int = 320): Bitmap? {
-        return loadBuddyStageBitmaps(ctx, buddy, sizePx).second
+        return loadBuddyStageFrames(ctx, buddy, sizePx).stand
     }
 
-    /** Returns Pair(enterFlyBitmap, standTalkBitmap) honoring active outfit and custom dress tint. */
-    fun loadBuddyStageBitmaps(
+    /** Returns multi-pose stage frames: walk1 / walk2 / stand / happy. */
+    fun loadBuddyStageFrames(
         ctx: Context,
         buddy: BuddyProfile,
         sizePx: Int = 340,
-    ): Pair<Bitmap?, Bitmap?> {
+    ): BuddyStageFrames {
         if (buddy.isCustom) {
-            val stand = loadBuddyVariantBitmap(
-                ctx, "${buddy.id}_stand", buddy.customIdleFile, buddy.drawableRes, buddy.frameStyle, 0, sizePx
-            )
-            val enter = if (buddy.customMoveFile.isNotBlank()) {
-                loadBuddyVariantBitmap(
-                    ctx, "${buddy.id}_move", buddy.customMoveFile, buddy.drawableRes, buddy.frameStyle, 0, sizePx
-                )
-            } else {
-                stand
-            }
-            return enter to stand
+            return loadCustomBuddyFrames(buddy, sizePx)
         }
-
         val outfitId = BuddyStorage.buddyOutfitId(ctx, buddy.id)
         val outfit = buddy.outfits.firstOrNull { it.id == outfitId } ?: buddy.outfits.firstOrNull()
+        val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
+        val tint = if (userTint != 0) userTint else (outfit?.colorTint ?: 0)
+        if (outfit != null && outfit.spriteSheetRes != 0) {
+            return sliceResourceSheet2x2(
+                ctx, "${buddy.id}_sheet_${outfit.id}", outfit.spriteSheetRes,
+                outfit.mirrorWalk2, tint, sizePx
+            )
+        }
+
         val standRes = outfit?.drawableRes?.takeIf { it != 0 }
             ?: buddy.standDrawableRes.takeIf { it != 0 }
             ?: buddy.drawableRes
         val flyRes = outfit?.flyDrawableRes?.takeIf { it != 0 }
             ?: buddy.flyDrawableRes.takeIf { it != 0 }
             ?: standRes
-        val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
-        val tint = if (userTint != 0) userTint else (outfit?.colorTint ?: 0)
 
         val flyBmpRaw = loadBuddyVariantBitmap(
             ctx, "${buddy.id}_fly_${outfit?.id}", "", flyRes, buddy.frameStyle, tint, sizePx
@@ -117,12 +113,122 @@ internal object BuddyArtworkEngine {
         } else {
             flyBmpRaw
         }
+        val flyDownBmp = if (buddy.id == "murugar") {
+            loadMurugarFlyDownBitmap(ctx, buddy, sizePx)
+        } else {
+            flyBmp
+        }
         val standBmp = if (standRes == flyRes && tint == 0) {
             flyBmp
         } else {
             loadBuddyVariantBitmap(ctx, "${buddy.id}_stand_${outfit?.id}", "", standRes, buddy.frameStyle, tint, sizePx)
         }
-        return flyBmp to standBmp
+        return BuddyStageFrames(walk1 = flyBmp, walk2 = flyDownBmp, stand = standBmp, happy = standBmp)
+    }
+
+    private fun loadCustomBuddyFrames(buddy: BuddyProfile, sizePx: Int): BuddyStageFrames {
+        if (buddy.isSpriteSheet2x2 && buddy.customMoveFile.isNotBlank()) {
+            val raw = BitmapFactory.decodeFile(buddy.customMoveFile)
+            if (raw != null) {
+                return sliceBitmapSheet2x2(
+                    "${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx
+                ).also { if (!raw.isRecycled) raw.recycle() }
+            }
+        }
+        val stand = loadBuddyVariantFile(
+            "${buddy.id}_stand", buddy.customIdleFile, buddy.frameStyle, sizePx
+        )
+        val walk1 = if (buddy.customMoveFile.isNotBlank()) {
+            loadBuddyVariantFile("${buddy.id}_m1", buddy.customMoveFile, buddy.frameStyle, sizePx)
+        } else {
+            stand
+        }
+        val walk2 = if (buddy.customWalk2File.isNotBlank()) {
+            loadBuddyVariantFile("${buddy.id}_m2", buddy.customWalk2File, buddy.frameStyle, sizePx)
+        } else {
+            walk1
+        }
+        val happy = if (buddy.customHappyFile.isNotBlank()) {
+            loadBuddyVariantFile("${buddy.id}_hp", buddy.customHappyFile, buddy.frameStyle, sizePx)
+        } else {
+            stand
+        }
+        return BuddyStageFrames(walk1 = walk1, walk2 = walk2, stand = stand, happy = happy)
+    }
+
+    private fun loadBuddyVariantFile(
+        tag: String,
+        customFile: String,
+        frame: CharmFrameStyle,
+        sizePx: Int,
+    ): Bitmap? {
+        if (customFile.isBlank()) return null
+        val key = "buddy_${tag}_${customFile}_${frame.id}_$sizePx"
+        cache.get(key)?.let { if (!it.isRecycled) return it }
+        val bmp = loadCustomImage(customFile, frame, sizePx) ?: return null
+        cache.put(key, bmp)
+        return bmp
+    }
+
+    private fun sliceResourceSheet2x2(
+        ctx: Context,
+        tag: String,
+        sheetResId: Int,
+        mirrorWalk2: Boolean,
+        tintColor: Int,
+        sizePx: Int,
+    ): BuddyStageFrames {
+        val raw = BitmapFactory.decodeResource(ctx.resources, sheetResId) ?: return BuddyStageFrames()
+        return sliceBitmapSheet2x2(tag, raw, mirrorWalk2, tintColor, sizePx).also {
+            if (!raw.isRecycled) raw.recycle()
+        }
+    }
+
+    fun sliceBitmapSheet2x2(
+        tag: String,
+        sheet: Bitmap,
+        mirrorWalk2: Boolean,
+        tintColor: Int,
+        sizePx: Int,
+    ): BuddyStageFrames {
+        val keyBase = "${tag}_${mirrorWalk2}_${tintColor}_$sizePx"
+        val cachedW1 = cache.get("${keyBase}_0")
+        val cachedW2 = cache.get("${keyBase}_1")
+        val cachedSt = cache.get("${keyBase}_2")
+        val cachedHp = cache.get("${keyBase}_3")
+        if (cachedW1 != null && cachedW2 != null && cachedSt != null && cachedHp != null) {
+            return BuddyStageFrames(cachedW1, cachedW2, cachedSt, cachedHp)
+        }
+
+        val w = sheet.width
+        val h = sheet.height
+        val mw = w / 2
+        val mh = h / 2
+        val boxes = listOf(
+            Rect(0, 0, mw, mh),
+            Rect(mw, 0, w, mh),
+            Rect(0, mh, mw, h),
+            Rect(mw, mh, w, h)
+        )
+        val processed = boxes.mapIndexed { idx, box ->
+            val sub = Bitmap.createBitmap(sheet, box.left, box.top, box.width(), box.height())
+            val flipped = if (idx == 1 && mirrorWalk2) {
+                val m = Matrix().apply { postScale(-1f, 1f, sub.width / 2f, sub.height / 2f) }
+                Bitmap.createBitmap(sub, 0, 0, sub.width, sub.height, m, true).also {
+                    if (it !== sub) sub.recycle()
+                }
+            } else {
+                sub
+            }
+            val scaled = scaleDownMax(flipped, sizePx)
+            if (scaled !== flipped && !flipped.isRecycled) flipped.recycle()
+            val cut = removeWhiteBorder(scaled)
+            if (cut !== scaled && !scaled.isRecycled) scaled.recycle()
+            val tinted = if (tintColor != 0) recolorGarmentHSV("${tag}_q$idx", cut, tintColor) else cut
+            cache.put("${keyBase}_$idx", tinted)
+            tinted
+        }
+        return BuddyStageFrames(processed[0], processed[1], processed[2], processed[3])
     }
 
     fun loadMurugarFlyDownBitmap(ctx: Context, buddy: BuddyProfile, sizePx: Int = 340): Bitmap? {

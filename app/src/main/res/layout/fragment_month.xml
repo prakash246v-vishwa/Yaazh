@@ -61,15 +61,6 @@
                 app:tint="@color/yaazh_antique_gold_bright" />
 
             <ImageButton
-                android:id="@+id/month_settings_btn"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/settings"
-                android:src="@drawable/ic_settings_cog_vector"
-                app:tint="@color/yaazh_antique_gold_bright" />
-
-            <ImageButton
                 android:id="@+id/month_more_menu_btn"
                 android:layout_width="34dp"
                 android:layout_height="34dp"

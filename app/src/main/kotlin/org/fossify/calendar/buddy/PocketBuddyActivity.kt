@@ -29,12 +29,11 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.joda.time.LocalDate
 
 /**
- * Full 5-Tab Pocket Buddy & Lucky Charms Studio Activity:
- * 0: Home (Interactive hanging physics charms + Meet Buddy + Layout Modes + Hang on Screen)
- * 1: Collection (Built-in + Rasi + Custom charms)
- * 2: Buddy (Murugar / Aqua Girl / Kavin / Custom Buddies + Smart Habit Reminders)
- * 3: Unwind (Calm breathing with your active charm)
- * 4: Customize (Every customization slider, chain, sound, gyro, Panchangam sync & overlay toggle)
+ * Clean 4-Tab Pocket Buddy & Lucky Charms Studio Activity:
+ * 0: Charms (Interactive hanging physics charms + Layout Modes + Hang on Screen + Inline Collection)
+ * 1: Buddy (3D Animated Screen Buddy Preview, Speed, Outfits & Colors + Smart Habit Reminders)
+ * 2: Unwind (Calm breathing with your active charm)
+ * 3: Settings (Studio Language, Charms & Buddy Sliders, Transparency, Touch-Through & Panchangam Sync)
  */
 class PocketBuddyActivity : SimpleActivity() {
     private var activeTab = 0
@@ -45,10 +44,12 @@ class PocketBuddyActivity : SimpleActivity() {
     private var pendingEnableOverlayAfterGrant = false
 
     private lateinit var rootLayout: LinearLayout
+    private lateinit var topBarTitleView: TextView
     private lateinit var tabContainer: FrameLayout
     private lateinit var bottomNavRow: LinearLayout
     private var charmsCanvas: PhysicsCharmsCanvasView? = null
-    private var buddyStage: ScreenBuddyStageView? = null
+    private var charmsScroll: ScrollView? = null
+    private var collectionAnchor: View? = null
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -119,18 +120,15 @@ class PocketBuddyActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams(s, s)
             setOnClickListener { finish() }
         })
-        bar.addView(TextView(this).apply {
-            text = YaazhLabels.pickCompact(
-                this@PocketBuddyActivity,
-                "யாழ் பாக்கெட் பட்டி & சார்ம்ஸ்",
-                "YAAZH Pocket Buddy"
-            )
+        topBarTitleView = TextView(this).apply {
+            text = YaazhLabels.pickSettings(this@PocketBuddyActivity, "யாழ் சார்ம்ஸ் & பட்டி", "YAAZH Charms & Buddy")
             textSize = 16.5f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(YaazhThemeHelper.HERO_GOLD_TEXT)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
+        }
+        bar.addView(topBarTitleView)
         bar.addView(View(this).apply {
             layoutParams = LinearLayout.LayoutParams((40 * d).toInt(), (40 * d).toInt())
         })
@@ -144,16 +142,15 @@ class PocketBuddyActivity : SimpleActivity() {
             setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (8 * d).toInt())
         }
         val tabs = listOf(
-            "முகப்பு" to "Home",
-            "தொகுப்பு" to "Collection",
+            "சார்ம்ஸ்" to "Charms",
             "பட்டி" to "Buddy",
             "அமைதி" to "Unwind",
-            "அமைப்பு" to "Customize"
+            "அமைப்பு" to "Settings"
         )
         tabs.forEachIndexed { idx, (ta, en) ->
             row.addView(TextView(this).apply {
-                text = YaazhLabels.pickCompact(this@PocketBuddyActivity, ta, en)
-                textSize = 11.5f
+                text = YaazhLabels.pickSettings(this@PocketBuddyActivity, ta, en)
+                textSize = 12f
                 gravity = Gravity.CENTER
                 maxLines = 1
                 setPadding((4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt())
@@ -166,6 +163,21 @@ class PocketBuddyActivity : SimpleActivity() {
             })
         }
         return row
+    }
+
+    private fun refreshChromeLabels() {
+        val tabPairs = listOf(
+            "சார்ம்ஸ்" to "Charms",
+            "பட்டி" to "Buddy",
+            "அமைதி" to "Unwind",
+            "அமைப்பு" to "Settings"
+        )
+        topBarTitleView.text = YaazhLabels.pickSettings(this, "யாழ் சார்ம்ஸ் & பட்டி", "YAAZH Charms & Buddy")
+        for (i in 0 until bottomNavRow.childCount.coerceAtMost(tabPairs.size)) {
+            val tv = bottomNavRow.getChildAt(i) as? TextView ?: continue
+            val (ta, en) = tabPairs[i]
+            tv.text = YaazhLabels.pickSettings(this, ta, en)
+        }
     }
 
     private fun refreshBottomNavStyles(palette: YaazhThemeHelper.HeritagePalette, d: Float) {
@@ -187,41 +199,30 @@ class PocketBuddyActivity : SimpleActivity() {
     }
 
     fun openTab(tabIndex: Int) {
-        activeTab = tabIndex.coerceIn(0, 4)
+        activeTab = tabIndex.coerceIn(0, 3)
         renderActiveTab()
     }
 
     private fun renderActiveTab() {
         val palette = YaazhThemeHelper.getPalette(this)
+        refreshChromeLabels()
         refreshBottomNavStyles(palette, resources.displayMetrics.density)
         tabContainer.removeAllViews()
+        charmsCanvas = null
+        charmsScroll = null
+        collectionAnchor = null
         val view = when (activeTab) {
-            0 -> buildHomeStudioView(palette)
-            1 -> PocketBuddyStudioTabs.buildCollectionTab(
+            0 -> buildCharmsTab(palette)
+            1 -> PocketBuddyStudioTabs.buildBuddyTab(
                 ctx = this,
                 palette = palette,
-                selectedTheme = selectedCollectionTheme,
-                onFilterChanged = { t ->
-                    selectedCollectionTheme = t
-                    renderActiveTab()
-                },
-                onCreateCustomCharm = { openCustomCharmCreator(palette) },
-                onDataChanged = { renderActiveTab() }
-            )
-            2 -> PocketBuddyStudioTabs.buildBuddyTab(
-                ctx = this,
-                palette = palette,
-                onMeetBuddy = {
-                    activeTab = 0
-                    renderActiveTab()
-                    buddyStage?.showGreetingEntrance()
-                },
+                onMeetBuddy = { },
                 onCreateCustomBuddy = { openCustomBuddyCreator(palette) },
                 onAddReminder = { openReminderEditor(palette, null) },
                 onEditReminder = { existing -> openReminderEditor(palette, existing) },
                 onDataChanged = { renderActiveTab() }
             )
-            3 -> PocketBuddyStudioTabs.buildUnwindTab(this, palette)
+            2 -> PocketBuddyStudioTabs.buildUnwindTab(this, palette)
             else -> PocketBuddyCustomizeBuilder.build(
                 ctx = this,
                 palette = palette,
@@ -232,12 +233,11 @@ class PocketBuddyActivity : SimpleActivity() {
         tabContainer.addView(view)
     }
 
-    private fun buildHomeStudioView(palette: YaazhThemeHelper.HeritagePalette): View {
+    private fun buildCharmsTab(palette: YaazhThemeHelper.HeritagePalette): View {
         val d = resources.displayMetrics.density
-        val overlayWrapper = FrameLayout(this)
         val contentCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (18 * d).toInt())
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (24 * d).toInt())
         }
         val activeCharms = BuddyStorage.activeCharms(this)
         val selectedCharm = activeCharms.firstOrNull { it.id == selectedCharmId } ?: activeCharms.first()
@@ -246,26 +246,26 @@ class PocketBuddyActivity : SimpleActivity() {
         contentCol.addView(buildHomeTopStage(palette, d))
         contentCol.addView(buildDragHintView(palette, d))
         contentCol.addView(buildHomeStudioPanel(palette, activeCharms, selectedCharm, d))
-        val scroll = ScrollView(this).apply {
-            clipToPadding = false
-            setPadding(0, 0, 0, (176 * d).toInt())
-            addView(contentCol)
+        val colAnchor = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(1, (14 * d).toInt())
         }
-        overlayWrapper.addView(scroll)
-
-        val stage = ScreenBuddyStageView(this).apply {
-            onReminderComplete = {
-                toast(YaazhLabels.pickCompact(this@PocketBuddyActivity, "சூப்பர் Buddy! ✨", "Completed! ✨"))
-            }
-        }
-        buddyStage = stage
-        overlayWrapper.addView(
-            stage,
-            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, (240 * d).toInt()).apply {
-                gravity = Gravity.BOTTOM
-            }
+        collectionAnchor = colAnchor
+        contentCol.addView(colAnchor)
+        PocketBuddyStudioTabs.appendCollectionSection(
+            col = contentCol,
+            ctx = this,
+            palette = palette,
+            selectedTheme = selectedCollectionTheme,
+            onFilterChanged = { t ->
+                selectedCollectionTheme = t
+                renderActiveTab()
+            },
+            onCreateCustomCharm = { openCustomCharmCreator(palette) },
+            onDataChanged = { renderActiveTab() }
         )
-        return overlayWrapper
+        val scroll = ScrollView(this).apply { addView(contentCol) }
+        charmsScroll = scroll
+        return scroll
     }
 
     private fun buildHomeTopStage(palette: YaazhThemeHelper.HeritagePalette, d: Float): LinearLayout {
@@ -300,24 +300,26 @@ class PocketBuddyActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.44f)
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(context).apply {
-                text = YaazhLabels.pickCompact(context, "யாழ் சார்ம்ஸ்", "YAAZH Studio")
+                text = YaazhLabels.pickSettings(context, "யாழ் சார்ம்ஸ்", "Lucky Charms")
                 textSize = 20f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(palette.headingColor)
             })
             addView(TextView(context).apply {
-                text = YaazhLabels.pickCompact(context, "உங்கள் அதிர்ஷ்டத் தோழன்", "Buddies & Charms")
+                text = YaazhLabels.pickSettings(context, "திரை மேல் பதக்கங்கள்", "Pendant Collection")
                 textSize = 11.5f
                 setTextColor(palette.mutedTextColor)
                 setPadding(0, 0, 0, (10 * d).toInt())
             })
-            addView(studioHeroBtn(palette, "✦ பட்டி வரவேற்க", "✦ Meet your buddy", filled = false) {
-                buddyStage?.showGreetingEntrance()
+            addView(studioHeroBtn(palette, "✨ லேசாகத் தட்டு", "✨ Give Flick", filled = false) {
+                charmsCanvas?.giveFlick()
             })
-            addView(studioHeroBtn(palette, "✦ சொந்த Buddy", "✦ Custom buddy", filled = true) {
-                openCustomBuddyCreator(palette)
+            addView(studioHeroBtn(palette, "👁️ Home Preview", "👁️ Home Preview", filled = false) {
+                BuddyHomeScreenPreviewDialog.show(this@PocketBuddyActivity, palette) {
+                    toggleHangOnScreen(currentlyActive = false)
+                }
             })
-            addView(studioHeroBtn(palette, "✦ சொந்த Charm", "✦ Custom charm", filled = true) {
+            addView(studioHeroBtn(palette, "✦ சொந்த Charm", "✦ Custom Charm", filled = true) {
                 openCustomCharmCreator(palette)
             })
         }
@@ -474,8 +476,8 @@ class PocketBuddyActivity : SimpleActivity() {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
         row.addView(smallPanelBtn(palette, "+ சேர்க்க", "+ Add") {
-            activeTab = 1
-            renderActiveTab()
+            val anchorY = collectionAnchor?.top ?: 0
+            charmsScroll?.smoothScrollTo(0, anchorY)
         })
         return row
     }
@@ -557,7 +559,6 @@ class PocketBuddyActivity : SimpleActivity() {
 
     private fun syncOverlaysAndStage() {
         charmsCanvas?.reloadFromStorage()
-        buddyStage?.reloadFromStorage()
         BuddyOverlayService.sync(this)
     }
 
@@ -601,7 +602,6 @@ class PocketBuddyActivity : SimpleActivity() {
             onSaved = { created ->
                 BuddyStorage.setActiveBuddyId(this, created.id)
                 renderActiveTab()
-                buddyStage?.showGreetingEntrance()
             }
         )
     }

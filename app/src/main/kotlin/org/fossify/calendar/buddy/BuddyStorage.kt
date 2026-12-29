@@ -33,6 +33,7 @@ internal object BuddyStorage {
     private const val KEY_BUDDY_OUTFIT_PREFIX = "buddy_outfit_"
     private const val KEY_BUDDY_DRESS_COLOR_PREFIX = "buddy_dress_color_"
     private const val KEY_BUDDY_SPEED = "buddy_speed"
+    private const val KEY_BUDDY_SPEED_PCT = "buddy_speed_pct"
     private const val KEY_BUBBLE_STYLE = "bubble_style"
     private const val KEY_BUDDY_PEEK_ONLY = "buddy_peek_only"
     private const val KEY_CHARMS_TOUCH_THROUGH = "charms_touch_through"
@@ -108,9 +109,9 @@ internal object BuddyStorage {
     fun setCharmsTouchThrough(ctx: Context, on: Boolean) =
         p(ctx).edit().putBoolean(KEY_CHARMS_TOUCH_THROUGH, on).apply()
 
-    fun charmsXNorm(ctx: Context): Float = p(ctx).getFloat(KEY_CHARMS_X_NORM, DEFAULT_X_NORM).coerceIn(0.05f, 0.92f)
+    fun charmsXNorm(ctx: Context): Float = p(ctx).getFloat(KEY_CHARMS_X_NORM, DEFAULT_X_NORM).coerceIn(0.04f, 0.96f)
     fun setCharmsXNorm(ctx: Context, norm: Float) =
-        p(ctx).edit().putFloat(KEY_CHARMS_X_NORM, norm.coerceIn(0.05f, 0.92f)).apply()
+        p(ctx).edit().putFloat(KEY_CHARMS_X_NORM, norm.coerceIn(0.04f, 0.96f)).apply()
 
     fun buddySizePercent(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_SIZE, 100).coerceIn(60, 150)
     fun setBuddySizePercent(ctx: Context, pct: Int) =
@@ -159,6 +160,10 @@ internal object BuddyStorage {
     fun focusTimerEndMs(ctx: Context): Long = p(ctx).getLong(KEY_FOCUS_TIMER_END_MS, 0L)
     fun setFocusTimerEndMs(ctx: Context, endMs: Long) =
         p(ctx).edit().putLong(KEY_FOCUS_TIMER_END_MS, endMs).apply()
+
+    fun buddySpeedPercent(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_SPEED_PCT, 55).coerceIn(30, 150)
+    fun setBuddySpeedPercent(ctx: Context, pct: Int) =
+        p(ctx).edit().putInt(KEY_BUDDY_SPEED_PCT, pct.coerceIn(30, 150)).apply()
 
     fun buddySpeedMode(ctx: Context): Int = p(ctx).getInt(KEY_BUDDY_SPEED, 1).coerceIn(0, 2)
     fun setBuddySpeedMode(ctx: Context, mode: Int) = p(ctx).edit().putInt(KEY_BUDDY_SPEED, mode).apply()
@@ -300,7 +305,10 @@ internal object BuddyStorage {
                     taglineEn = o.optString("taglineEn", "Your custom screen buddy"),
                     customIdleFile = o.optString("idleFile"),
                     customMoveFile = o.optString("moveFile"),
+                    customWalk2File = o.optString("walk2File"),
                     customHappyFile = o.optString("happyFile"),
+                    isSpriteSheet2x2 = o.optBoolean("sheet2x2", false),
+                    mirrorWalk2 = o.optBoolean("mirrorWalk2", true),
                     frameStyle = CharmFrameStyle.fromId(o.optString("frame")),
                     motionStyle = BuddyMotionStyle.fromId(o.optString("motion")),
                     auraStyle = BuddyAuraStyle.fromId(o.optString("aura")),
@@ -327,7 +335,10 @@ internal object BuddyStorage {
                 put("taglineEn", b.taglineEn)
                 put("idleFile", b.customIdleFile)
                 put("moveFile", b.customMoveFile)
+                put("walk2File", b.customWalk2File)
                 put("happyFile", b.customHappyFile)
+                put("sheet2x2", b.isSpriteSheet2x2)
+                put("mirrorWalk2", b.mirrorWalk2)
                 put("frame", b.frameStyle.id)
                 put("motion", b.motionStyle.id)
                 put("aura", b.auraStyle.id)
@@ -351,7 +362,10 @@ internal object BuddyStorage {
                 put("nameEn", b.nameEn)
                 put("idleFile", b.customIdleFile)
                 put("moveFile", b.customMoveFile)
+                put("walk2File", b.customWalk2File)
                 put("happyFile", b.customHappyFile)
+                put("sheet2x2", b.isSpriteSheet2x2)
+                put("mirrorWalk2", b.mirrorWalk2)
                 put("frame", b.frameStyle.id)
                 put("motion", b.motionStyle.id)
                 put("aura", b.auraStyle.id)
@@ -421,6 +435,11 @@ internal object BuddyStorage {
 
     fun customAssetDir(ctx: Context): File = File(ctx.filesDir, "yaazh_buddy_assets").apply { mkdirs() }
 
+    fun deleteReminder(ctx: Context, reminderId: String) {
+        val next = allReminders(ctx).filterNot { it.id == reminderId }
+        saveReminders(ctx, next)
+    }
+
     fun resetDefaults(ctx: Context) {
         setHangMode(ctx, HangMode.SEPARATE_STRINGS)
         setChainStyle(ctx, ChainStyle.GOLD_CHAIN)
@@ -436,6 +455,7 @@ internal object BuddyStorage {
         setBuddySizePercent(ctx, 100)
         setBuddyOpacityPercent(ctx, 100)
         setBuddyEntrySide(ctx, BuddyEntrySide.LEFT)
+        setBuddySpeedPercent(ctx, 55)
         setBuddySpeedMode(ctx, 1)
         setBuddyBubbleStyle(ctx, 0)
         setBuddyPeekOnly(ctx, false)
