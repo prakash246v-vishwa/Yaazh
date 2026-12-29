@@ -429,43 +429,53 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         val cx = width * buddyXFraction
         val traveling = state == BuddyState.MOVE_IN || state == BuddyState.MOVE_OUT
         val flightLift = computeFlightLift(traveling, density)
-        val baseY = height - spriteSize * 0.54f - flightLift
-        val (bobY, tiltDeg) = computeMotionOffset(density)
+        val spriteY = height - spriteSize * 0.54f - flightLift + computeMotionOffset(density).first
 
         drawGroundShadow(canvas, cx, height - spriteSize * 0.06f, spriteSize, flightLift, density)
         drawAuraSparks(canvas)
 
-        val chosenBmp = when {
-            traveling && activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY -> {
-                if (sin(phase * 3.8f) < 0f && enterFlyDownBitmap != null) {
-                    enterFlyDownBitmap
-                } else {
-                    enterFlyBitmap ?: standTalkBitmap
-                }
-            }
-            traveling -> enterFlyBitmap ?: standTalkBitmap
-            else -> standTalkBitmap
-        }
+        val chosenBmp = selectStageBitmap(traveling)
         val half = spriteSize / 2f
-        buddyHitRect.set(cx - half * 0.9f, baseY + bobY - half, cx + half * 0.9f, baseY + bobY + half)
+        buddyHitRect.set(cx - half * 0.9f, spriteY - half, cx + half * 0.9f, spriteY + half)
+        renderSpriteTransform(canvas, chosenBmp, cx, spriteY, half, traveling)
 
+        if (activePropEmoji.isNotEmpty() && state == BuddyState.REMINDER_ANNOUNCE) {
+            drawFloatingProp(canvas, cx + spriteSize * 0.40f, spriteY - spriteSize * 0.10f, density)
+        }
+    }
+
+    private fun selectStageBitmap(traveling: Boolean): Bitmap? {
+        if (!traveling) return standTalkBitmap
+        val isPeacock = activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY
+        if (isPeacock && sin(phase * 3.8f) < 0f) {
+            return enterFlyDownBitmap ?: enterFlyBitmap ?: standTalkBitmap
+        }
+        return enterFlyBitmap ?: standTalkBitmap
+    }
+
+    @Suppress("LongParameterList")
+    private fun renderSpriteTransform(
+        canvas: Canvas,
+        chosenBmp: Bitmap?,
+        cx: Float,
+        spriteY: Float,
+        half: Float,
+        traveling: Boolean,
+    ) {
+        val tiltDeg = computeMotionOffset(resources.displayMetrics.density).second
+        val flipIn = state == BuddyState.MOVE_IN && enterFromRight
+        val flipOut = state == BuddyState.MOVE_OUT && !enterFromRight
         canvas.save()
-        canvas.translate(cx, baseY + bobY)
+        canvas.translate(cx, spriteY)
         canvas.rotate(tiltDeg)
-        val faceLeft = (state == BuddyState.MOVE_IN && enterFromRight) ||
-            (state == BuddyState.MOVE_OUT && !enterFromRight)
-        if (faceLeft && traveling) canvas.scale(-1f, 1f)
+        if (traveling && (flipIn || flipOut)) canvas.scale(-1f, 1f)
         dstRect.set(-half, -half, half, half)
         val sleepScale = if (state == BuddyState.NIGHT_SLEEP) 0.78f else 1f
         bmpPaint.alpha = (255 * buddyAlphaMult * sleepScale).toInt().coerceIn(45, 255)
-        chosenBmp?.takeIf { !it.isRecycled }?.let { bmp ->
-            drawDeformedBuddy(canvas, bmp, half, traveling)
+        if (chosenBmp != null && !chosenBmp.isRecycled) {
+            drawDeformedBuddy(canvas, chosenBmp, half, traveling)
         }
         canvas.restore()
-
-        if (activePropEmoji.isNotEmpty() && state == BuddyState.REMINDER_ANNOUNCE) {
-            drawFloatingProp(canvas, cx + spriteSize * 0.40f, baseY + bobY - spriteSize * 0.10f, density)
-        }
     }
 
     private fun computeFlightLift(traveling: Boolean, density: Float): Float {

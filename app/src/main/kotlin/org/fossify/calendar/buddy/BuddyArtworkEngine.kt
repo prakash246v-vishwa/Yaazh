@@ -179,30 +179,41 @@ internal object BuddyArtworkEngine {
         out.getPixels(pixels, 0, w, 0, 0, w, h)
         val targetHsv = FloatArray(3)
         Color.colorToHSV(targetColor, targetHsv)
-        val isMurugarStand = tag.startsWith("murugar_stand")
-        val isMurugarFly = tag.startsWith("murugar_fly")
+        val mode = when {
+            tag.startsWith("murugar_stand") -> 1
+            tag.startsWith("murugar_fly") -> 2
+            else -> 0
+        }
         val pxHsv = FloatArray(3)
 
         for (i in pixels.indices) {
             val px = pixels[i]
             val a = (px ushr 24) and 0xFF
-            if (a < 24) continue
-            val x = i % w
-            val y = i / w
-            if (isMurugarStand && (x < w * 0.36f || y < h * 0.48f)) continue
-            if (isMurugarFly && (x < w * 0.28f || x > w * 0.65f || y < h * 0.40f)) continue
-            Color.colorToHSV(px, pxHsv)
-            val isGreenTealCloth = pxHsv[0] in 82f..212f && pxHsv[1] >= 0.14f && pxHsv[2] >= 0.12f
-            if (isGreenTealCloth) {
-                pxHsv[0] = targetHsv[0]
-                pxHsv[1] = (pxHsv[1] * 0.65f + targetHsv[1] * 0.35f).coerceIn(0.25f, 0.96f)
-                val valBoost = if (targetHsv[2] > 0.7f) 1.08f else 0.95f
-                pxHsv[2] = (pxHsv[2] * valBoost).coerceIn(0.10f, 1.0f)
-                pixels[i] = Color.HSVToColor(a, pxHsv)
+            if (a >= 24 && inGarmentRegion(mode, i % w, i / w, w, h)) {
+                pixels[i] = recolorClothPixel(px, a, pxHsv, targetHsv)
             }
         }
         out.setPixels(pixels, 0, w, 0, 0, w, h)
         return out
+    }
+
+    private fun inGarmentRegion(mode: Int, x: Int, y: Int, w: Int, h: Int): Boolean {
+        return when (mode) {
+            1 -> x >= w * 0.36f && y >= h * 0.48f
+            2 -> x >= w * 0.28f && x <= w * 0.65f && y >= h * 0.40f
+            else -> true
+        }
+    }
+
+    private fun recolorClothPixel(px: Int, a: Int, pxHsv: FloatArray, targetHsv: FloatArray): Int {
+        Color.colorToHSV(px, pxHsv)
+        val isGreenCloth = pxHsv[0] in 82f..212f && pxHsv[1] >= 0.14f
+        if (!isGreenCloth || pxHsv[2] < 0.12f) return px
+        pxHsv[0] = targetHsv[0]
+        pxHsv[1] = (pxHsv[1] * 0.65f + targetHsv[1] * 0.35f).coerceIn(0.25f, 0.96f)
+        val valBoost = if (targetHsv[2] > 0.7f) 1.08f else 0.95f
+        pxHsv[2] = (pxHsv[2] * valBoost).coerceIn(0.10f, 1.0f)
+        return Color.HSVToColor(a, pxHsv)
     }
 
     fun importUserUri(ctx: Context, uri: Uri, fileNamePrefix: String): String? {
