@@ -26,10 +26,9 @@
         tools:node="remove" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-    <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE"
-        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <queries>
         <intent>
@@ -220,6 +219,13 @@
             android:parentActivityName=".activities.SettingsActivity" />
 
         <activity
+            android:name=".buddy.PocketBuddyActivity"
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
+            android:label="Pocket Buddy &amp; Charms Studio"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".tamil.ui.YaazhWelcomeActivity"
             android:configChanges="orientation"
             android:exported="false"
@@ -366,6 +372,15 @@
         <service android:name=".services.MarkCompletedService" />
 
         <service
+            android:name=".buddy.BuddyOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Interactive floating lucky charms and screen buddy reminder overlay" />
+        </service>
+
+        <service
             android:name=".jobs.CalDAVUpdateListener"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
@@ -402,6 +417,10 @@
 
         <receiver
             android:name=".tamil.reminders.VirathamNotificationReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".buddy.BuddyReminderReceiver"
             android:exported="false" />
 
         <provider

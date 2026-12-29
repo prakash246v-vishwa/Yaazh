@@ -20,15 +20,24 @@ object Formatter {
     private const val PATTERN_TIME_12 = "hh:mm a"
     private const val PATTERN_TIME_24 = "HH:mm"
     private const val DAYS_IN_WEEK = 7
+    private const val DAY_CODE_LENGTH = 8
+    private const val MONTH_START_INDEX = 4
+    private const val MONTH_END_INDEX = 6
+    private const val MIN_MONTH_INDEX = 1
+    private const val MAX_MONTH_INDEX = 12
 
     private const val PATTERN_HOURS_12 = "h a"
     private const val PATTERN_HOURS_24 = "HH"
 
     fun getDateFromCode(context: Context, dayCode: String, shortMonth: Boolean = false): String {
+        if (dayCode.length < DAY_CODE_LENGTH) return dayCode
         val dateTime = getDateTimeFromCode(dayCode)
         val day = dateTime.toString(DAY_PATTERN)
         val year = dateTime.toString(YEAR_PATTERN)
-        val monthIndex = Integer.valueOf(dayCode.substring(4, 6))
+        val monthIndex = dayCode.substring(MONTH_START_INDEX, MONTH_END_INDEX)
+            .toIntOrNull()
+            ?.coerceIn(MIN_MONTH_INDEX, MAX_MONTH_INDEX)
+            ?: MIN_MONTH_INDEX
         var month = getMonthName(context, monthIndex)
         if (shortMonth) {
             month = month.substring(0, Math.min(month.length, 3))

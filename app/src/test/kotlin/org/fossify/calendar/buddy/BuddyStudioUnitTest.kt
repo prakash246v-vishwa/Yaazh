@@ -1,0 +1,47 @@
+package org.fossify.calendar.buddy
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BuddyStudioUnitTest {
+    @Test
+    fun catalogHasAllBuddiesCharmsAndHabitReminders() {
+        assertEquals(3, BuddyCatalog.builtInBuddies.size)
+        val buddyIds = BuddyCatalog.builtInBuddies.map { it.id }.toSet()
+        assertTrue("murugar" in buddyIds)
+        assertTrue("aqua_girl" in buddyIds)
+        assertTrue("kavin" in buddyIds)
+
+        assertEquals(12, BuddyCatalog.zodiacCharms.size)
+        assertEquals(23, BuddyCatalog.builtInCharms.size)
+        assertEquals("rasi_0", BuddyCatalog.zodiacCharms.first().id)
+        assertEquals("rasi_11", BuddyCatalog.zodiacCharms.last().id)
+
+        assertEquals(7, BuddyCatalog.defaultHabits.size)
+        val remIds = BuddyCatalog.defaultHabits.map { it.id }.toSet()
+        assertTrue("habit_water" in remIds)
+        assertTrue("habit_wakeup" in remIds)
+        assertTrue("habit_study" in remIds)
+        assertTrue("habit_exercise" in remIds)
+        assertTrue("habit_break" in remIds)
+        assertTrue("habit_eye_rest" in remIds)
+        assertTrue("habit_sleep" in remIds)
+    }
+
+    @Test
+    fun enumLookupsFallbackSafelyOnUnknownIds() {
+        assertEquals(HangMode.SEPARATE_STRINGS, HangMode.fromId(99))
+        assertEquals(HangMode.CRADLE, HangMode.fromId(HangMode.CRADLE.id))
+        assertEquals(ChainStyle.GOLD_CHAIN, ChainStyle.fromId("unknown"))
+        assertEquals(ChainStyle.RUDRAKSHA_MALA, ChainStyle.fromId("rudraksha"))
+        assertEquals(CharmSound.BELL, CharmSound.fromId("unknown"))
+        assertEquals(CharmSound.WATER, CharmSound.fromId("water"))
+        assertEquals(CharmFrameStyle.GOLD_MEDALLION, CharmFrameStyle.fromId("unknown"))
+        assertEquals(CharmFrameStyle.LOTUS_FRAME, CharmFrameStyle.fromId("lotus"))
+        assertEquals(BuddyMotionStyle.PEACOCK_FLY, BuddyMotionStyle.fromId("peacock_fly"))
+        assertEquals(BuddyMotionStyle.WALK_HOP, BuddyMotionStyle.fromId("unknown"))
+        assertEquals(BuddyAuraStyle.GOLDEN_STARS, BuddyAuraStyle.fromId("unknown"))
+        assertEquals(BuddyAuraStyle.WATER_BUBBLES, BuddyAuraStyle.fromId("bubbles"))
+    }
+}
