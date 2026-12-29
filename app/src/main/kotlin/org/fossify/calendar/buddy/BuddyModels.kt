@@ -1,5 +1,7 @@
 package org.fossify.calendar.buddy
 
+import android.graphics.Bitmap
+
 enum class HangMode(val id: Int, val nameTa: String, val nameEn: String) {
     SEPARATE_STRINGS(0, "தனித் தனி", "Separate"),
     JOINED_TOGETHER(1, "ஒன்றாக", "Joined"),

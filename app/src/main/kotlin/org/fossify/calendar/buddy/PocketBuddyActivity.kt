@@ -290,7 +290,7 @@ class PocketBuddyActivity : SimpleActivity() {
         collectionAnchor = colAnchor
         contentCol.addView(colAnchor)
         PocketBuddyStudioTabs.appendCollectionSection(
-            col = contentCol,
+            root = contentCol,
             ctx = this,
             palette = palette,
             selectedTheme = selectedCollectionTheme,

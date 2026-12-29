@@ -15,6 +15,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.LruCache
 import android.view.View
 import android.widget.ImageView
+import org.fossify.calendar.R
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.ICON_STYLE_HALO
 import org.fossify.calendar.helpers.ICON_STYLE_ORIGINAL
