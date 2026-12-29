@@ -465,7 +465,13 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> handleActionDown(event.x, event.y)
             MotionEvent.ACTION_MOVE -> handleActionMove(event.x)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handleActionUp()
+            MotionEvent.ACTION_UP -> {
+                if (!dragMoved && draggedIndex in nodes.indices) {
+                    performClick()
+                }
+                handleActionUp()
+            }
+            MotionEvent.ACTION_CANCEL -> handleActionUp()
             else -> super.onTouchEvent(event)
         }
     }
@@ -520,7 +526,6 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         if (draggedIndex in nodes.indices) {
             val node = nodes[draggedIndex]
             if (!dragMoved) {
-                performClick()
                 triggerRitual(node, isFlick = false)
                 onCharmSelected?.invoke(node.charm)
             } else if (!locked && nodes.size > 1) {
