@@ -456,6 +456,11 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         ChainStyle.PEARL_STRING -> 0xFFFDF6E7.toInt()
     }
 
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> handleActionDown(event.x, event.y)
@@ -515,6 +520,7 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
         if (draggedIndex in nodes.indices) {
             val node = nodes[draggedIndex]
             if (!dragMoved) {
+                performClick()
                 triggerRitual(node, isFlick = false)
                 onCharmSelected?.invoke(node.charm)
             } else if (!locked && nodes.size > 1) {

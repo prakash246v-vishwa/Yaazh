@@ -213,7 +213,7 @@ class PocketBuddyActivity : SimpleActivity() {
                 onDataChanged = { renderActiveTab() }
             )
             3 -> PocketBuddyStudioTabs.buildUnwindTab(this, palette)
-            else -> PocketBuddyStudioTabs.buildCustomizeTab(
+            else -> PocketBuddyCustomizeBuilder.build(
                 ctx = this,
                 palette = palette,
                 onOverlaySettingsChanged = { syncOverlaysAndStage() },

@@ -494,11 +494,4 @@ internal object PocketBuddyStudioTabs {
         })
         return ScrollView(ctx).apply { addView(root) }
     }
-
-    fun buildCustomizeTab(
-        ctx: Context,
-        palette: YaazhThemeHelper.HeritagePalette,
-        onOverlaySettingsChanged: () -> Unit,
-        onDataChanged: () -> Unit,
-    ): View = PocketBuddyCustomizeBuilder.build(ctx, palette, onOverlaySettingsChanged, onDataChanged)
 }
