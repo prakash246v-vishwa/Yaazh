@@ -14,6 +14,8 @@ import org.fossify.commons.helpers.YEAR_SECONDS
 @Suppress("TooManyFunctions")
 class Config(context: Context) : BaseConfig(context) {
     companion object {
+        private const val MIN_CELL_SCALE_PERCENT = 60
+        private const val MAX_CELL_SCALE_PERCENT = 160
         fun newInstance(context: Context) = Config(context)
     }
 
@@ -581,7 +583,8 @@ class Config(context: Context) : BaseConfig(context) {
         if (prefs.contains(YAAZH_SCALE_CELL_HEIGHT)) {
             val legacy = prefs.getInt(YAAZH_SCALE_CELL_HEIGHT, DEFAULT_SCALE_PERCENT)
             if (legacy != DEFAULT_SCALE_PERCENT) {
-                val migrated = (legacy / MONTH_CELL_HEIGHT_BASE_REBASE).toInt().coerceIn(60, 160)
+                val migrated = (legacy / MONTH_CELL_HEIGHT_BASE_REBASE).toInt()
+                    .coerceIn(MIN_CELL_SCALE_PERCENT, MAX_CELL_SCALE_PERCENT)
                 editor.putInt(YAAZH_SCALE_CELL_HEIGHT, migrated)
             }
         }

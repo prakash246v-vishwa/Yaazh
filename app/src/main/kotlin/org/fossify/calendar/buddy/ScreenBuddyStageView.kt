@@ -491,14 +491,16 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         }
     }
 
-    private fun selectStageBitmap(traveling: Boolean): Bitmap? {
-        if (state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT) {
-            return frames.happy ?: frames.stand ?: frames.walk1
-        }
-        if (state == BuddyState.REMINDER_ANNOUNCE) {
-            return frames.offerProp ?: frames.stand ?: frames.walk1
-        }
-        if (!traveling) return frames.stand ?: frames.walk1
+    private fun selectStageBitmap(traveling: Boolean): Bitmap? = when {
+        state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT ->
+            frames.happy ?: frames.stand ?: frames.walk1
+        state == BuddyState.REMINDER_ANNOUNCE ->
+            frames.offerProp ?: frames.stand ?: frames.walk1
+        traveling -> selectWalkingBitmap()
+        else -> frames.stand ?: frames.walk1
+    }
+
+    private fun selectWalkingBitmap(): Bitmap? {
         val seq = frames.sequenceFrames
         if (seq.isNotEmpty()) {
             val frameIdx = ((phase * 7.5f).toInt().coerceAtLeast(0)) % seq.size
