@@ -75,7 +75,7 @@ internal object YaazhEventAlertsUiHelper {
         }
         offsetsAfterStartSec.forEachIndexed { idx, offsetSec ->
             val fireDt = eventStartDt.plusSeconds(offsetSec.toInt())
-            val dateStr = Formatter.getDate(activity, fireDt, showYear = false)
+            val dateStr = Formatter.getDate(activity, fireDt)
             val timeStr = Formatter.getTime(activity, fireDt)
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
