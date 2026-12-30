@@ -24,9 +24,11 @@ internal object BuddySkeletalClothEngine {
     private const val MESH_COLS = 10
     private const val MESH_ROWS = 10
     private val clothVerts = FloatArray((MESH_COLS + 1) * (MESH_ROWS + 1) * 2)
-    private val partRect = RectF()
-    private val drawPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val partRect by lazy(LazyThreadSafetyMode.NONE) { RectF() }
+    private val drawPaint by lazy(LazyThreadSafetyMode.NONE) { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val rimPaint by lazy(LazyThreadSafetyMode.NONE) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    }
 
     private val PROP_RULES: List<Pair<PropKind, List<String>>> = listOf(
         PropKind.WATER to listOf("water", "தண்ணீர்"),
