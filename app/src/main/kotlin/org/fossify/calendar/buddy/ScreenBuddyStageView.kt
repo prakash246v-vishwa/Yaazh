@@ -51,9 +51,12 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     var onReminderSnooze: ((String?) -> Unit)? = null
     var onStageDismissed: (() -> Unit)? = null
 
+    private var overrideBuddy: BuddyProfile? = null
     private var activeBuddy: BuddyProfile = BuddyCatalog.builtInBuddies.first()
     private var frames = BuddyStageFrames()
     private var activePropEmoji: String = ""
+    private var activePropKind = BuddySkeletalClothEngine.PropKind.NONE
+    private var clothAmp = 0f
     private var state: BuddyState = BuddyState.IDLE
     private var buddySizeMult = 1f
     private var buddyAlphaMult = 1f
@@ -193,9 +196,18 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         }
     }
 
+    fun previewDraftBuddy(draft: BuddyProfile) {
+        overrideBuddy = draft
+        reloadFromStorage()
+        showGreetingEntrance(
+            YaazhLabels.pickCompact(context, draft.nameTa, draft.nameEn),
+            YaazhLabels.pickCompact(context, draft.defaultGreetTa, draft.defaultGreetEn)
+        )
+    }
+
     fun reloadFromStorage() {
         val ctx = context
-        activeBuddy = BuddyStorage.activeBuddy(ctx)
+        activeBuddy = overrideBuddy ?: BuddyStorage.activeBuddy(ctx)
         buddySizeMult = BuddyStorage.buddySizePercent(ctx) / 100f
         buddyAlphaMult = BuddyStorage.buddyOpacityPercent(ctx) / 100f
         speedMult = BuddyStorage.buddySpeedPercent(ctx) / 100f
@@ -232,6 +244,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         reloadFromStorage()
         activeReminderId = reminderId
         activePropEmoji = detectReminderProp(reminderId, header, message)
+        activePropKind = BuddySkeletalClothEngine.detectPropKind(reminderId, header, message)
         val side = BuddyStorage.buddyEntrySide(context)
         enterFromRight = when (side) {
             BuddyEntrySide.RIGHT -> true
@@ -402,6 +415,13 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             }
         }
         stepAuraSparks()
+        val moving = state == BuddyState.MOVE_IN || state == BuddyState.MOVE_OUT
+        clothAmp = if (moving) {
+            min(1f, clothAmp + 0.14f)
+        } else {
+            val decayed = clothAmp * 0.93f
+            if (decayed < 0.02f) 0f else decayed
+        }
     }
 
     private fun stepAuraSparks() {
@@ -436,8 +456,16 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         buddyHitRect.set(cx - half * 0.9f, spriteY - half, cx + half * 0.9f, spriteY + half)
         renderSpriteTransform(canvas, chosenBmp, cx, spriteY, half, traveling)
 
-        if (activePropEmoji.isNotEmpty() && state == BuddyState.REMINDER_ANNOUNCE) {
-            drawFloatingProp(canvas, cx + spriteSize * 0.40f, spriteY - spriteSize * 0.10f, density)
+        if (state == BuddyState.REMINDER_ANNOUNCE) {
+            val propX = cx + spriteSize * (if (enterFromRight) -0.27f else 0.27f)
+            val propY = spriteY - spriteSize * 0.06f
+            if (activePropKind != BuddySkeletalClothEngine.PropKind.NONE) {
+                BuddySkeletalClothEngine.drawHeldReminderProp(
+                    canvas, activePropKind, propX, propY, density, buddySizeMult, buddyAlphaMult, phase
+                )
+            } else if (activePropEmoji.isNotEmpty()) {
+                drawFloatingProp(canvas, propX, propY, density)
+            }
         }
     }
 
@@ -446,6 +474,11 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             return frames.happy ?: frames.stand ?: frames.walk1
         }
         if (!traveling) return frames.stand ?: frames.walk1
+        val seq = frames.sequenceFrames
+        if (seq.isNotEmpty()) {
+            val frameIdx = ((phase * 7.5f).toInt().coerceAtLeast(0)) % seq.size
+            return seq[frameIdx]
+        }
         val beat = if (activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY) {
             sin(phase * 3.1f) < 0f
         } else {
@@ -469,9 +502,45 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         canvas.save()
         canvas.translate(cx, spriteY)
         canvas.rotate(tiltDeg)
-        if (traveling && (flipIn || flipOut)) canvas.scale(-1f, 1f)
         val sleepScale = if (state == BuddyState.NIGHT_SLEEP) 0.78f else 1f
-        bmpPaint.alpha = (255 * buddyAlphaMult * sleepScale).toInt().coerceIn(45, 255)
+        val alphaInt = (255 * buddyAlphaMult * sleepScale).toInt().coerceIn(45, 255)
+        bmpPaint.alpha = alphaInt
+        if (activeBuddy.skinKind == BuddyCustomSkinKind.FACE_SWAP_ROBOT) {
+            BuddySkeletalClothEngine.drawFaceSwapRobotBuddy(
+                canvas = canvas,
+                faceCutout = chosenBmp,
+                half = half,
+                traveling = traveling,
+                celebrating = state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT,
+                announcing = state == BuddyState.REMINDER_ANNOUNCE,
+                genderRig = activeBuddy.genderRig,
+                outfitId = activeBuddy.faceOutfitId,
+                dressColor = activeBuddy.faceDressColor,
+                headScalePct = activeBuddy.headScalePercent,
+                phase = phase,
+                alphaMult = buddyAlphaMult * sleepScale
+            )
+            canvas.restore()
+            return
+        }
+        val rig = frames.rigParts
+        if (rig != null) {
+            BuddySkeletalClothEngine.drawRiggedAPoseBuddy(
+                canvas = canvas,
+                rig = rig,
+                half = half,
+                traveling = traveling,
+                celebrating = state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT,
+                announcing = state == BuddyState.REMINDER_ANNOUNCE,
+                genderRig = activeBuddy.genderRig,
+                phase = phase,
+                clothAmp = clothAmp,
+                paint = bmpPaint
+            )
+            canvas.restore()
+            return
+        }
+        if (traveling && (flipIn || flipOut)) canvas.scale(-1f, 1f)
         if (chosenBmp != null && !chosenBmp.isRecycled) {
             val maxSide = half * 2f
             val scale = min(maxSide / chosenBmp.width.coerceAtLeast(1), maxSide / chosenBmp.height.coerceAtLeast(1))
@@ -498,7 +567,9 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         if (isPeacockWingBeat) {
             drawPeacockWingMesh(canvas, bmp)
         } else {
-            canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
+            BuddySkeletalClothEngine.drawSpriteWithClothFlutter(
+                canvas, bmp, dstRect, bmpPaint, phase, clothAmp, activeBuddy.genderRig
+            )
         }
     }
 

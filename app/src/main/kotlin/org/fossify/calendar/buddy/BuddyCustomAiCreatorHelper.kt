@@ -15,29 +15,68 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhSliderControls
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.toast
 
-/** Handles Custom 3D Screen Buddy creation (2x2 AI Sprite Sheets, Multi-Pose & AI Prompts). */
+/**
+ * Custom 3D/2.5D Buddy Creator supporting:
+ * 1) Front A-Pose Auto-Rig (Girl/Boy skeleton + saree/cloth physics)
+ * 2) 2x2 AI Sprite Sheet
+ * 3) Dual-View Skin Sheet (Left Side Walk + Right Front Talk)
+ * 4) Selfie Face + Dress Robot (zero AI needed)
+ * 5) MP4 / GIF 24fps Animated Video Extractor
+ * 6) Pro 4-Pose & Single Photo + Copyable ChatGPT/Gemini Prompts
+ */
+@Suppress("TooManyFunctions")
 internal object BuddyCustomAiCreatorHelper {
 
-    private const val PROMPT_WALK_2X2 =
-        "Using my attached photo as the character, create a high-detail 3D Pixar-style stylized full-body " +
-            "character sprite sheet in a clean 2x2 grid on a pure solid #FFFFFF white background (no floor shadows, " +
-            "no grid lines, generous spacing between cells). All 4 poses keep the exact same face, outfit, " +
-            "proportions, and full body head-to-toe inside each quadrant: " +
-            "Top-Left: full body side profile facing RIGHT mid-walk stride right leg forward swinging arms; " +
-            "Top-Right: full body side profile facing RIGHT alternate-stride left leg forward looking lively; " +
-            "Bottom-Left: full body front-facing standing smiling waving gently with friendly gesture; " +
-            "Bottom-Right: full body front-facing happy joyful celebrate pose with warm sparkle eyes."
+    private const val PROMPT_APOSE_GIRL =
+        "Using my attached photo, create ONE clean full-body 3D Pixar-style young South Indian woman standing " +
+            "straight facing directly forward in a relaxed symmetrical A-pose (arms gently angled 25 degrees out " +
+            "away from hips, empty open hands, legs standing straight shoulder-width apart showing full feet) on a " +
+            "pure solid #FFFFFF white background (no floor shadow, no props). Keep arms and legs clearly separated " +
+            "from the torso for clean character rigging, wearing a graceful emerald saree or chudidar."
 
-    private const val PROMPT_FLY_2X2 =
-        "Using my attached photo, create a 3D Pixar-style 2x2 sprite sheet on a pure solid #FFFFFF white " +
-            "background (no borders, no grid lines, full body head-to-toe in each cell): " +
-            "Top-Left: side view facing RIGHT flying smoothly on golden wings/vehicle wings swept DOWN; " +
-            "Top-Right: side view facing RIGHT flying gracefully wings raised UP; " +
-            "Bottom-Left: front-facing standing calmly smiling holding blessing/prop; " +
-            "Bottom-Right: front-facing joyful celebratory smiling blessing pose."
+    private const val PROMPT_APOSE_BOY =
+        "Using my attached photo, create ONE clean full-body 3D Pixar-style young South Indian man standing " +
+            "straight facing forward in a relaxed symmetrical A-pose (arms angled 25 deg out, empty open hands, " +
+            "legs shoulder-width apart showing full shoes) on pure solid #FFFFFF background " +
+            "(no floor shadow, no props). Keep arms and legs cleanly separated for character rigging."
+
+    private const val PROMPT_DUAL_VIEW =
+        "Using my attached photo, create a 2-column horizontal character sheet on pure solid #FFFFFF background " +
+            "(no divider lines, no shadows): LEFT HALF shows the character full body in 3/4 side profile RIGHT " +
+            "mid-walk stride with arms swinging naturally; RIGHT HALF shows the same character full body facing " +
+            "FRONT smiling warmly with one welcoming waving hand (empty palms)."
+
+    private const val PROMPT_WALK_2X2 =
+        "Using my attached photo, create a 3D Pixar-style full-body 2x2 sprite sheet on pure solid #FFFFFF " +
+            "white background (no grid lines, empty hands): Top-Left side walk right stride facing RIGHT; " +
+            "Top-Right side walk left stride facing RIGHT; Bottom-Left front standing open smiling wave; " +
+            "Bottom-Right front joyful celebrate pose."
+
+    private const val PROMPT_VIDEO_3S =
+        "Using my attached photo on a clean pure solid #FFFFFF white studio background, animate a seamless 3-second " +
+            "loop of the full-body 3D Pixar character walking cheerfully with gentle arm swing and flowing outfit " +
+            "movement, zero background clutter."
+
+    private class DraftState {
+        var skinKind = BuddyCustomSkinKind.AUTO_RIG_APOSE
+        var genderRig = BuddyGenderRig.GIRL
+        var motion = BuddyMotionStyle.AQUA_FLOAT
+        var aura = BuddyAuraStyle.WATER_BUBBLES
+        var frame = CharmFrameStyle.NONE_CUTOUT
+        var mirrorWalk2 = false
+        var faceOutfitId = "a_chudidar"
+        var faceDressColor = 0xFF0F766E.toInt()
+        var headScalePct = 100
+        var primaryPath = ""
+        var walk1Path = ""
+        var walk2Path = ""
+        var happyPath = ""
+        var videoDirPath = ""
+    }
 
     fun showCustomBuddyDialog(
         ctx: Context,
@@ -45,390 +84,299 @@ internal object BuddyCustomAiCreatorHelper {
         onPickImage: ((String) -> Unit) -> Unit,
         onSaved: (BuddyProfile) -> Unit,
     ) {
-        val density = ctx.resources.displayMetrics.density
-        val state = BuddyCreatorDraft()
+        val d = ctx.resources.displayMetrics.density
+        val st = DraftState()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((18 * density).toInt(), (14 * density).toInt(), (18 * density).toInt(), (10 * density).toInt())
+            setPadding((16 * d).toInt(), (12 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
         }
-        val singlePreview = ImageView(ctx).apply {
-            val s = (84 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(s, s).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        val liveStage = ScreenBuddyStageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (154 * d).toInt()
+            ).apply { bottomMargin = (6 * d).toInt() }
+            YaazhThemeHelper.styleCard(this, palette, 16f)
         }
         val sheetPreviewRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
+            setPadding(0, (2 * d).toInt(), 0, (4 * d).toInt())
         }
-        root.addView(singlePreview)
+        root.addView(liveStage)
         root.addView(sheetPreviewRow)
         root.addView(BuddyCustomCreatorDialogs.makeChipButton(
-            ctx, palette, "📋 AI Prompt Copy (ChatGPT / Gemini)", "📋 Copy AI Sprite Prompt"
+            ctx, palette, "📋 AI Prompt Copy", "📋 Copy ChatGPT / Gemini AI Prompt"
         ).apply { setOnClickListener { showAiPromptPickerDialog(ctx) } })
 
-        val btns = buildCreatorUploadButtons(ctx, palette, state, singlePreview, sheetPreviewRow, onPickImage)
+        val btns = buildMediaUploadButtons(ctx, palette, st, liveStage, sheetPreviewRow, onPickImage)
         btns.forEach { root.addView(it) }
+
+        val genderRow = BuddyCustomCreatorDialogs.addCycleOption(root, ctx, palette, "உடல் அசைவு", "Character Rig") {
+            val all = BuddyGenderRig.entries
+            st.genderRig = all[(all.indexOf(st.genderRig) + 1) % all.size]
+            st.motion = when (st.genderRig) {
+                BuddyGenderRig.GIRL -> BuddyMotionStyle.AQUA_FLOAT
+                BuddyGenderRig.FLY -> BuddyMotionStyle.PEACOCK_FLY
+                BuddyGenderRig.BOY -> BuddyMotionStyle.WALK_HOP
+            }
+            refreshLiveDraftPreview(ctx, st, liveStage, sheetPreviewRow)
+            YaazhLabels.pickCompact(ctx, st.genderRig.nameTa, st.genderRig.nameEn)
+        }
+        genderRow.text = YaazhLabels.pickCompact(ctx, st.genderRig.nameTa, st.genderRig.nameEn)
+
         val mirrorRow = BuddyCustomCreatorDialogs.addCycleOption(
-            root, ctx, palette, "Walk 2 எதிர்திசை (Mirror)", "Mirror Walk 2 Stride"
+            root, ctx, palette, "Walk 2 எதிர்திசை", "Mirror Walk 2"
         ) {
-            state.mirrorWalk2 = !state.mirrorWalk2
-            refreshBuddyCreatorPreviews(
-                ctx, state.createMode, state.sheetOrStandPath, state.frame, state.mirrorWalk2,
-                singlePreview, sheetPreviewRow
-            )
-            if (state.mirrorWalk2) "ON ⇄" else "OFF"
+            st.mirrorWalk2 = !st.mirrorWalk2
+            refreshLiveDraftPreview(ctx, st, liveStage, sheetPreviewRow)
+            if (st.mirrorWalk2) "ON ⇄" else "OFF"
         }
-        mirrorRow.text = "ON ⇄"
+        mirrorRow.text = "OFF"
 
-        val modeRow = BuddyCustomCreatorDialogs.addCycleOption(
-            root, ctx, palette, "உருவாக்கும் முறை", "Creation Mode"
+        val dressColorRow = BuddyCustomCreatorDialogs.addCycleOption(
+            root, ctx, palette, "Robot உடை நிறம்", "Dress Color"
         ) {
-            state.createMode = (state.createMode + 1) % 3
-            syncCreatorModeVisibility(ctx, state, mirrorRow, singlePreview, sheetPreviewRow, btns)
-            buddyModeLabel(ctx, state.createMode)
+            val cols = BuddyCatalog.dressColorOptions
+            val curIdx = cols.indexOfFirst { it.third == st.faceDressColor }.coerceAtLeast(0)
+            val next = cols[(curIdx + 1) % cols.size]
+            st.faceDressColor = next.third
+            refreshLiveDraftPreview(ctx, st, liveStage, sheetPreviewRow)
+            YaazhLabels.pickCompact(ctx, next.first, next.second)
         }
-        modeRow.text = buddyModeLabel(ctx, state.createMode)
-        syncCreatorModeVisibility(ctx, state, mirrorRow, singlePreview, sheetPreviewRow, btns)
+        dressColorRow.text = "Royal Emerald"
 
-        val nameInput = BuddyCustomCreatorDialogs.makeInput(
-            ctx, palette, YaazhLabels.pickSettings(ctx, "Buddy பெயர்", "Buddy name")
-        )
-        val greetInput = BuddyCustomCreatorDialogs.makeInput(
-            ctx, palette, YaazhLabels.pickSettings(ctx, "நினைவூட்டல் பேச்சு", "Reminder speech")
-        )
-        val happyInput = BuddyCustomCreatorDialogs.makeInput(
-            ctx, palette, YaazhLabels.pickSettings(ctx, "முடித்தபின் பதில்", "Happy completion line")
-        )
+        val headSlider = YaazhSliderControls.buildSliderRow(
+            ctx, palette, YaazhLabels.pickSettings(ctx, "முக அளவு", "Head Size"), 75, 130, st.headScalePct, "%"
+        ) { v ->
+            st.headScalePct = v
+            refreshLiveDraftPreview(ctx, st, liveStage, sheetPreviewRow)
+        }
+        root.addView(headSlider)
+
+        val modeRow = BuddyCustomCreatorDialogs.addCycleOption(root, ctx, palette, "உருவாக்கும் முறை", "Skin Mode") {
+            val all = BuddyCustomSkinKind.entries
+            st.skinKind = all[(all.indexOf(st.skinKind) + 1) % all.size]
+            syncVisibility(ctx, st, mirrorRow, dressColorRow, headSlider, btns, liveStage, sheetPreviewRow)
+            YaazhLabels.pickCompact(ctx, st.skinKind.nameTa, st.skinKind.nameEn)
+        }
+        modeRow.text = YaazhLabels.pickCompact(ctx, st.skinKind.nameTa, st.skinKind.nameEn)
+        syncVisibility(ctx, st, mirrorRow, dressColorRow, headSlider, btns, liveStage, sheetPreviewRow)
+
+        val nameInput = BuddyCustomCreatorDialogs.makeInput(ctx, palette, "Buddy Name (e.g. Nila)")
+        val greetInput = BuddyCustomCreatorDialogs.makeInput(ctx, palette, "Reminder Greeting")
+        val happyInput = BuddyCustomCreatorDialogs.makeInput(ctx, palette, "Happy Completion Line")
         root.addView(nameInput)
         root.addView(greetInput)
         root.addView(happyInput)
-        bindBuddyStyleCycles(root, ctx, palette, state, singlePreview, sheetPreviewRow)
 
         AlertDialog.Builder(ctx)
-            .setTitle(YaazhLabels.pickSettings(ctx, "புதிய 3D Buddy உருவாக்கு", "Create 3D Screen Buddy"))
+            .setTitle(YaazhLabels.pickSettings(ctx, "3D Custom Buddy உருவாக்கு", "Create 3D Custom Buddy"))
             .setView(ScrollView(ctx).apply { addView(root) })
             .setPositiveButton(YaazhLabels.pickSettings(ctx, "சேமி", "Save")) { _, _ ->
-                saveCustomBuddyEntry(
-                    ctx = ctx,
-                    isSheet2x2 = state.createMode == 0,
-                    mirrorWalk2 = state.mirrorWalk2,
-                    standOrSheetPath = state.sheetOrStandPath,
-                    walk1Path = if (state.createMode == 0) state.sheetOrStandPath else state.walk1Path,
-                    walk2Path = if (state.createMode == 2) state.walk2Path else "",
-                    happyPath = if (state.createMode == 2) state.happyPath else "",
-                    nameInput = nameInput,
-                    greetInput = greetInput,
-                    happyInput = happyInput,
-                    frame = state.frame,
-                    motion = state.motion,
-                    aura = state.aura,
-                    onSaved = onSaved
-                )
+                saveDraft(ctx, st, nameInput, greetInput, happyInput, onSaved)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private class BuddyCreatorDraft {
-        var motion = BuddyMotionStyle.WALK_HOP
-        var aura = BuddyAuraStyle.GOLDEN_STARS
-        var frame = CharmFrameStyle.NONE_CUTOUT
-        var createMode = 0
-        var mirrorWalk2 = true
-        var sheetOrStandPath = ""
-        var walk1Path = ""
-        var walk2Path = ""
-        var happyPath = ""
-    }
-
     @Suppress("LongParameterList")
-    private fun buildCreatorUploadButtons(
+    private fun buildMediaUploadButtons(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
-        state: BuddyCreatorDraft,
-        singlePreview: ImageView,
-        sheetPreviewRow: LinearLayout,
+        st: DraftState,
+        liveStage: ScreenBuddyStageView,
+        sheetRow: LinearLayout,
         onPickImage: ((String) -> Unit) -> Unit,
     ): List<TextView> {
-        val pickSheetBtn = BuddyCustomCreatorDialogs.makeChipButton(
-            ctx, palette, "1. 2×2 AI Sprite படம் எடு", "1. Upload 2×2 AI Sheet"
-        )
-        val pickStandBtn = BuddyCustomCreatorDialogs.makeChipButton(
-            ctx, palette, "1. Stand / Talk படம் எடு", "1. Pick Stand / Talk Image"
-        )
-        val pickWalk1Btn = BuddyCustomCreatorDialogs.makeChipButton(
-            ctx, palette, "2. Walk / Fly 1 படம் எடு", "2. Pick Walk / Fly 1"
-        )
-        val pickWalk2Btn = BuddyCustomCreatorDialogs.makeChipButton(
-            ctx, palette, "3. Walk / Fly 2 படம் எடு", "3. Pick Walk / Fly 2"
-        )
-        val pickHappyBtn = BuddyCustomCreatorDialogs.makeChipButton(
-            ctx, palette, "4. Happy கொண்டாட்ட படம்", "4. Pick Happy Pose"
-        )
-        pickSheetBtn.setOnClickListener {
+        val mainBtn = BuddyCustomCreatorDialogs.makeChipButton(ctx, palette, "படம் / Video எடு", "Upload Photo / Skin")
+        val walk1Btn = BuddyCustomCreatorDialogs.makeChipButton(ctx, palette, "Walk 1 படம்", "2. Walk / Fly 1")
+        val walk2Btn = BuddyCustomCreatorDialogs.makeChipButton(ctx, palette, "Walk 2 படம்", "3. Walk / Fly 2")
+        val happyBtn = BuddyCustomCreatorDialogs.makeChipButton(ctx, palette, "Happy படம்", "4. Happy Pose")
+        mainBtn.setOnClickListener {
             onPickImage { path ->
-                state.sheetOrStandPath = path
-                pickSheetBtn.text = YaazhLabels.pickSettings(
-                    ctx, "2×2 AI Sheet சேர்க்கப்பட்டது ✓", "2×2 AI Sheet Added ✓"
-                )
-                refreshBuddyCreatorPreviews(
-                    ctx, state.createMode, path, state.frame, state.mirrorWalk2, singlePreview, sheetPreviewRow
-                )
+                if (path.startsWith("VID::")) {
+                    st.videoDirPath = path.removePrefix("VID::")
+                    st.skinKind = BuddyCustomSkinKind.VIDEO_FRAMES_24FPS
+                    mainBtn.text = "MP4 / GIF 24fps Extracted ✓"
+                } else {
+                    st.primaryPath = path
+                    mainBtn.text = "Uploaded ✓"
+                }
+                refreshLiveDraftPreview(ctx, st, liveStage, sheetRow)
             }
         }
-        pickStandBtn.setOnClickListener {
-            onPickImage { path ->
-                state.sheetOrStandPath = path
-                pickStandBtn.text = YaazhLabels.pickSettings(ctx, "1. Stand படம் ✓", "1. Stand Image ✓")
-                refreshBuddyCreatorPreviews(
-                    ctx, state.createMode, path, state.frame, state.mirrorWalk2, singlePreview, sheetPreviewRow
-                )
+        walk1Btn.setOnClickListener {
+            onPickImage { p ->
+                st.walk1Path = p.removePrefix("VID::")
+                walk1Btn.text = "Walk 1 Added ✓"
             }
         }
-        pickWalk1Btn.setOnClickListener {
-            onPickImage { path ->
-                state.walk1Path = path
-                pickWalk1Btn.text = YaazhLabels.pickSettings(ctx, "2. Walk/Fly 1 ✓", "2. Walk/Fly 1 ✓")
+        walk2Btn.setOnClickListener {
+            onPickImage { p ->
+                st.walk2Path = p.removePrefix("VID::")
+                walk2Btn.text = "Walk 2 Added ✓"
             }
         }
-        pickWalk2Btn.setOnClickListener {
-            onPickImage { path ->
-                state.walk2Path = path
-                pickWalk2Btn.text = YaazhLabels.pickSettings(ctx, "3. Walk/Fly 2 ✓", "3. Walk/Fly 2 ✓")
+        happyBtn.setOnClickListener {
+            onPickImage { p ->
+                st.happyPath = p.removePrefix("VID::")
+                happyBtn.text = "Happy Added ✓"
             }
         }
-        pickHappyBtn.setOnClickListener {
-            onPickImage { path ->
-                state.happyPath = path
-                pickHappyBtn.text = YaazhLabels.pickSettings(ctx, "4. Happy படம் ✓", "4. Happy Pose ✓")
-            }
-        }
-        return listOf(pickSheetBtn, pickStandBtn, pickWalk1Btn, pickWalk2Btn, pickHappyBtn)
+        return listOf(mainBtn, walk1Btn, walk2Btn, happyBtn)
     }
 
     @Suppress("LongParameterList")
-    private fun bindBuddyStyleCycles(
-        root: LinearLayout,
+    private fun syncVisibility(
         ctx: Context,
-        palette: YaazhThemeHelper.HeritagePalette,
-        state: BuddyCreatorDraft,
-        singlePreview: ImageView,
-        sheetPreviewRow: LinearLayout,
-    ) {
-        val frameRow = BuddyCustomCreatorDialogs.addCycleOption(root, ctx, palette, "வடிவம்", "Cutout / Frame") {
-            val list = CharmFrameStyle.entries
-            state.frame = list[(list.indexOf(state.frame) + 1) % list.size]
-            refreshBuddyCreatorPreviews(
-                ctx, state.createMode, state.sheetOrStandPath, state.frame, state.mirrorWalk2,
-                singlePreview, sheetPreviewRow
-            )
-            YaazhLabels.pickCompact(ctx, state.frame.nameTa, state.frame.nameEn)
-        }
-        val motionRow = BuddyCustomCreatorDialogs.addCycleOption(
-            root, ctx, palette, "அசைவு பாணி", "Motion Style"
-        ) {
-            val list = BuddyMotionStyle.entries
-            state.motion = list[(list.indexOf(state.motion) + 1) % list.size]
-            YaazhLabels.pickCompact(ctx, state.motion.nameTa, state.motion.nameEn)
-        }
-        val auraRow = BuddyCustomCreatorDialogs.addCycleOption(
-            root, ctx, palette, "ஒளி / துகள்கள்", "Particle Aura"
-        ) {
-            val list = BuddyAuraStyle.entries
-            state.aura = list[(list.indexOf(state.aura) + 1) % list.size]
-            YaazhLabels.pickCompact(ctx, state.aura.nameTa, state.aura.nameEn)
-        }
-        frameRow.text = YaazhLabels.pickCompact(ctx, state.frame.nameTa, state.frame.nameEn)
-        motionRow.text = YaazhLabels.pickCompact(ctx, state.motion.nameTa, state.motion.nameEn)
-        auraRow.text = YaazhLabels.pickCompact(ctx, state.aura.nameTa, state.aura.nameEn)
-    }
-
-    private fun buddyModeLabel(ctx: Context, mode: Int): String = when (mode) {
-        0 -> YaazhLabels.pickSettings(ctx, "2×2 AI Sprite ✨ (பரிந்துரை)", "2×2 AI Sprite Sheet ✨")
-        1 -> YaazhLabels.pickSettings(ctx, "ஒற்றைப் படம் (Single)", "Single Photo")
-        else -> YaazhLabels.pickSettings(ctx, "4 தனித்தனி படங்கள் (Pro)", "Pro Multi-Pose (4)")
-    }
-
-    @Suppress("LongParameterList")
-    private fun syncCreatorModeVisibility(
-        ctx: Context,
-        state: BuddyCreatorDraft,
+        st: DraftState,
         mirrorRow: TextView,
-        singlePreview: ImageView,
-        sheetPreviewRow: LinearLayout,
+        dressColorRow: TextView,
+        headSlider: View,
         btns: List<TextView>,
+        liveStage: ScreenBuddyStageView,
+        sheetRow: LinearLayout,
     ) {
-        val isSheet = state.createMode == 0
-        val isPro = state.createMode == 2
-        btns[0].visibility = if (isSheet) View.VISIBLE else View.GONE
-        mirrorRow.visibility = if (isSheet) View.VISIBLE else View.GONE
-        sheetPreviewRow.visibility = if (isSheet) View.VISIBLE else View.GONE
-        singlePreview.visibility = if (isSheet) View.GONE else View.VISIBLE
-        btns[1].visibility = if (isSheet) View.GONE else View.VISIBLE
-        btns[2].visibility = if (isPro) View.VISIBLE else View.GONE
-        btns[3].visibility = if (isPro) View.VISIBLE else View.GONE
-        btns[4].visibility = if (isPro) View.VISIBLE else View.GONE
-        refreshBuddyCreatorPreviews(
-            ctx, state.createMode, state.sheetOrStandPath, state.frame, state.mirrorWalk2,
-            singlePreview, sheetPreviewRow
-        )
+        val k = st.skinKind
+        btns[0].text = when (k) {
+            BuddyCustomSkinKind.AUTO_RIG_APOSE -> "1. Upload A-Pose Character Photo"
+            BuddyCustomSkinKind.AUTO_SHEET_2X2 -> "1. Upload 2×2 AI Sprite Sheet"
+            BuddyCustomSkinKind.DUAL_SIDE_FRONT -> "1. Upload Dual-View (Side+Front)"
+            BuddyCustomSkinKind.FACE_SWAP_ROBOT -> "1. Upload Face / Selfie Photo"
+            BuddyCustomSkinKind.VIDEO_FRAMES_24FPS -> "1. Upload MP4 / GIF Video (3–5s)"
+            else -> "1. Pick Stand / Talk Image"
+        }
+        val showPro = k == BuddyCustomSkinKind.PRO_MULTI_POSE
+        btns[1].visibility = if (showPro) View.VISIBLE else View.GONE
+        btns[2].visibility = if (showPro) View.VISIBLE else View.GONE
+        btns[3].visibility = if (showPro) View.VISIBLE else View.GONE
+        mirrorRow.visibility = if (k == BuddyCustomSkinKind.AUTO_SHEET_2X2) View.VISIBLE else View.GONE
+        val isFaceSwap = k == BuddyCustomSkinKind.FACE_SWAP_ROBOT
+        (dressColorRow.parent as? View)?.visibility = if (isFaceSwap) View.VISIBLE else View.GONE
+        headSlider.visibility = if (isFaceSwap) View.VISIBLE else View.GONE
+        refreshLiveDraftPreview(ctx, st, liveStage, sheetRow)
     }
 
-    @Suppress("LongParameterList")
-    private fun refreshBuddyCreatorPreviews(
+    private fun refreshLiveDraftPreview(
         ctx: Context,
-        mode: Int,
-        imgPath: String,
-        frame: CharmFrameStyle,
-        mirrorWalk2: Boolean,
-        singlePreview: ImageView,
-        sheetPreviewRow: LinearLayout,
+        st: DraftState,
+        liveStage: ScreenBuddyStageView,
+        sheetRow: LinearLayout,
     ) {
-        if (mode != 0) {
-            BuddyCustomCreatorDialogs.updateCharmPreview(singlePreview, imgPath, frame)
-            return
-        }
-        sheetPreviewRow.removeAllViews()
-        val d = ctx.resources.displayMetrics.density
-        val labels = listOf("Walk 1", "Walk 2", "Stand", "Happy")
-        if (imgPath.isBlank()) {
-            val tv = TextView(ctx).apply {
-                text = YaazhLabels.pickSettings(
-                    ctx,
-                    "👆 2×2 AI Sheet பதிவேற்றினால் 4 அசைவுகளும் இங்கே பிரியும்",
-                    "👆 Upload a 2×2 AI Sprite Sheet to preview Walk 1/2, Stand & Happy"
-                )
-                textSize = 11.5f
-                gravity = Gravity.CENTER
-                setTextColor(0xFF476054.toInt())
-                setPadding((8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt())
+        sheetRow.removeAllViews()
+        if (st.skinKind == BuddyCustomSkinKind.AUTO_SHEET_2X2 && st.primaryPath.isNotBlank()) {
+            val raw = BitmapFactory.decodeFile(st.primaryPath)
+            if (raw != null) {
+                val tag = "prev_${st.primaryPath.hashCode()}"
+                val fr = BuddyArtworkEngine.sliceBitmapSheet2x2(tag, raw, st.mirrorWalk2, 0, 120)
+                if (!raw.isRecycled) raw.recycle()
+                val d = ctx.resources.displayMetrics.density
+                listOf(fr.walk1, fr.walk2, fr.stand, fr.happy).forEach { bmp ->
+                    sheetRow.addView(ImageView(ctx).apply {
+                        val s = (44 * d).toInt()
+                        layoutParams = LinearLayout.LayoutParams(s, s).apply { marginEnd = (6 * d).toInt() }
+                        setImageBitmap(bmp)
+                    })
+                }
             }
-            sheetPreviewRow.addView(tv)
-            return
         }
-        val raw = BitmapFactory.decodeFile(imgPath) ?: return
-        val frames = BuddyArtworkEngine.sliceBitmapSheet2x2("preview_${imgPath.hashCode()}", raw, mirrorWalk2, 0, 140)
-        if (!raw.isRecycled) raw.recycle()
-        val bmps = listOf(frames.walk1, frames.walk2, frames.stand, frames.happy)
-        bmps.forEachIndexed { idx, bmp ->
-            val col = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
-            }
-            col.addView(ImageView(ctx).apply {
-                val s = (58 * d).toInt()
-                layoutParams = LinearLayout.LayoutParams(s, s)
-                setImageBitmap(bmp)
-            })
-            col.addView(TextView(ctx).apply {
-                text = labels[idx]
-                textSize = 10f
-                setTextColor(0xFF476054.toInt())
-            })
-            sheetPreviewRow.addView(col)
+        val hasMedia = st.primaryPath.isNotBlank() ||
+            st.videoDirPath.isNotBlank() ||
+            st.skinKind == BuddyCustomSkinKind.FACE_SWAP_ROBOT
+        if (hasMedia) {
+            liveStage.previewDraftBuddy(buildDraftProfile(st, "Preview", "Walks & clothes flow smoothly ✨", "Super ✨"))
         }
     }
 
-    @Suppress("LongParameterList")
-    private fun saveCustomBuddyEntry(
-        ctx: Context,
-        isSheet2x2: Boolean,
-        mirrorWalk2: Boolean,
-        standOrSheetPath: String,
-        walk1Path: String,
-        walk2Path: String,
-        happyPath: String,
-        nameInput: EditText,
-        greetInput: EditText,
-        happyInput: EditText,
-        frame: CharmFrameStyle,
-        motion: BuddyMotionStyle,
-        aura: BuddyAuraStyle,
-        onSaved: (BuddyProfile) -> Unit,
-    ) {
-        if (standOrSheetPath.isBlank()) {
-            ctx.toast(YaazhLabels.pickSettings(ctx, "முதலில் ஒரு படத்தைத் தேர்வு செய்யவும்", "Pick an image first"))
-            return
-        }
-        val nm = nameInput.text.toString().trim().ifBlank { "My Buddy" }
-        val gr = greetInput.text.toString().trim().ifBlank { "ஹாய் Buddy! நேரம் ஆச்சு ✨" }
-        val hp = happyInput.text.toString().trim().ifBlank { "சூப்பர் Buddy! நலம் ✨" }
-        val buddy = BuddyProfile(
+    private fun buildDraftProfile(st: DraftState, nm: String, gr: String, hp: String): BuddyProfile {
+        val isSheet = st.skinKind == BuddyCustomSkinKind.AUTO_SHEET_2X2
+        val isDual = st.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT
+        val moveFile = if (isSheet || isDual) st.primaryPath else st.walk1Path
+        return BuddyProfile(
             id = "custom_buddy_${System.currentTimeMillis()}",
             nameTa = nm,
             nameEn = nm,
-            taglineTa = "உங்கள் சொந்தத் தோழன்",
-            taglineEn = "Your custom companion",
-            customIdleFile = standOrSheetPath,
-            customMoveFile = walk1Path,
-            customWalk2File = walk2Path,
-            customHappyFile = happyPath,
-            isSpriteSheet2x2 = isSheet2x2,
-            mirrorWalk2 = mirrorWalk2,
-            frameStyle = frame,
-            motionStyle = motion,
-            auraStyle = aura,
+            taglineTa = "உங்கள் 3D தோழன்",
+            taglineEn = "Your 3D custom buddy",
+            customIdleFile = st.primaryPath,
+            customMoveFile = moveFile,
+            customWalk2File = st.walk2Path,
+            customHappyFile = st.happyPath,
+            isSpriteSheet2x2 = isSheet,
+            mirrorWalk2 = st.mirrorWalk2,
+            genderRig = st.genderRig,
+            skinKind = st.skinKind,
+            customVideoFramesDir = st.videoDirPath,
+            faceOutfitId = st.faceOutfitId,
+            faceDressColor = st.faceDressColor,
+            headScalePercent = st.headScalePct,
+            frameStyle = st.frame,
+            motionStyle = st.motion,
+            auraStyle = st.aura,
             defaultGreetTa = gr,
             defaultGreetEn = gr,
             happyReplyTa = hp,
             happyReplyEn = hp,
             isCustom = true
         )
+    }
+
+    @Suppress("LongParameterList")
+    private fun saveDraft(
+        ctx: Context,
+        st: DraftState,
+        nameInput: EditText,
+        greetInput: EditText,
+        happyInput: EditText,
+        onSaved: (BuddyProfile) -> Unit,
+    ) {
+        val missingMedia = st.primaryPath.isBlank() && st.videoDirPath.isBlank()
+        if (missingMedia) {
+            ctx.toast(
+                YaazhLabels.pickSettings(ctx, "முதலில் படம் அல்லது Video எடுக்கவும்", "Pick a photo or video first")
+            )
+            return
+        }
+        val nm = nameInput.text.toString().trim().ifBlank { "My Buddy" }
+        val gr = greetInput.text.toString().trim().ifBlank { "ஹாய் Buddy! நேரம் ஆச்சு ✨" }
+        val hp = happyInput.text.toString().trim().ifBlank { "சூப்பர் Buddy! ✨" }
+        val buddy = buildDraftProfile(st, nm, gr, hp)
         BuddyStorage.saveCustomBuddy(ctx, buddy)
         onSaved(buddy)
     }
 
     fun showAiPromptPickerDialog(ctx: Context) {
-        val opts = arrayOf(
-            YaazhLabels.pickSettings(ctx, "🚶‍♂️ 3D Walk 2×2 Prompt Copy செய்", "🚶‍♂️ Copy 3D Walk 2×2 Prompt"),
-            YaazhLabels.pickSettings(ctx, "🦚 3D Fly (மயில்/இறகு) 2×2 Prompt", "🦚 Copy 3D Wing/Mount Fly Prompt")
+        val items = arrayOf(
+            "👗 Girl Front A-Pose 3D Prompt (Auto-Rig + Cloth Physics)",
+            "👕 Boy Front A-Pose 3D Prompt (Auto-Rig)",
+            "🚶‍♀️ Dual-View Skin Prompt (Side Walk + Front Talk)",
+            "🎞️ 2×2 Sprite Sheet Prompt (Walk + Wave + Happy)",
+            "🎬 3s Animated Video Prompt (MP4 -> 24fps)"
         )
+        val prompts = listOf(PROMPT_APOSE_GIRL, PROMPT_APOSE_BOY, PROMPT_DUAL_VIEW, PROMPT_WALK_2X2, PROMPT_VIDEO_3S)
         AlertDialog.Builder(ctx)
-            .setTitle(YaazhLabels.pickSettings(ctx, "ChatGPT / Gemini AI Prompt", "Copy ChatGPT / Gemini Prompt"))
-            .setItems(opts) { _, which ->
-                val text = if (which == 0) PROMPT_WALK_2X2 else PROMPT_FLY_2X2
-                copyPromptText(ctx, text)
-            }
+            .setTitle("Copy ChatGPT / Gemini / Grok Prompt")
+            .setItems(items) { _, idx -> copyPromptText(ctx, prompts[idx]) }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
     private fun copyPromptText(ctx: Context, prompt: String) {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        cm?.setPrimaryClip(ClipData.newPlainText("YAAZH Buddy 2x2 Prompt", prompt))
-        ctx.toast(
-            YaazhLabels.pickSettings(
-                ctx,
-                "Prompt நகலெடுக்கப்பட்டது! ChatGPT/Gemini-ல் உங்கள் படத்துடன் Paste செய்யுங்கள் ✨",
-                "Prompt copied! Paste in ChatGPT or Gemini with your photo ✨"
-            )
-        )
+        cm?.setPrimaryClip(ClipData.newPlainText("YAAZH 3D Buddy Prompt", prompt))
+        ctx.toast("Prompt Copied! Paste in ChatGPT/Gemini with your photo ✨")
     }
 
     fun showCreatorGuide(ctx: Context) {
-        val body = YaazhLabels.pickSettings(
-            ctx,
-            "1) ChatGPT அல்லது Gemini AI திறந்து உங்கள்/விரும்பிய கதாபாத்திரப் படத்தைக் கொடுத்து " +
-                "கீழே உள்ள 'Copy Walk Prompt' அழுத்தி Paste செய்து 2×2 Sprite Sheet உருவாக்குங்கள்.\n" +
-                "2) Buddy tab-ல் '+ Custom' → '2×2 AI Sprite ✨' தேர்வு செய்து அந்த 1 படத்தை Upload செய்யுங்கள்!\n" +
-                "3) YAAZH தானாகவே 4 அசைவுகளாகப் (Walk 1, Walk 2, Stand, Happy) " +
-                "பிரித்து வெள்ளைப் பின்னணியை நீக்கிவிடும்.\n" +
-                "4) தேவைப்பட்டால் 'Mirror Walk 2' ON/OFF செய்து நடை திசையைச் சரிபார்க்கலாம்.\n" +
-                "5) Pro பயனர்கள் 4 தனித்தனி படங்களையும் (Stand, Walk 1, Walk 2, Happy) Upload செய்யலாம்!",
-            "1) Open ChatGPT or Gemini AI, attach your character photo, and paste the copied 2x2 Prompt.\n" +
-                "2) Save the generated 2x2 white-background image and upload it in '+ Custom' -> '2×2 AI Sprite'.\n" +
-                "3) YAAZH automatically slices Walk 1, Walk 2, Stand & Happy poses and removes white background!\n" +
-                "4) Toggle 'Mirror Walk 2' if your stride direction needs flipping.\n" +
-                "5) Pro users can also upload 4 separate poses or 1 single cutout photo."
-        )
+        val body = "1) AI A-Pose Auto-Rig: Copy Girl or Boy A-Pose prompt, generate 1 full-body white-background " +
+            "image in ChatGPT/Gemini, and upload it — YAAZH rigs head/arms/legs + cloth sway automatically!\n" +
+            "2) Selfie Face-Swap Robot: Just upload your face selfie & pick Girl/Boy Dress + Color (no AI needed!).\n" +
+            "3) Dual-View / 2x2 Sheet: Upload multi-angle sprite sheet for genuine side stride + front waves.\n" +
+            "4) MP4 / GIF Video: Upload any 3–5s AI clip & YAAZH extracts smooth 24fps background-clean frames!"
         AlertDialog.Builder(ctx)
-            .setTitle(YaazhLabels.pickSettings(ctx, "3D Custom Buddy AI வழிகாட்டி", "3D Custom Buddy AI Guide"))
+            .setTitle("3D Custom Buddy & AI Skin Guide")
             .setMessage(body)
             .setPositiveButton(android.R.string.ok, null)
-            .setNeutralButton(YaazhLabels.pickSettings(ctx, "Walk Prompt Copy", "Copy Walk Prompt")) { _, _ ->
-                copyPromptText(ctx, PROMPT_WALK_2X2)
-            }
+            .setNeutralButton("Copy Prompts") { _, _ -> showAiPromptPickerDialog(ctx) }
             .show()
     }
 }

@@ -35,7 +35,6 @@ import kotlin.math.sin
 @Suppress("TooManyFunctions")
 internal object BuddyArtworkEngine {
     private const val CACHE_BYTES = 20 * 1024 * 1024
-    private const val BG_CUTOFF = 44
     private const val MAX_DIM_DEFAULT = 240
 
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
@@ -130,37 +129,20 @@ internal object BuddyArtworkEngine {
         } else {
             loadBuddyVariantBitmap(ctx, "${buddy.id}_stand_${outfit?.id}", "", standRes, buddy.frameStyle, tint, sizePx)
         }
-        return BuddyStageFrames(walk1 = flyBmp, walk2 = flyDownBmp, stand = standBmp, happy = standBmp)
+        val autoRig = if (buddy.id != "murugar" && standBmp != null) {
+            BuddyVideoFrameExtractor.segmentAPoseParts(standBmp)
+        } else {
+            null
+        }
+        return BuddyStageFrames(
+            walk1 = flyBmp, walk2 = flyDownBmp, stand = standBmp, happy = standBmp, rigParts = autoRig
+        )
     }
 
     private fun loadCustomBuddyFrames(buddy: BuddyProfile, sizePx: Int): BuddyStageFrames {
-        if (buddy.isSpriteSheet2x2 && buddy.customMoveFile.isNotBlank()) {
-            val raw = BitmapFactory.decodeFile(buddy.customMoveFile)
-            if (raw != null) {
-                return sliceBitmapSheet2x2(
-                    "${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx
-                ).also { if (!raw.isRecycled) raw.recycle() }
-            }
+        return BuddyVideoFrameExtractor.loadCustomBuddyFrames(buddy, sizePx) { tag, file, frame, px ->
+            loadBuddyVariantFile(tag, file, frame, px)
         }
-        val stand = loadBuddyVariantFile(
-            "${buddy.id}_stand", buddy.customIdleFile, buddy.frameStyle, sizePx
-        )
-        val walk1 = if (buddy.customMoveFile.isNotBlank()) {
-            loadBuddyVariantFile("${buddy.id}_m1", buddy.customMoveFile, buddy.frameStyle, sizePx)
-        } else {
-            stand
-        }
-        val walk2 = if (buddy.customWalk2File.isNotBlank()) {
-            loadBuddyVariantFile("${buddy.id}_m2", buddy.customWalk2File, buddy.frameStyle, sizePx)
-        } else {
-            walk1
-        }
-        val happy = if (buddy.customHappyFile.isNotBlank()) {
-            loadBuddyVariantFile("${buddy.id}_hp", buddy.customHappyFile, buddy.frameStyle, sizePx)
-        } else {
-            stand
-        }
-        return BuddyStageFrames(walk1 = walk1, walk2 = walk2, stand = stand, happy = happy)
     }
 
     private fun loadBuddyVariantFile(
@@ -529,118 +511,7 @@ internal object BuddyArtworkEngine {
         return out
     }
 
-    private fun removeWhiteBorder(src: Bitmap): Bitmap {
-        val safe = toSoftwareBitmap(src) ?: return src
-        val cornerAlpha = (safe.getPixel(0, 0) ushr 24) and 0xFF
-        val bg = safe.getPixel(0, 0)
-        val bgR = (bg shr 16) and 0xFF
-        val bgG = (bg shr 8) and 0xFF
-        val bgB = bg and 0xFF
-        val hasOpaqueWhiteCorner = cornerAlpha == 255 && bgR >= 225 && bgG >= 225 && bgB >= 225
-        if (!hasOpaqueWhiteCorner) return safe
+    fun removeWhiteBorderPublic(src: Bitmap): Bitmap = BuddyVideoFrameExtractor.removeWhiteBorderCutout(src)
 
-        val w = safe.width
-        val h = safe.height
-        val pixels = IntArray(w * h)
-        safe.getPixels(pixels, 0, w, 0, 0, w, h)
-        val visited = BooleanArray(w * h)
-        floodFillBorder(pixels, visited, w, h, bgR, bgG, bgB)
-        return finishAlphaCrop(pixels, visited, w, h, bgR, bgG, bgB)
-    }
-
-    private fun toSoftwareBitmap(src: Bitmap): Bitmap? {
-        if (src.width <= 0 || src.height <= 0) return null
-        val isHardware = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-            src.config == Bitmap.Config.HARDWARE
-        return if (isHardware) src.copy(Bitmap.Config.ARGB_8888, false) else src
-    }
-
-    private fun floodFillBorder(
-        pixels: IntArray,
-        visited: BooleanArray,
-        w: Int,
-        h: Int,
-        bgR: Int,
-        bgG: Int,
-        bgB: Int,
-    ) {
-        val queue = IntArray(w * h)
-        var head = 0
-        var tail = 0
-        fun enqueue(idx: Int) {
-            if (!visited[idx] && colorDist(pixels[idx], bgR, bgG, bgB) <= BG_CUTOFF) {
-                visited[idx] = true
-                queue[tail++] = idx
-            }
-        }
-        for (x in 0 until w) {
-            enqueue(x)
-            enqueue((h - 1) * w + x)
-        }
-        for (y in 0 until h) {
-            enqueue(y * w)
-            enqueue(y * w + w - 1)
-        }
-        while (head < tail) {
-            val idx = queue[head++]
-            val x = idx % w
-            val y = idx / w
-            if (x > 0) enqueue(idx - 1)
-            if (x + 1 < w) enqueue(idx + 1)
-            if (y > 0) enqueue(idx - w)
-            if (y + 1 < h) enqueue(idx + w)
-        }
-    }
-
-    private fun finishAlphaCrop(
-        pixels: IntArray,
-        visited: BooleanArray,
-        w: Int,
-        h: Int,
-        bgR: Int,
-        bgG: Int,
-        bgB: Int,
-    ): Bitmap {
-        var minX = w
-        var minY = h
-        var maxX = -1
-        var maxY = -1
-        for (idx in pixels.indices) {
-            if (visited[idx]) {
-                pixels[idx] = 0
-                continue
-            }
-            val dist = colorDist(pixels[idx], bgR, bgG, bgB)
-            val edge = dist <= BG_CUTOFF * 2 && hasTransparentEdge(visited, idx, w, h)
-            val alpha = if (edge) ((dist - BG_CUTOFF).coerceAtLeast(0) * 255 / BG_CUTOFF).coerceIn(0, 255) else 255
-            pixels[idx] = (alpha shl 24) or (pixels[idx] and 0x00FFFFFF)
-            if (alpha > 0) {
-                minX = min(minX, idx % w)
-                maxX = max(maxX, idx % w)
-                minY = min(minY, idx / w)
-                maxY = max(maxY, idx / w)
-            }
-        }
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
-            setPixels(pixels, 0, w, 0, 0, w, h)
-        }
-        if (maxX < minX || maxY < minY) return out
-        return Bitmap.createBitmap(out, minX, minY, maxX - minX + 1, maxY - minY + 1).also {
-            if (it !== out) out.recycle()
-        }
-    }
-
-    private fun hasTransparentEdge(visited: BooleanArray, idx: Int, w: Int, h: Int): Boolean {
-        val x = idx % w
-        val y = idx / w
-        return (x > 0 && visited[idx - 1]) || (x + 1 < w && visited[idx + 1]) ||
-            (y > 0 && visited[idx - w]) || (y + 1 < h && visited[idx + w])
-    }
-
-    private fun colorDist(px: Int, r0: Int, g0: Int, b0: Int): Int {
-        val r = (px shr 16) and 0xFF
-        val g = (px shr 8) and 0xFF
-        val b = px and 0xFF
-        return max(abs(r - r0), max(abs(g - g0), abs(b - b0)))
-    }
+    private fun removeWhiteBorder(src: Bitmap): Bitmap = BuddyVideoFrameExtractor.removeWhiteBorderCutout(src)
 }

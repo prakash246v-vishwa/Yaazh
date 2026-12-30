@@ -41,15 +41,15 @@ internal object YaazhLabels {
     }
 
     /**
-     * Settings, technical menus & Studio labels default to Easy Hybrid (familiar English + Tamil)
-     * even when Calendar content is pure Tamil, while allowing Pure Tamil or English overrides.
+     * Settings, technical menus & Studio labels default to clean 1-line Easy Hybrid (simple English
+     * Studio/menu terms alongside Tamil calendar) while supporting Pure Tamil or full English overrides.
      */
     fun pickSettings(context: Context, ta: String, en: String): String {
         return when (context.config.settingsLangStyle) {
             SETTINGS_LANG_PURE_TAMIL -> ta
             SETTINGS_LANG_ENGLISH -> en
-            SETTINGS_LANG_EASY_HYBRID -> if (ta == en) en else "$en • $ta"
-            else -> if (ta == en) en else "$en • $ta"
+            SETTINGS_LANG_EASY_HYBRID -> en
+            else -> en
         }
     }
 

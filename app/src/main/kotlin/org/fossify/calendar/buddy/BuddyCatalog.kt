@@ -46,6 +46,7 @@ internal object BuddyCatalog {
             ),
             motionStyle = BuddyMotionStyle.PEACOCK_FLY,
             auraStyle = BuddyAuraStyle.PEACOCK_FEATHERS,
+            genderRig = BuddyGenderRig.FLY,
             accentColor = 0xFFD4A23E.toInt(),
             defaultGreetTa = "வெற்றிவேல் முருகா! இன்றைய நேரத்தை நலமாக்குவோம் Buddy!",
             defaultGreetEn = "May clarity and strength guide your day, Buddy!",
@@ -71,8 +72,8 @@ internal object BuddyCatalog {
                     spriteSheetRes = R.drawable.buddy_sheet_aqua_lehenga, mirrorWalk2 = true
                 ),
                 BuddyOutfit(
-                    id = "a_pattu", nameTa = "தமிழ் பட்டு பாவாடை", nameEn = "Tamil Pattu Saree",
-                    drawableRes = R.drawable.buddy_art_aqua_pattu, flyDrawableRes = R.drawable.buddy_art_aqua_pattu
+                    id = "a_pattu", nameTa = "தமிழ் பட்டுப் புடவை", nameEn = "Tamil Pattu Saree",
+                    spriteSheetRes = R.drawable.buddy_sheet_aqua_saree, mirrorWalk2 = false
                 ),
                 BuddyOutfit(
                     id = "a_casual", nameTa = "அக்வா மாடர்ன் ஜாக்கெட்", nameEn = "Aqua Modern Chic",
@@ -81,6 +82,7 @@ internal object BuddyCatalog {
             ),
             motionStyle = BuddyMotionStyle.AQUA_FLOAT,
             auraStyle = BuddyAuraStyle.WATER_BUBBLES,
+            genderRig = BuddyGenderRig.GIRL,
             accentColor = 0xFF00A8C6.toInt(),
             defaultGreetTa = "ஹாய் Buddy! கொஞ்சம் தண்ணீர் குடித்து ஃபிரெஷ் ஆகலாமா 💧",
             defaultGreetEn = "Hey! Let's stay hydrated and refreshed today 💧",
@@ -116,6 +118,7 @@ internal object BuddyCatalog {
             ),
             motionStyle = BuddyMotionStyle.WALK_HOP,
             auraStyle = BuddyAuraStyle.GOLDEN_STARS,
+            genderRig = BuddyGenderRig.BOY,
             accentColor = 0xFF0F5132.toInt(),
             defaultGreetTa = "வாங்க Buddy! இன்றைய இலக்கை உற்சாகமா முடிப்போம் 💪",
             defaultGreetEn = "Let's crush today's goals step by step 💪",

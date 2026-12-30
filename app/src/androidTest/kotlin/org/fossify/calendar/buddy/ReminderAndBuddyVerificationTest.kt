@@ -14,6 +14,7 @@ import org.fossify.calendar.extensions.eventsDB
 import org.fossify.calendar.helpers.YEAR
 import org.fossify.calendar.models.Event
 import org.fossify.calendar.tamil.ui.YaazhCrashLogger
+import org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts
 import org.fossify.calendar.tamil.ui.YaazhEventIconPrefs
 import org.joda.time.LocalDate
 import org.junit.After
@@ -144,6 +145,26 @@ class ReminderAndBuddyVerificationTest {
         assertNotNull(aquaFrames.walk2)
         assertNotNull(aquaFrames.stand)
         assertNotNull(aquaFrames.happy)
+
+        BuddyStorage.setBuddyOutfitId(context, "aqua_girl", "a_pattu")
+        val aquaSaree = BuddyArtworkEngine.loadBuddyStageFrames(context, aqua, 240)
+        assertNotNull(aquaSaree.walk1)
+        assertNotNull(aquaSaree.walk2)
+        assertNotNull(aquaSaree.stand)
+        assertNotNull(aquaSaree.happy)
+
+        YaazhEventCustomAlerts.saveAlerts(
+            context,
+            8888L,
+            "imp_8888",
+            listOf(-86400L, -3600L, 0L, 28800L)
+        )
+        val loadedAlerts = YaazhEventCustomAlerts.getAlertOffsetsSec(
+            context,
+            Event(id = 8888L, importId = "imp_8888")
+        )
+        assertEquals(4, loadedAlerts.size)
+        YaazhEventCustomAlerts.deleteAlerts(context, 8888L, "imp_8888")
 
         val kavin = BuddyCatalog.builtInBuddies.first { it.id == "kavin" }
         val kavinFrames = BuddyArtworkEngine.loadBuddyStageFrames(context, kavin, 240)

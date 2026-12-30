@@ -309,6 +309,21 @@ internal object BuddyStorage {
                     customHappyFile = o.optString("happyFile"),
                     isSpriteSheet2x2 = o.optBoolean("sheet2x2", false),
                     mirrorWalk2 = o.optBoolean("mirrorWalk2", true),
+                    genderRig = BuddyGenderRig.fromId(o.optString("genderRig", BuddyGenderRig.BOY.id)),
+                    skinKind = BuddyCustomSkinKind.fromId(
+                        o.optString(
+                            "skinKind",
+                            if (o.optBoolean("sheet2x2", false)) {
+                                BuddyCustomSkinKind.AUTO_SHEET_2X2.id
+                            } else {
+                                BuddyCustomSkinKind.SINGLE_PHOTO.id
+                            }
+                        )
+                    ),
+                    customVideoFramesDir = o.optString("videoDir"),
+                    faceOutfitId = o.optString("faceOutfitId", "a_chudidar"),
+                    faceDressColor = o.optInt("faceDressColor", 0),
+                    headScalePercent = o.optInt("headScale", 100),
                     frameStyle = CharmFrameStyle.fromId(o.optString("frame")),
                     motionStyle = BuddyMotionStyle.fromId(o.optString("motion")),
                     auraStyle = BuddyAuraStyle.fromId(o.optString("aura")),
@@ -323,59 +338,49 @@ internal object BuddyStorage {
         }.getOrDefault(emptyList())
     }
 
+    private fun buddyToJson(b: BuddyProfile): JSONObject = JSONObject().apply {
+        put("id", b.id)
+        put("nameTa", b.nameTa)
+        put("nameEn", b.nameEn)
+        put("taglineTa", b.taglineTa)
+        put("taglineEn", b.taglineEn)
+        put("idleFile", b.customIdleFile)
+        put("moveFile", b.customMoveFile)
+        put("walk2File", b.customWalk2File)
+        put("happyFile", b.customHappyFile)
+        put("sheet2x2", b.isSpriteSheet2x2)
+        put("mirrorWalk2", b.mirrorWalk2)
+        put("genderRig", b.genderRig.id)
+        put("skinKind", b.skinKind.id)
+        put("videoDir", b.customVideoFramesDir)
+        put("faceOutfitId", b.faceOutfitId)
+        put("faceDressColor", b.faceDressColor)
+        put("headScale", b.headScalePercent)
+        put("frame", b.frameStyle.id)
+        put("motion", b.motionStyle.id)
+        put("aura", b.auraStyle.id)
+        put("accent", b.accentColor)
+        put("greetTa", b.defaultGreetTa)
+        put("greetEn", b.defaultGreetEn)
+        put("happyTa", b.happyReplyTa)
+        put("happyEn", b.happyReplyEn)
+    }
+
     fun saveCustomBuddy(ctx: Context, buddy: BuddyProfile) {
         val list = customBuddies(ctx).filterNot { it.id == buddy.id } + buddy
         val arr = JSONArray()
-        list.forEach { b ->
-            arr.put(JSONObject().apply {
-                put("id", b.id)
-                put("nameTa", b.nameTa)
-                put("nameEn", b.nameEn)
-                put("taglineTa", b.taglineTa)
-                put("taglineEn", b.taglineEn)
-                put("idleFile", b.customIdleFile)
-                put("moveFile", b.customMoveFile)
-                put("walk2File", b.customWalk2File)
-                put("happyFile", b.customHappyFile)
-                put("sheet2x2", b.isSpriteSheet2x2)
-                put("mirrorWalk2", b.mirrorWalk2)
-                put("frame", b.frameStyle.id)
-                put("motion", b.motionStyle.id)
-                put("aura", b.auraStyle.id)
-                put("accent", b.accentColor)
-                put("greetTa", b.defaultGreetTa)
-                put("greetEn", b.defaultGreetEn)
-                put("happyTa", b.happyReplyTa)
-                put("happyEn", b.happyReplyEn)
-            })
-        }
+        list.forEach { arr.put(buddyToJson(it)) }
         p(ctx).edit().putString(KEY_CUSTOM_BUDDIES, arr.toString()).apply()
     }
 
     fun deleteCustomBuddy(ctx: Context, buddyId: String) {
-        val list = customBuddies(ctx).filterNot { it.id == buddyId }
-        val arr = JSONArray()
-        list.forEach { b ->
-            arr.put(JSONObject().apply {
-                put("id", b.id)
-                put("nameTa", b.nameTa)
-                put("nameEn", b.nameEn)
-                put("idleFile", b.customIdleFile)
-                put("moveFile", b.customMoveFile)
-                put("walk2File", b.customWalk2File)
-                put("happyFile", b.customHappyFile)
-                put("sheet2x2", b.isSpriteSheet2x2)
-                put("mirrorWalk2", b.mirrorWalk2)
-                put("frame", b.frameStyle.id)
-                put("motion", b.motionStyle.id)
-                put("aura", b.auraStyle.id)
-                put("accent", b.accentColor)
-                put("greetTa", b.defaultGreetTa)
-                put("greetEn", b.defaultGreetEn)
-                put("happyTa", b.happyReplyTa)
-                put("happyEn", b.happyReplyEn)
-            })
+        val existing = customBuddies(ctx)
+        existing.firstOrNull { it.id == buddyId }?.customVideoFramesDir?.takeIf { it.isNotBlank() }?.let { dir ->
+            runCatching { File(dir).deleteRecursively() }
         }
+        val list = existing.filterNot { it.id == buddyId }
+        val arr = JSONArray()
+        list.forEach { arr.put(buddyToJson(it)) }
         p(ctx).edit().putString(KEY_CUSTOM_BUDDIES, arr.toString()).apply()
         if (activeBuddyId(ctx) == buddyId) {
             setActiveBuddyId(ctx, "murugar")

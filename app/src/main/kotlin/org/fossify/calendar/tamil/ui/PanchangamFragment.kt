@@ -3,6 +3,7 @@
 package org.fossify.calendar.tamil.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.graphics.drawable.GradientDrawable
@@ -624,13 +625,29 @@ class PanchangamFragment : Fragment() {
                     event.title, event.importId
                 )?.illustrationRes ?: R.drawable.art_yaazh_bell
             }
+            val alertCount = YaazhEventCustomAlerts.getAlertOffsetsSec(ctx, event).size
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                val hPad = (12 * density).toInt()
+                val vPad = (7 * density).toInt()
+                setPadding(hPad, vPad, hPad, vPad)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (2 * density).toInt() }
+                ).apply { topMargin = (5 * density).toInt() }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFFFFF6D6.toInt())
+                    cornerRadius = 16f * density
+                    setStroke((1.3f * density).toInt().coerceAtLeast(1), 0xFFD4A23E.toInt())
+                }
+                setOnClickListener {
+                    Intent(ctx, getActivityToOpen(event.isTask())).apply {
+                        putExtra(EVENT_ID, event.id)
+                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
+                        ctx.startActivity(this)
+                    }
+                }
                 addView(ImageView(ctx).apply {
                     val iconPx = (YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt()
                     layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
@@ -640,18 +657,19 @@ class PanchangamFragment : Fragment() {
                         event.yaazhEventType,
                         event.title,
                         iconRes,
-                        isDarkTheme = true
+                        isDarkTheme = false
                     )
                 })
                 addView(TextView(ctx).apply {
-                    text = "$displayTitle · $timeStr"
-                    textSize = 12f
+                    val badge = if (alertCount > 0) "  •  🔔$alertCount" else ""
+                    text = "$displayTitle · $timeStr$badge"
+                    textSize = 13f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ctx.getColor(R.color.yaazh_antique_gold_soft))
+                    setTextColor(0xFF0A3E28.toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = (6 * density).toInt() }
+                    ).apply { marginStart = (7 * density).toInt() }
                 })
             }
             container.addView(row)
@@ -801,7 +819,7 @@ class PanchangamFragment : Fragment() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(palette.textColor)
         })
-        val metaText = if (event.location.isNotBlank()) "$timeStr • ${event.location.trim()}" else timeStr
+        val metaText = formatDayEventMeta(ctx, event, timeStr)
         textCol.addView(TextView(ctx).apply {
             text = metaText
             textSize = EVENT_TIME_TEXT_SP
@@ -810,6 +828,16 @@ class PanchangamFragment : Fragment() {
         row.addView(iconView)
         row.addView(textCol)
         return row
+    }
+
+    private fun formatDayEventMeta(ctx: Context, event: Event, timeStr: String): String {
+        val alertCount = YaazhEventCustomAlerts.getAlertOffsetsSec(ctx, event).size
+        val alertSuffix = if (alertCount > 0) " • 🔔 $alertCount" else ""
+        return if (event.location.isNotBlank()) {
+            "$timeStr • ${event.location.trim()}$alertSuffix"
+        } else {
+            "$timeStr$alertSuffix"
+        }
     }
 
     override fun onDestroyView() {

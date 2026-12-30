@@ -350,10 +350,10 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             if (cfg.showTamilInMonth) {
                 drawTamilDayNum(canvas, day, tInfo, xPos, geom)
             }
-            if (cfg.showVirathamBadges) {
-                drawCellIllustrations(canvas, geom, day, tInfo, xPos)
-            }
+            drawCellIllustrations(canvas, geom, day, tInfo, xPos, showViratham = cfg.showVirathamBadges)
             extraOffset = (tamilDatePaint.textSize * TAMIL_OFFSET_FACTOR).toInt()
+        } else if (day.isThisMonth && day.dayEvents.isNotEmpty() && !geom.isPrintVersion) {
+            drawPersonalIconsOnly(canvas, geom, day, xPos, hasFestivalBelow = false)
         }
         drawTodayHighlightBox(canvas, geom, day, y, xPos)
         return extraOffset
@@ -422,6 +422,7 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         day: DayMonthly,
         tInfo: TamilDayInfo,
         xPos: Float,
+        showViratham: Boolean = true,
     ) {
         val rowIndex = (day.indexOnMonthView / COLUMN_COUNT).coerceAtLeast(0)
         val inset = geom.smallPadding * TILE_INSET_FACTOR
@@ -429,8 +430,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         val tileBottom = (rowIndex + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
         illustrationPaint.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
 
-        val festivalPick = pickFestivalIcon(tInfo)
-        val secondaryPick = pickSecondaryIcon(tInfo)
+        val festivalPick = if (showViratham) pickFestivalIcon(tInfo) else null
+        val secondaryPick = if (showViratham) pickSecondaryIcon(tInfo) else null
         val personalEvents = eligiblePersonalEvents(day, geom)
         val shownPersonal = personalEvents.take(MAX_PERSONAL_ICONS)
         val festivalBitmap = festivalPick?.let { bitmapFor(it.res) }
@@ -477,25 +478,42 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             drawFestivalName(canvas, geom, xPos, tileBottom, nameLines, rightReservePx)
         }
 
-        // Bottom-left: up to two personal icons (never generic text labels).
-        val bottomReserve = if (festivalPick != null) {
+        drawPersonalIconsOnly(canvas, geom, day, xPos, hasFestivalBelow = festivalPick != null)
+
+        // Bottom-right: overflow for everything not displayed.
+        if (overflowCount > 0) {
+            drawOverflowMarker(canvas, geom, xPos, tileBottom, overflowCount)
+        }
+    }
+
+    private fun drawPersonalIconsOnly(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        day: DayMonthly,
+        xPos: Float,
+        hasFestivalBelow: Boolean,
+    ) {
+        val personalEvents = eligiblePersonalEvents(day, geom)
+        val shownPersonal = personalEvents.take(MAX_PERSONAL_ICONS)
+        if (shownPersonal.isEmpty()) return
+        val rowIndex = (day.indexOnMonthView / COLUMN_COUNT).coerceAtLeast(0)
+        val inset = geom.smallPadding * TILE_INSET_FACTOR
+        val tileBottom = (rowIndex + 1) * geom.dayHeight + geom.weekDaysLetterHeight - inset
+        val bottomReserve = if (hasFestivalBelow) {
             density * FESTIVAL_LABEL_STRIP_DP
         } else {
             density * CELL_BOTTOM_PAD_DP
         }
         val bottom = tileBottom - bottomReserve
+        illustrationPaint.alpha = if (day.isThisMonth) FULL_ICON_ALPHA else MUTED_ICON_ALPHA
         shownPersonal.forEachIndexed { index, event ->
             val iconSize = personalIconSize(geom)
             val left = xPos + density * CORNER_PAD_DP + index * (iconSize + density * PERSONAL_ICON_GAP_DP)
+            val fallbackRes = personalIconRes(event)
             val bmp = YaazhArtworkHelper.getPersonalEventBitmap(
-                context, event.yaazhEventType, event.title, personalIconRes(event)
-            )
+                context, event.yaazhEventType, event.title, fallbackRes
+            ) ?: bitmapFor(fallbackRes)
             drawBitmapAt(canvas, geom, bmp, left, bottom, iconSize)
-        }
-
-        // Bottom-right: overflow for everything not displayed.
-        if (overflowCount > 0) {
-            drawOverflowMarker(canvas, geom, xPos, tileBottom, overflowCount)
         }
     }
 

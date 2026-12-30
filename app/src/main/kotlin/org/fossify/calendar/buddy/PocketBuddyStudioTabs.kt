@@ -284,7 +284,11 @@ internal object PocketBuddyStudioTabs {
             )
         )
         BuddyStorage.allReminders(ctx).forEach { r ->
-            root.addView(buildReminderCard(ctx, palette, r, onEditReminder, onDataChanged))
+            root.addView(buildReminderCard(ctx, palette, r, onEditReminder, { rem ->
+                val title = YaazhLabels.pickCompact(ctx, rem.titleTa, rem.titleEn)
+                val msg = YaazhLabels.pickCompact(ctx, rem.messageTa, rem.messageEn)
+                stage.presentReminder(rem.id, title, msg, showSnooze = true)
+            }, onDataChanged))
         }
         return ScrollView(ctx).apply { addView(root) }
     }
@@ -370,11 +374,13 @@ internal object PocketBuddyStudioTabs {
         return card
     }
 
+    @Suppress("LongParameterList")
     private fun buildReminderCard(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
         item: BuddyReminderItem,
         onEdit: (BuddyReminderItem) -> Unit,
+        onPreview: (BuddyReminderItem) -> Unit,
         onChanged: () -> Unit,
     ): LinearLayout {
         val d = ctx.resources.displayMetrics.density
@@ -431,6 +437,15 @@ internal object PocketBuddyStudioTabs {
                 BuddyStorage.saveReminders(ctx, list)
                 BuddyReminderScheduler.rescheduleAll(ctx)
             }
+        })
+        card.addView(TextView(ctx).apply {
+            text = "▶"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            minWidth = (38 * d).toInt()
+            minHeight = (38 * d).toInt()
+            setTextColor(palette.headingColor)
+            setOnClickListener { onPreview(item) }
         })
         card.addView(TextView(ctx).apply {
             text = "🗑️"

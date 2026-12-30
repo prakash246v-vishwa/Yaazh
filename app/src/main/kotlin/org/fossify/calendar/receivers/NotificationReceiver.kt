@@ -44,7 +44,7 @@ class NotificationReceiver : BroadcastReceiver() {
 
         context.updateListWidget()
         val event = context.eventsDB.getEventOrTaskWithId(id) ?: return
-        if (event.getReminders().none { it.type == REMINDER_NOTIFICATION }) {
+        if (!org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.hasAnyAlerts(context, event)) {
             return
         }
 

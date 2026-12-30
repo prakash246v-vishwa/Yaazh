@@ -19,6 +19,7 @@ internal object YaazhCrashLogger {
     private const val PREFS = "yaazh_diag_logs"
     private const val KEY_LAST_LOG = "last_crash_log"
     private const val KEY_HISTORY = "diag_history"
+    private const val KEY_LOG_VER = "diag_app_version_code"
     private const val MAX_LEN = 3200
     private const val MAX_HISTORY_LEN = 6000
 
@@ -29,6 +30,10 @@ internal object YaazhCrashLogger {
         if (installed) return
         installed = true
         val appCtx = ctx.applicationContext
+        val p = appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (p.getInt(KEY_LOG_VER, 0) < org.fossify.calendar.BuildConfig.VERSION_CODE) {
+            p.edit().clear().putInt(KEY_LOG_VER, org.fossify.calendar.BuildConfig.VERSION_CODE).apply()
+        }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching { record(appCtx, "UNCAUGHT[${thread.name}]", throwable) }
@@ -40,7 +45,7 @@ internal object YaazhCrashLogger {
         val sw = StringWriter()
         err.printStackTrace(PrintWriter(sw))
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val entry = "[$stamp] $tag\n${sw.toString().take(MAX_LEN)}"
+        val entry = "[v${org.fossify.calendar.BuildConfig.VERSION_NAME} $stamp] $tag\n${sw.toString().take(MAX_LEN)}"
         val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val prev = p.getString(KEY_HISTORY, "").orEmpty()
         val combined = (entry + "\n---\n" + prev).take(MAX_HISTORY_LEN)
