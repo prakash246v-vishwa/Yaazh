@@ -230,13 +230,13 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
 
     private fun stepPhysics(): Boolean {
         var anyMoving = false
-        val targetTilt = if (gyroEnabled) gravityTiltX * 0.28f else 0f
+        val targetTilt = if (gyroEnabled) gravityTiltX * 0.20f else 0f
         nodes.forEach { n ->
             if (draggedIndex < 0 || nodes.getOrNull(draggedIndex) !== n) {
-                val springForce = -0.032f * (n.angleRad - targetTilt)
-                n.angularVel = (n.angularVel + springForce) * 0.91f
-                n.angleRad = (n.angleRad + n.angularVel).coerceIn(-0.55f, 0.55f)
-                if (abs(n.angularVel) > 0.0015f || abs(n.angleRad - targetTilt) > 0.003f) {
+                val springForce = -0.020f * (n.angleRad - targetTilt)
+                n.angularVel = (n.angularVel + springForce) * 0.87f
+                n.angleRad = (n.angleRad + n.angularVel).coerceIn(-0.42f, 0.42f)
+                if (abs(n.angularVel) > 0.0018f || abs(n.angleRad - targetTilt) > 0.004f) {
                     anyMoving = true
                 }
             }
@@ -277,15 +277,15 @@ internal class PhysicsCharmsCanvasView @JvmOverloads constructor(
             val dy = b.hitRect.centerY() - a.hitRect.centerY()
             val dist = sqrt(dx * dx + dy * dy)
             val relVel = a.angularVel - b.angularVel
-            val swinging = abs(a.angularVel) > 0.025f || abs(b.angularVel) > 0.025f
+            val swinging = abs(a.angularVel) > 0.035f || abs(b.angularVel) > 0.035f
             val validPair = ax != 0f && bx != 0f
-            val approaching = dist < minDist && dx * relVel > 0.004f
+            val approaching = dist < minDist && dx * relVel > 0.006f
             if (validPair && approaching && swinging) {
-                val impulse = ((minDist - dist) / minDist).coerceIn(0.02f, 0.14f) * 0.09f
-                a.angularVel = (a.angularVel * 0.55f - impulse).coerceIn(-0.16f, 0.16f)
-                b.angularVel = (b.angularVel * 0.55f + impulse).coerceIn(-0.16f, 0.16f)
-                a.angleRad = (a.angleRad - 0.015f).coerceIn(-0.55f, 0.55f)
-                b.angleRad = (b.angleRad + 0.015f).coerceIn(-0.55f, 0.55f)
+                val impulse = ((minDist - dist) / minDist).coerceIn(0.01f, 0.08f) * 0.045f
+                a.angularVel = (a.angularVel * 0.45f - impulse).coerceIn(-0.10f, 0.10f)
+                b.angularVel = (b.angularVel * 0.45f + impulse).coerceIn(-0.10f, 0.10f)
+                a.angleRad = (a.angleRad - 0.010f).coerceIn(-0.42f, 0.42f)
+                b.angleRad = (b.angleRad + 0.010f).coerceIn(-0.42f, 0.42f)
                 BuddySoundPlayer.playCollisionClink(context)
                 collided = true
             }

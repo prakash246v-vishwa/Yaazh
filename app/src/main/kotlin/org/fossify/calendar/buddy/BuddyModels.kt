@@ -174,6 +174,8 @@ data class BuddyOutfit(
     val colorTint: Int = 0,
     val spriteSheetRes: Int = 0,
     val mirrorWalk2: Boolean = true,
+    val isGrid3x2: Boolean = false,
+    val flipTopCol3: Boolean = false,
 )
 
 data class BuddyStageFrames(
@@ -181,6 +183,9 @@ data class BuddyStageFrames(
     val walk2: Bitmap? = null,
     val stand: Bitmap? = null,
     val happy: Bitmap? = null,
+    val offerProp: Bitmap? = null,
+    val walkFrames: List<Bitmap> = emptyList(),
+    val faceCutout: Bitmap? = null,
     val sequenceFrames: List<Bitmap> = emptyList(),
     val rigParts: BuddyRigParts? = null,
 )
@@ -227,6 +232,8 @@ data class BuddyProfile(
     val faceOutfitId: String = "a_chudidar",
     val faceDressColor: Int = 0,
     val headScalePercent: Int = 100,
+    val hostBuddyId: String = "aqua_girl",
+    val faceOffsetYPct: Int = 0,
     val outfits: List<BuddyOutfit> = emptyList(),
     val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
     val motionStyle: BuddyMotionStyle = BuddyMotionStyle.WALK_HOP,

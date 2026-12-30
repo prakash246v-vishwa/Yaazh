@@ -93,6 +93,18 @@ import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_HEADER_TEXT
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKDAY_PILL
 import org.fossify.calendar.helpers.YAAZH_COLOR_WEEKEND_PILL
 import org.fossify.calendar.helpers.YAAZH_CUSTOM_THEMES_JSON
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_BG_COLOR
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_BORDER_COLOR
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_OPACITY_PCT
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_RADIUS_PCT
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_SHOW_ALERTS
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_SHOW_ICON
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_SHOW_LOCATION
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_SHOW_TIME
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_STACK_ALL
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_STYLE
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_TEXT_COLOR
+import org.fossify.calendar.helpers.YAAZH_HERO_PILL_TEXT_PCT
 import org.fossify.calendar.helpers.YAAZH_PERSONAL_SECTION_MAX_ITEMS
 import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
 import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
@@ -1258,6 +1270,18 @@ class SettingsActivity : SimpleActivity() {
                 put(YAAZH_WIDGET_UPCOMING_COUNT, config.widgetUpcomingCount)
                 put(YAAZH_WIDGET_UPCOMING_CATEGORIES, config.widgetUpcomingCategories)
                 put(YAAZH_CUSTOM_THEMES_JSON, config.customThemesJson)
+                put(YAAZH_HERO_PILL_STYLE, config.heroPillStyle)
+                put(YAAZH_HERO_PILL_BG_COLOR, config.heroPillBgColor)
+                put(YAAZH_HERO_PILL_BORDER_COLOR, config.heroPillBorderColor)
+                put(YAAZH_HERO_PILL_TEXT_COLOR, config.heroPillTextColor)
+                put(YAAZH_HERO_PILL_SHOW_ICON, config.heroPillShowIcon)
+                put(YAAZH_HERO_PILL_SHOW_TIME, config.heroPillShowTime)
+                put(YAAZH_HERO_PILL_SHOW_ALERTS, config.heroPillShowAlerts)
+                put(YAAZH_HERO_PILL_SHOW_LOCATION, config.heroPillShowLocation)
+                put(YAAZH_HERO_PILL_STACK_ALL, config.heroPillStackAll)
+                put(YAAZH_HERO_PILL_RADIUS_PCT, config.heroPillRadiusPercent)
+                put(YAAZH_HERO_PILL_TEXT_PCT, config.heroPillTextPercent)
+                put(YAAZH_HERO_PILL_OPACITY_PCT, config.heroPillOpacityPercent)
                 listOf(
                     YAAZH_COLOR_GOVT_DATE, YAAZH_COLOR_FESTIVAL_DATE, YAAZH_COLOR_VIRATHAM_DATE,
                     YAAZH_COLOR_MUHURTHAM_DATE, YAAZH_COLOR_PERSONAL_DATE, YAAZH_COLOR_TODAY_DATE,
@@ -1395,6 +1419,18 @@ class SettingsActivity : SimpleActivity() {
                 HIGHLIGHT_WEEKENDS -> config.highlightWeekends = value.toBoolean()
                 HIGHLIGHT_WEEKENDS_COLOR -> config.highlightWeekendsColor = value.toInt()
                 ALLOW_CREATING_TASKS -> config.allowCreatingTasks = value.toBoolean()
+                YAAZH_HERO_PILL_STYLE -> config.heroPillStyle = value.toInt()
+                YAAZH_HERO_PILL_BG_COLOR -> config.heroPillBgColor = value.toInt()
+                YAAZH_HERO_PILL_BORDER_COLOR -> config.heroPillBorderColor = value.toInt()
+                YAAZH_HERO_PILL_TEXT_COLOR -> config.heroPillTextColor = value.toInt()
+                YAAZH_HERO_PILL_SHOW_ICON -> config.heroPillShowIcon = value.toBoolean()
+                YAAZH_HERO_PILL_SHOW_TIME -> config.heroPillShowTime = value.toBoolean()
+                YAAZH_HERO_PILL_SHOW_ALERTS -> config.heroPillShowAlerts = value.toBoolean()
+                YAAZH_HERO_PILL_SHOW_LOCATION -> config.heroPillShowLocation = value.toBoolean()
+                YAAZH_HERO_PILL_STACK_ALL -> config.heroPillStackAll = value.toBoolean()
+                YAAZH_HERO_PILL_RADIUS_PCT -> config.heroPillRadiusPercent = value.toInt()
+                YAAZH_HERO_PILL_TEXT_PCT -> config.heroPillTextPercent = value.toInt()
+                YAAZH_HERO_PILL_OPACITY_PCT -> config.heroPillOpacityPercent = value.toInt()
             }
         }
 

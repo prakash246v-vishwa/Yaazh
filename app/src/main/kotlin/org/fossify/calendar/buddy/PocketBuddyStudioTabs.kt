@@ -191,6 +191,7 @@ internal object PocketBuddyStudioTabs {
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
         onCreateCustomBuddy: () -> Unit,
+        onPreviewBuddyHome: () -> Unit,
         onAddReminder: () -> Unit,
         onEditReminder: (BuddyReminderItem) -> Unit,
         onDataChanged: () -> Unit,
@@ -246,6 +247,19 @@ internal object PocketBuddyStudioTabs {
                 stage.showGreetingEntrance()
             }, onDataChanged)
         )
+        root.addView(TextView(ctx).apply {
+            text = YaazhLabels.pickSettings(ctx, "👁️ Home Screen-ல் Buddy-ஐப் பார்", "👁️ Preview Buddy on Phone Home")
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(palette.pillTextColor)
+            setPadding(0, (10 * d).toInt(), 0, (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (8 * d).toInt() }
+            YaazhThemeHelper.stylePill(this, palette, 16f)
+            setOnClickListener { onPreviewBuddyHome() }
+        })
         root.addView(
             org.fossify.calendar.tamil.ui.YaazhSliderControls.buildSliderRow(
                 ctx,
@@ -272,8 +286,8 @@ internal object PocketBuddyStudioTabs {
         root.addView(
             PocketBuddyCustomizeBuilder.pillBtn(
                 ctx, palette,
-                "🤖 சொந்த AI 3D Buddy உருவாக்குவது எப்படி? (Prompt Guide)",
-                "🤖 AI 2×2 Custom Buddy Guide & Copy Prompts"
+                "🤖 சொந்த Buddy உருவாக்குவது எப்படி? (Guide)",
+                "🤖 Custom Buddy Guide & Copy Prompts"
             ) { BuddyCustomAiCreatorHelper.showCreatorGuide(ctx) }
         )
         root.addView(

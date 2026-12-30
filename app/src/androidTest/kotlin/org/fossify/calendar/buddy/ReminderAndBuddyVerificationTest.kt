@@ -151,7 +151,14 @@ class ReminderAndBuddyVerificationTest {
         assertNotNull(aquaSaree.walk1)
         assertNotNull(aquaSaree.walk2)
         assertNotNull(aquaSaree.stand)
+        assertNotNull(aquaSaree.offerProp)
         assertNotNull(aquaSaree.happy)
+        assertEquals(4, aquaSaree.walkFrames.size)
+
+        val murugar = BuddyCatalog.builtInBuddies.first { it.id == "murugar" }
+        val murugarFrames = BuddyArtworkEngine.loadBuddyStageFrames(context, murugar, 240)
+        assertNotNull(murugarFrames.offerProp)
+        assertEquals(4, murugarFrames.walkFrames.size)
 
         YaazhEventCustomAlerts.saveAlerts(
             context,

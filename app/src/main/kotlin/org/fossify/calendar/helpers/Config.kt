@@ -14,6 +14,8 @@ import org.fossify.commons.helpers.YEAR_SECONDS
 @Suppress("TooManyFunctions")
 class Config(context: Context) : BaseConfig(context) {
     companion object {
+        private const val MIN_CELL_SCALE_PERCENT = 60
+        private const val MAX_CELL_SCALE_PERCENT = 160
         fun newInstance(context: Context) = Config(context)
     }
 
@@ -522,4 +524,70 @@ class Config(context: Context) : BaseConfig(context) {
     var wallpaperDimPercent: Int
         get() = prefs.getInt(YAAZH_WALLPAPER_DIM_PERCENT, DEFAULT_WALLPAPER_DIM_PERCENT)
         set(value) = prefs.edit().putInt(YAAZH_WALLPAPER_DIM_PERCENT, value).apply()
+
+    var heroPillStyle: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_STYLE, HERO_PILL_CREAM_GOLD)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_STYLE, value).apply()
+
+    var heroPillBgColor: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_BG_COLOR, 0)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_BG_COLOR, value).apply()
+
+    var heroPillBorderColor: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_BORDER_COLOR, 0)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_BORDER_COLOR, value).apply()
+
+    var heroPillTextColor: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_TEXT_COLOR, 0)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_TEXT_COLOR, value).apply()
+
+    var heroPillShowIcon: Boolean
+        get() = prefs.getBoolean(YAAZH_HERO_PILL_SHOW_ICON, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_HERO_PILL_SHOW_ICON, value).apply()
+
+    var heroPillShowTime: Boolean
+        get() = prefs.getBoolean(YAAZH_HERO_PILL_SHOW_TIME, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_HERO_PILL_SHOW_TIME, value).apply()
+
+    var heroPillShowAlerts: Boolean
+        get() = prefs.getBoolean(YAAZH_HERO_PILL_SHOW_ALERTS, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_HERO_PILL_SHOW_ALERTS, value).apply()
+
+    var heroPillShowLocation: Boolean
+        get() = prefs.getBoolean(YAAZH_HERO_PILL_SHOW_LOCATION, false)
+        set(value) = prefs.edit().putBoolean(YAAZH_HERO_PILL_SHOW_LOCATION, value).apply()
+
+    var heroPillStackAll: Boolean
+        get() = prefs.getBoolean(YAAZH_HERO_PILL_STACK_ALL, true)
+        set(value) = prefs.edit().putBoolean(YAAZH_HERO_PILL_STACK_ALL, value).apply()
+
+    var heroPillRadiusPercent: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_RADIUS_PCT, DEFAULT_SCALE_PERCENT)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_RADIUS_PCT, value).apply()
+
+    var heroPillTextPercent: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_TEXT_PCT, DEFAULT_SCALE_PERCENT)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_TEXT_PCT, value).apply()
+
+    var heroPillOpacityPercent: Int
+        get() = prefs.getInt(YAAZH_HERO_PILL_OPACITY_PCT, DEFAULT_SCALE_PERCENT)
+        set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_OPACITY_PCT, value).apply()
+
+    /**
+     * Rebases legacy month cell height scale cleanly so the sleek 85% baseline becomes 100% default
+     * without double-shrinking users who already lowered cell height to ~85%.
+     */
+    fun ensureCellHeightRebased() {
+        if (prefs.getBoolean(YAAZH_CELL_HEIGHT_REBASED_V18, false)) return
+        val editor = prefs.edit()
+        if (prefs.contains(YAAZH_SCALE_CELL_HEIGHT)) {
+            val legacy = prefs.getInt(YAAZH_SCALE_CELL_HEIGHT, DEFAULT_SCALE_PERCENT)
+            if (legacy != DEFAULT_SCALE_PERCENT) {
+                val migrated = (legacy / MONTH_CELL_HEIGHT_BASE_REBASE).toInt()
+                    .coerceIn(MIN_CELL_SCALE_PERCENT, MAX_CELL_SCALE_PERCENT)
+                editor.putInt(YAAZH_SCALE_CELL_HEIGHT, migrated)
+            }
+        }
+        editor.putBoolean(YAAZH_CELL_HEIGHT_REBASED_V18, true).apply()
+    }
 }

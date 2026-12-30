@@ -83,18 +83,40 @@ internal object BuddyArtworkEngine {
         buddy: BuddyProfile,
         sizePx: Int = 340,
     ): BuddyStageFrames {
+        if (buddy.isCustom && buddy.skinKind == BuddyCustomSkinKind.FACE_SWAP_ROBOT) {
+            return loadFaceSwapBuddyFrames(ctx, buddy, sizePx)
+        }
         if (buddy.isCustom) return loadCustomBuddyFrames(buddy, sizePx)
         val outfitId = BuddyStorage.buddyOutfitId(ctx, buddy.id)
         val outfit = buddy.outfits.firstOrNull { it.id == outfitId } ?: buddy.outfits.firstOrNull()
         val userTint = BuddyStorage.buddyDressColor(ctx, buddy.id)
         val tint = if (userTint != 0) userTint else (outfit?.colorTint ?: 0)
         if (outfit != null && outfit.spriteSheetRes != 0) {
-            return sliceResourceSheet2x2(
-                ctx, "${buddy.id}_sheet_${outfit.id}", outfit.spriteSheetRes,
-                outfit.mirrorWalk2, tint, sizePx
-            )
+            return if (outfit.isGrid3x2) {
+                sliceResourceSheet3x2(ctx, "${buddy.id}_s3x2_${outfit.id}", outfit, tint, sizePx)
+            } else {
+                sliceResourceSheet2x2(
+                    ctx, "${buddy.id}_sheet_${outfit.id}", outfit.spriteSheetRes,
+                    outfit.mirrorWalk2, tint, sizePx
+                )
+            }
         }
         return loadLegacyBuddyStageFrames(ctx, buddy, outfit, tint, sizePx)
+    }
+
+    private fun loadFaceSwapBuddyFrames(
+        ctx: Context,
+        buddy: BuddyProfile,
+        sizePx: Int,
+    ): BuddyStageFrames {
+        val host = BuddyCatalog.builtInBuddies.firstOrNull { it.id == buddy.hostBuddyId }
+            ?: BuddyCatalog.builtInBuddies.first { it.id == "aqua_girl" }
+        val outfit = host.outfits.firstOrNull { it.id == buddy.faceOutfitId } ?: host.outfits.first()
+        val base = sliceResourceSheet3x2(ctx, "${host.id}_s3x2_${outfit.id}", outfit, buddy.faceDressColor, sizePx)
+        val faceBmp = loadBuddyVariantFile(
+            "${buddy.id}_face", buddy.customIdleFile, CharmFrameStyle.NONE_CUTOUT, sizePx
+        )?.let { BuddyVideoFrameExtractor.createCircularFaceCutout(it) }
+        return base.copy(faceCutout = faceBmp)
     }
 
     private fun loadLegacyBuddyStageFrames(
@@ -157,6 +179,76 @@ internal object BuddyArtworkEngine {
         val bmp = loadCustomImage(customFile, frame, sizePx) ?: return null
         cache.put(key, bmp)
         return bmp
+    }
+
+    private fun sliceResourceSheet3x2(
+        ctx: Context,
+        tag: String,
+        outfit: BuddyOutfit,
+        tintColor: Int,
+        sizePx: Int,
+    ): BuddyStageFrames {
+        val raw = BitmapFactory.decodeResource(ctx.resources, outfit.spriteSheetRes) ?: return BuddyStageFrames()
+        return sliceBitmapSheet3x2(tag, raw, outfit.flipTopCol3, tintColor, sizePx).also {
+            if (!raw.isRecycled) raw.recycle()
+        }
+    }
+
+    fun sliceBitmapSheetAuto(
+        tag: String,
+        sheet: Bitmap,
+        mirrorWalk2: Boolean,
+        tintColor: Int,
+        sizePx: Int,
+    ): BuddyStageFrames {
+        return if (sheet.width > sheet.height * 1.25f) {
+            sliceBitmapSheet3x2(tag, sheet, mirrorWalk2, tintColor, sizePx)
+        } else {
+            sliceBitmapSheet2x2(tag, sheet, mirrorWalk2, tintColor, sizePx)
+        }
+    }
+
+    fun sliceBitmapSheet3x2(
+        tag: String,
+        raw: Bitmap,
+        flipTopCol3: Boolean,
+        tintColor: Int,
+        sizePx: Int,
+    ): BuddyStageFrames {
+        val keyBase = "${tag}_3x2_${flipTopCol3}_${tintColor}_$sizePx"
+        val cached = Array(6) { idx -> cache.get("${keyBase}_$idx") }
+        if (cached.all { it != null }) {
+            return framesFromSixCells(cached.filterNotNull())
+        }
+        val cw = raw.width / 3
+        val ch = raw.height / 2
+        val boxes = (0..5).map { idx ->
+            val col = idx % 3
+            val row = idx / 3
+            Rect(col * cw, row * ch, if (col == 2) raw.width else (col + 1) * cw, if (row == 1) raw.height else ch)
+        }
+        val processed = boxes.mapIndexed { idx, box ->
+            sliceAndProcessCell(tag, raw, idx, box, flipTopCol3 && idx == 2, tintColor, sizePx, keyBase)
+        }
+        return framesFromSixCells(processed)
+    }
+
+    private fun framesFromSixCells(cells: List<Bitmap>): BuddyStageFrames {
+        val w1 = cells.getOrNull(0)
+        val w2 = cells.getOrNull(1)
+        val w3 = cells.getOrNull(2)
+        val stand = cells.getOrNull(3) ?: w1
+        val offer = cells.getOrNull(4) ?: stand
+        val happy = cells.getOrNull(5) ?: stand
+        val walkSeq = listOfNotNull(w1, w2, w3, w2)
+        return BuddyStageFrames(
+            walk1 = w1,
+            walk2 = w2 ?: w1,
+            stand = stand,
+            happy = happy,
+            offerProp = offer,
+            walkFrames = walkSeq
+        )
     }
 
     private fun sliceResourceSheet2x2(
@@ -283,8 +375,7 @@ internal object BuddyArtworkEngine {
         val targetHsv = FloatArray(3)
         Color.colorToHSV(targetColor, targetHsv)
         val mode = when {
-            tag.startsWith("murugar_stand") -> 1
-            tag.startsWith("murugar_fly") -> 2
+            tag.contains("murugar") -> 1
             else -> 0
         }
         val pxHsv = FloatArray(3)
@@ -293,7 +384,7 @@ internal object BuddyArtworkEngine {
             val px = pixels[i]
             val a = (px ushr 24) and 0xFF
             if (a >= 24 && inGarmentRegion(mode, i % w, i / w, w, h)) {
-                pixels[i] = recolorClothPixel(px, a, pxHsv, targetHsv)
+                pixels[i] = recolorClothPixel(px, a, mode, pxHsv, targetHsv)
             }
         }
         out.setPixels(pixels, 0, w, 0, 0, w, h)
@@ -302,15 +393,15 @@ internal object BuddyArtworkEngine {
 
     private fun inGarmentRegion(mode: Int, x: Int, y: Int, w: Int, h: Int): Boolean {
         return when (mode) {
-            1 -> x >= w * 0.36f && y >= h * 0.48f
-            2 -> x >= w * 0.28f && x <= w * 0.65f && y >= h * 0.40f
+            1 -> x <= w * 0.62f && y >= h * 0.36f
             else -> true
         }
     }
 
-    private fun recolorClothPixel(px: Int, a: Int, pxHsv: FloatArray, targetHsv: FloatArray): Int {
+    private fun recolorClothPixel(px: Int, a: Int, mode: Int, pxHsv: FloatArray, targetHsv: FloatArray): Int {
         Color.colorToHSV(px, pxHsv)
-        val isGreenCloth = pxHsv[0] in 82f..212f && pxHsv[1] >= 0.14f
+        val maxHue = if (mode == 1) 168f else 192f
+        val isGreenCloth = pxHsv[0] in 82f..maxHue && pxHsv[1] >= 0.14f
         if (!isGreenCloth || pxHsv[2] < 0.12f) return px
         pxHsv[0] = targetHsv[0]
         pxHsv[1] = (pxHsv[1] * 0.65f + targetHsv[1] * 0.35f).coerceIn(0.25f, 0.96f)

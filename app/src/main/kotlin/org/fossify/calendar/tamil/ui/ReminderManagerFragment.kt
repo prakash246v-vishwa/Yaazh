@@ -292,11 +292,7 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersHeaderBar.setBackgroundColor(palette.backgroundColor)
         binding.remindersHeaderDivider.setBackgroundColor(palette.borderColor)
         YaazhThemeHelper.styleCard(binding.remindersBuddyCard, palette)
-        binding.remindersBuddyTitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "பாக்கெட் பட்டி & சார்ம்ஸ் ஸ்டுடியோ",
-            "Pocket Buddy & Charms Studio"
-        )
+        binding.remindersBuddyTitle.text = YaazhLabels.pickCompact(ctx, "ஆரா (Aura)", "Aura")
         binding.remindersBuddyTitle.setTextColor(palette.headingColor)
         val buddyName = BuddyStorage.activeBuddy(ctx).let {
             YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
