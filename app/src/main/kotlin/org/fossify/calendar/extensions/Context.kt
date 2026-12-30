@@ -219,8 +219,13 @@ fun Context.scheduleAllEvents() {
 }
 
 fun Context.scheduleNextEventReminder(event: Event, showToasts: Boolean) {
-    val validReminders = event.getReminders().filter { it.type == REMINDER_NOTIFICATION }
-    if (validReminders.isEmpty()) {
+    val customOffsets = org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts
+        .combinedOffsetsAfterStartSec(this, event)
+    val fallbackOffsets = event.getReminders()
+        .filter { it.type == REMINDER_NOTIFICATION }
+        .map { -(it.minutes.toLong() * 60L) }
+    val offsetsAfterStartSec = (if (customOffsets.isNotEmpty()) customOffsets else fallbackOffsets).sorted()
+    if (offsetsAfterStartSec.isEmpty()) {
         if (showToasts) {
             toast(org.fossify.commons.R.string.saving)
         }
@@ -228,27 +233,23 @@ fun Context.scheduleNextEventReminder(event: Event, showToasts: Boolean) {
     }
 
     val now = getNowSeconds()
-    val reminderSeconds = validReminders.reversed().map { it.minutes * 60 }
     val isTask = event.isTask()
-    eventsHelper.getEvents(now, now + YEAR, event.id!!, false) { events ->
-        if (events.isNotEmpty()) {
-            for (curEvent in events) {
-                if (isTask && curEvent.isTaskCompleted()) {
-                    // skip scheduling reminders for completed tasks
-                    continue
-                }
-
-                for (curReminder in reminderSeconds) {
-                    if (curEvent.getEventStartTS() - curReminder > now) {
-                        scheduleEventIn(
-                            (curEvent.getEventStartTS() - curReminder) * 1000L,
-                            curEvent,
-                            showToasts
-                        )
-                        return@getEvents
-                    }
+    eventsHelper.getEvents(now - WEEK_SECONDS, now + YEAR, event.id!!, false) { events ->
+        val candidates = ArrayList<Pair<Long, Event>>()
+        for (curEvent in events) {
+            if (isTask && curEvent.isTaskCompleted()) continue
+            val startTS = curEvent.getEventStartTS()
+            for (offsetSec in offsetsAfterStartSec) {
+                val fireAt = startTS + offsetSec
+                if (fireAt > now) {
+                    candidates.add(fireAt to curEvent)
                 }
             }
+        }
+        val earliest = candidates.minByOrNull { it.first }
+        if (earliest != null) {
+            scheduleEventIn(earliest.first * 1000L, earliest.second, showToasts)
+            return@getEvents
         }
 
         if (showToasts) {
@@ -456,7 +457,7 @@ fun Context.getRepetitionText(seconds: Int) = when (seconds) {
 fun Context.notifyRunningEvents() {
     eventsHelper.getRunningEventsOrTasks()
         .filter { !it.isAttendeeInviteDeclined() }
-        .filter { it.getReminders().any { reminder -> reminder.type == REMINDER_NOTIFICATION } }
+        .filter { org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.hasAnyAlerts(this, it) }
         .forEach {
             notifyEvent(it)
         }

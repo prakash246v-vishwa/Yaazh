@@ -56,7 +56,14 @@ class PocketBuddyActivity : SimpleActivity() {
         pendingImageCallback = null
         if (uri == null) return@registerForActivityResult
         ensureBackgroundThread {
-            val saved = BuddyArtworkEngine.importUserUri(this, uri, "user_buddy_charm")
+            val mime = contentResolver.getType(uri).orEmpty().lowercase()
+            val saved = if (mime.startsWith("video/") || mime.contains("gif")) {
+                BuddyVideoFrameExtractor.extractMediaToFramesDir(
+                    this, uri, "vid_${System.currentTimeMillis()}"
+                )?.let { "VID::$it" }
+            } else {
+                BuddyArtworkEngine.importUserUri(this, uri, "user_buddy_charm")
+            }
             runOnUiThread {
                 if (saved != null && !isFinishing && !isDestroyed) {
                     lastPickedPath = saved
@@ -389,7 +396,7 @@ class PocketBuddyActivity : SimpleActivity() {
             palette = palette,
             onPickImage = { cb ->
                 pendingImageCallback = cb
-                pickImageLauncher.launch(arrayOf("image/*"))
+                pickImageLauncher.launch(arrayOf("image/*", "video/mp4", "video/*", "image/gif"))
             },
             onSaved = { created ->
                 BuddyStorage.setActiveBuddyId(this, created.id)

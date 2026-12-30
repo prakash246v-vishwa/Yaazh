@@ -14,6 +14,7 @@ object YaazhEventIconPrefs {
     private const val KEY_CAT_ICON_PREFIX = "icon_cat_"
     private const val KEY_CAT_NAME_PREFIX = "icon_cat_name_"
     private const val KEY_CUSTOM_TYPES = "custom_event_types"
+    private const val KEY_PURGED_LEGACY_INTS = "purged_legacy_ints_v2"
     private const val CUSTOM_TYPES_SEPARATOR = "|"
 
     fun saveIconForCategory(context: Context, typeId: String, iconRes: Int) {
@@ -63,21 +64,36 @@ object YaazhEventIconPrefs {
 
     @Suppress("DiscouragedApi")
     private fun resolveSafeResId(context: Context, nameKey: String, legacyIntKey: String): Int {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_PURGED_LEGACY_INTS, false)) {
+            purgeUnverifiedLegacyIntegers(prefs)
+        }
         val savedName = prefs.getString(nameKey, "").orEmpty()
         if (savedName.isNotBlank()) {
             val byName = context.resources.getIdentifier(savedName, "drawable", context.packageName)
             if (byName != 0) return byName
         }
-        val legacyId = prefs.getInt(legacyIntKey, 0)
-        if (legacyId == 0) return 0
-        val valid = runCatching {
-            context.resources.getResourceTypeName(legacyId) == "drawable"
-        }.getOrDefault(false)
-        if (valid) return legacyId
-        // Purge corrupt integer R.drawable ID carried over from an older APK version.
-        prefs.edit().remove(legacyIntKey).apply()
+        // Only trust integer IDs if a verified entry name was saved alongside them.
+        if (prefs.contains(legacyIntKey)) {
+            prefs.edit().remove(legacyIntKey).apply()
+        }
         return 0
+    }
+
+    private fun purgeUnverifiedLegacyIntegers(prefs: android.content.SharedPreferences) {
+        val ed = prefs.edit()
+        prefs.all.keys.toList().forEach { k ->
+            val isTitleInt = k.startsWith(KEY_ICON_PREFIX) && !k.startsWith(KEY_ICON_NAME_PREFIX)
+            val isCatInt = k.startsWith(KEY_CAT_ICON_PREFIX) && !k.startsWith(KEY_CAT_NAME_PREFIX)
+            if (isTitleInt) {
+                val suffix = k.removePrefix(KEY_ICON_PREFIX)
+                if (!prefs.contains(KEY_ICON_NAME_PREFIX + suffix)) ed.remove(k)
+            } else if (isCatInt) {
+                val suffix = k.removePrefix(KEY_CAT_ICON_PREFIX)
+                if (!prefs.contains(KEY_CAT_NAME_PREFIX + suffix)) ed.remove(k)
+            }
+        }
+        ed.putBoolean(KEY_PURGED_LEGACY_INTS, true).apply()
     }
 
     fun customTypes(context: Context): List<String> {

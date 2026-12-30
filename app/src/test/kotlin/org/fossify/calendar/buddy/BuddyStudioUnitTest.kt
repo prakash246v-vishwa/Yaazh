@@ -58,5 +58,17 @@ class BuddyStudioUnitTest {
         assertEquals(BuddyEntrySide.ALTERNATE, BuddyEntrySide.fromId(2))
         assertEquals(CharmFunctionKind.CLOCK_ANALOG, CharmFunctionKind.fromId("clock_analog"))
         assertEquals(CharmFunctionKind.NONE, CharmFunctionKind.fromId("invalid"))
+        assertEquals(BuddyGenderRig.GIRL, BuddyGenderRig.fromId("girl"))
+        assertEquals(BuddyGenderRig.BOY, BuddyGenderRig.fromId("unknown"))
+        assertEquals(BuddyCustomSkinKind.AUTO_RIG_APOSE, BuddyCustomSkinKind.fromId("apose_rig"))
+        assertEquals(BuddyCustomSkinKind.VIDEO_FRAMES_24FPS, BuddyCustomSkinKind.fromId("video_frames"))
+        assertEquals(
+            BuddySkeletalClothEngine.PropKind.WATER,
+            BuddySkeletalClothEngine.detectPropKind("habit_water", "Drink Water", "Drink some water")
+        )
+        assertEquals(
+            BuddySkeletalClothEngine.PropKind.BIRTHDAY,
+            BuddySkeletalClothEngine.detectPropKind("ev_1", "Murali பிறந்தநாள்", "")
+        )
     }
 }

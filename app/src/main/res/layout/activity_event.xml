@@ -376,11 +376,10 @@
                 android:layout_width="@dimen/smaller_icon_size"
                 android:layout_height="@dimen/smaller_icon_size"
                 android:layout_below="@+id/event_reminders_section_label"
-                android:layout_alignTop="@+id/event_reminder_1"
-                android:layout_alignBottom="@+id/event_reminder_1"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:padding="@dimen/medium_margin"
                 android:src="@drawable/ic_bell_outline_vector"
+                android:visibility="gone"
                 app:tint="@color/yaazh_emerald_primary" />
 
             <org.fossify.commons.views.MyTextView
@@ -391,100 +390,72 @@
                 android:layout_marginStart="@dimen/small_margin"
                 android:layout_toStartOf="@+id/event_reminder_1_type"
                 android:layout_toEndOf="@+id/event_reminder_image"
-                android:background="?attr/selectableItemBackground"
-                android:ellipsize="end"
-                android:lines="1"
-                android:paddingTop="@dimen/activity_margin"
-                android:paddingEnd="@dimen/activity_margin"
-                android:paddingBottom="@dimen/activity_margin"
-                android:textSize="@dimen/day_text_size"
+                android:visibility="gone"
                 tools:text="@string/add_another_reminder" />
 
             <ImageView
                 android:id="@+id/event_reminder_1_type"
-                android:layout_width="@dimen/smaller_icon_size"
-                android:layout_height="@dimen/smaller_icon_size"
-                android:layout_alignTop="@+id/event_reminder_1"
-                android:layout_alignBottom="@+id/event_reminder_1"
-                android:layout_alignParentEnd="true"
-                android:layout_marginStart="@dimen/small_margin"
-                android:layout_marginEnd="@dimen/medium_margin"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/yaazh_reminder"
-                android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_bell_outline_vector" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_reminder_2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/event_reminder_1"
-                android:layout_alignStart="@+id/event_reminder_1"
-                android:layout_toStartOf="@+id/event_reminder_2_type"
-                android:alpha="0.72"
-                android:background="?attr/selectableItemBackground"
-                android:ellipsize="end"
-                android:lines="1"
-                android:paddingTop="@dimen/activity_margin"
-                android:paddingEnd="@dimen/activity_margin"
-                android:paddingBottom="@dimen/activity_margin"
-                android:text="@string/add_another_reminder"
-                android:textColor="@color/yaazh_text_secondary"
-                android:textSize="@dimen/day_text_size"
-                android:visibility="gone"
-                tools:text="@string/add_another_reminder" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/event_reminder_2_type"
-                android:layout_width="@dimen/smaller_icon_size"
-                android:layout_height="@dimen/smaller_icon_size"
-                android:layout_alignTop="@+id/event_reminder_2"
-                android:layout_alignBottom="@+id/event_reminder_2"
-                android:layout_alignParentEnd="true"
-                android:layout_marginStart="@dimen/small_margin"
-                android:layout_marginEnd="@dimen/medium_margin"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_bell_outline_vector" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <org.fossify.commons.views.MyTextView
                 android:id="@+id/event_reminder_3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/event_reminder_2"
-                android:layout_alignStart="@+id/event_reminder_1"
-                android:layout_toStartOf="@+id/event_reminder_3_type"
-                android:alpha="0.72"
-                android:background="?attr/selectableItemBackground"
-                android:ellipsize="end"
-                android:lines="1"
-                android:paddingTop="@dimen/activity_margin"
-                android:paddingEnd="@dimen/activity_margin"
-                android:paddingBottom="@dimen/activity_margin"
-                android:text="@string/add_another_reminder"
-                android:textColor="@color/yaazh_text_secondary"
-                android:textSize="@dimen/day_text_size"
-                android:visibility="gone"
-                tools:text="@string/add_another_reminder" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/event_reminder_3_type"
-                android:layout_width="@dimen/smaller_icon_size"
-                android:layout_height="@dimen/smaller_icon_size"
-                android:layout_alignTop="@+id/event_reminder_3"
-                android:layout_alignBottom="@+id/event_reminder_3"
-                android:layout_alignParentEnd="true"
-                android:layout_marginStart="@dimen/small_margin"
-                android:layout_marginEnd="@dimen/medium_margin"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:padding="@dimen/medium_margin"
-                android:src="@drawable/ic_bell_outline_vector" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/event_yaazh_alerts_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_reminders_section_label"
+                android:layout_marginStart="@dimen/normal_margin"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="@dimen/normal_margin"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/event_yaazh_add_reminder_btn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/event_yaazh_alerts_container"
+                android:layout_marginStart="@dimen/normal_margin"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_yaazh_gold_pill"
+                android:gravity="center"
+                android:minHeight="42dp"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:text="+ Add Reminder"
+                android:textColor="@color/yaazh_emerald_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:id="@+id/event_buddy_announce_holder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/event_reminder_3"
+                android:layout_below="@+id/event_yaazh_add_reminder_btn"
                 android:layout_marginStart="@dimen/normal_margin"
                 android:layout_marginTop="@dimen/small_margin"
                 android:layout_marginEnd="@dimen/normal_margin"

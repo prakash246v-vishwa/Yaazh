@@ -130,21 +130,66 @@ internal object BuddyArtworkEngine {
         } else {
             loadBuddyVariantBitmap(ctx, "${buddy.id}_stand_${outfit?.id}", "", standRes, buddy.frameStyle, tint, sizePx)
         }
-        return BuddyStageFrames(walk1 = flyBmp, walk2 = flyDownBmp, stand = standBmp, happy = standBmp)
+        val autoRig = if (buddy.id != "murugar" && standBmp != null) {
+            BuddyVideoFrameExtractor.segmentAPoseParts(standBmp)
+        } else {
+            null
+        }
+        return BuddyStageFrames(
+            walk1 = flyBmp, walk2 = flyDownBmp, stand = standBmp, happy = standBmp, rigParts = autoRig
+        )
     }
 
     private fun loadCustomBuddyFrames(buddy: BuddyProfile, sizePx: Int): BuddyStageFrames {
-        if (buddy.isSpriteSheet2x2 && buddy.customMoveFile.isNotBlank()) {
-            val raw = BitmapFactory.decodeFile(buddy.customMoveFile)
-            if (raw != null) {
-                return sliceBitmapSheet2x2(
-                    "${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx
-                ).also { if (!raw.isRecycled) raw.recycle() }
-            }
+        val videoSeq = if (buddy.skinKind == BuddyCustomSkinKind.VIDEO_FRAMES_24FPS &&
+            buddy.customVideoFramesDir.isNotBlank()
+        ) {
+            BuddyVideoFrameExtractor.loadSequenceFrames(buddy.customVideoFramesDir)
+        } else {
+            emptyList()
         }
+        val isSheet = buddy.skinKind == BuddyCustomSkinKind.AUTO_SHEET_2X2 || buddy.isSpriteSheet2x2
+        val result: BuddyStageFrames? = when {
+            videoSeq.isNotEmpty() -> BuddyStageFrames(
+                walk1 = videoSeq.first(),
+                walk2 = videoSeq[videoSeq.size / 2],
+                stand = videoSeq.first(),
+                happy = videoSeq.last(),
+                sequenceFrames = videoSeq
+            )
+            isSheet && buddy.customMoveFile.isNotBlank() ->
+                BitmapFactory.decodeFile(buddy.customMoveFile)?.let { raw ->
+                    sliceBitmapSheet2x2("${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx).also {
+                        if (!raw.isRecycled) raw.recycle()
+                    }
+                }
+            buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT && buddy.customMoveFile.isNotBlank() ->
+                BitmapFactory.decodeFile(buddy.customMoveFile)?.let { raw ->
+                    BuddyVideoFrameExtractor.sliceDualViewSheet(raw, sizePx).also {
+                        if (!raw.isRecycled) raw.recycle()
+                    }
+                }
+            else -> null
+        }
+        if (result != null) return result
+
         val stand = loadBuddyVariantFile(
             "${buddy.id}_stand", buddy.customIdleFile, buddy.frameStyle, sizePx
         )
+        return when {
+            buddy.skinKind == BuddyCustomSkinKind.FACE_SWAP_ROBOT && stand != null -> {
+                val face = BuddyVideoFrameExtractor.createCircularFaceCutout(stand)
+                BuddyStageFrames(walk1 = face, walk2 = face, stand = face, happy = face)
+            }
+            buddy.skinKind == BuddyCustomSkinKind.AUTO_RIG_APOSE && stand != null -> {
+                val parts = BuddyVideoFrameExtractor.segmentAPoseParts(stand)
+                BuddyStageFrames(walk1 = stand, walk2 = stand, stand = stand, happy = stand, rigParts = parts)
+            }
+            else -> loadStandardCustomPoses(buddy, stand, sizePx)
+        }
+    }
+
+    private fun loadStandardCustomPoses(buddy: BuddyProfile, stand: Bitmap?, sizePx: Int): BuddyStageFrames {
         val walk1 = if (buddy.customMoveFile.isNotBlank()) {
             loadBuddyVariantFile("${buddy.id}_m1", buddy.customMoveFile, buddy.frameStyle, sizePx)
         } else {
@@ -528,6 +573,8 @@ internal object BuddyArtworkEngine {
         c.drawText(symbol, cx, cy - (fm.ascent + fm.descent) / 2f, txtPaint)
         return out
     }
+
+    fun removeWhiteBorderPublic(src: Bitmap): Bitmap = removeWhiteBorder(src)
 
     private fun removeWhiteBorder(src: Bitmap): Bitmap {
         val safe = toSoftwareBitmap(src) ?: return src

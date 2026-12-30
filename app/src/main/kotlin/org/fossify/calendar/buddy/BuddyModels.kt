@@ -122,6 +122,39 @@ enum class BuddyAuraStyle(val id: String, val nameTa: String, val nameEn: String
     }
 }
 
+enum class BuddyGenderRig(val id: String, val nameTa: String, val nameEn: String) {
+    GIRL("girl", "பெண் நளினம் (Girl)", "Girl Graceful Rig"),
+    BOY("boy", "ஆண் நடை (Boy)", "Boy Confident Rig"),
+    FLY("fly", "வானில் பறப்பு (Fly)", "Celestial Wing Rig");
+
+    companion object {
+        fun fromId(id: String): BuddyGenderRig = entries.firstOrNull { it.id == id } ?: BOY
+    }
+}
+
+enum class BuddyCustomSkinKind(val id: String, val nameTa: String, val nameEn: String) {
+    AUTO_RIG_APOSE("apose_rig", "1 AI A-Pose Auto-Rig ✨", "Front A-Pose Auto-Rig ✨"),
+    AUTO_SHEET_2X2("sheet2x2", "2×2 AI Sprite Sheet ✨", "2×2 AI Sprite Sheet"),
+    DUAL_SIDE_FRONT("dual_view", "2-பக்க Skin Sheet", "Dual-View (Side + Front)"),
+    FACE_SWAP_ROBOT("face_swap", "Selfie முகம் + உடை Robot", "Selfie Face + Dress Robot"),
+    VIDEO_FRAMES_24FPS("video_frames", "MP4 / GIF 24fps Video", "MP4 / GIF 24fps Video"),
+    SINGLE_PHOTO("single", "ஒற்றைப் படம் (Single)", "Single Photo"),
+    PRO_MULTI_POSE("pro4", "4 தனி படங்கள் (Pro)", "Pro Multi-Pose (4)");
+
+    companion object {
+        fun fromId(id: String): BuddyCustomSkinKind = entries.firstOrNull { it.id == id } ?: SINGLE_PHOTO
+    }
+}
+
+data class BuddyRigParts(
+    val head: Bitmap? = null,
+    val torso: Bitmap? = null,
+    val leftArm: Bitmap? = null,
+    val rightArm: Bitmap? = null,
+    val leftLeg: Bitmap? = null,
+    val rightLeg: Bitmap? = null,
+)
+
 enum class BuddyState {
     IDLE,
     MOVE_IN,
@@ -148,6 +181,8 @@ data class BuddyStageFrames(
     val walk2: Bitmap? = null,
     val stand: Bitmap? = null,
     val happy: Bitmap? = null,
+    val sequenceFrames: List<Bitmap> = emptyList(),
+    val rigParts: BuddyRigParts? = null,
 )
 
 data class CharmItem(
@@ -186,6 +221,12 @@ data class BuddyProfile(
     val customHappyFile: String = "",
     val isSpriteSheet2x2: Boolean = false,
     val mirrorWalk2: Boolean = true,
+    val genderRig: BuddyGenderRig = BuddyGenderRig.BOY,
+    val skinKind: BuddyCustomSkinKind = BuddyCustomSkinKind.SINGLE_PHOTO,
+    val customVideoFramesDir: String = "",
+    val faceOutfitId: String = "a_chudidar",
+    val faceDressColor: Int = 0,
+    val headScalePercent: Int = 100,
     val outfits: List<BuddyOutfit> = emptyList(),
     val frameStyle: CharmFrameStyle = CharmFrameStyle.NONE_CUTOUT,
     val motionStyle: BuddyMotionStyle = BuddyMotionStyle.WALK_HOP,

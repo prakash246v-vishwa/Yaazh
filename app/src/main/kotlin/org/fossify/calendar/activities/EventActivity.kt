@@ -416,6 +416,8 @@ class EventActivity : SimpleActivity() {
     private lateinit var customTypeContainer: LinearLayout
     private lateinit var customTypeInput: EditText
     private var mConvertedFromOriginalAllDay = false
+    private val yaazhAlertOffsetsSec = ArrayList<Long>()
+    private var originalAlertOffsetsSec: List<Long> = emptyList()
 
     private lateinit var mEventStartDateTime: DateTime
     private lateinit var mEventEndDateTime: DateTime
@@ -563,6 +565,7 @@ class EventActivity : SimpleActivity() {
             putBoolean(IS_NEW_EVENT, mIsNewEvent)
             putLong(ORIGINAL_START_TS, mOriginalStartTS)
             putLong(ORIGINAL_END_TS, mOriginalEndTS)
+            putLongArray("YAAZH_ALERT_OFFSETS", yaazhAlertOffsetsSec.toLongArray())
         }
     }
 
@@ -610,6 +613,8 @@ class EventActivity : SimpleActivity() {
             mIsNewEvent = getBoolean(IS_NEW_EVENT)
             mOriginalStartTS = getLong(ORIGINAL_START_TS)
             mOriginalEndTS = getLong(ORIGINAL_END_TS)
+            yaazhAlertOffsetsSec.clear()
+            getLongArray("YAAZH_ALERT_OFFSETS")?.forEach { yaazhAlertOffsetsSec.add(it) }
         }
 
         checkRepeatTexts(mRepeatInterval)
@@ -717,18 +722,22 @@ class EventActivity : SimpleActivity() {
         eventRepetitionRuleHolder.setOnClickListener { showRepetitionRuleDialog() }
         eventRepetitionLimitHolder.setOnClickListener { showRepetitionTypePicker() }
 
-        eventReminder1.setOnClickListener {
+        eventYaazhAddReminderBtn.text = "+ " + YaazhLabels.pickCompact(
+            this@EventActivity, "நினைவூட்டல் சேர்", "Add Reminder"
+        )
+        eventYaazhAddReminderBtn.setOnClickListener {
             handleNotificationAvailability {
                 if (config.wasAlarmWarningShown) {
-                    showReminder1Dialog()
+                    openAddCustomDateTimeAlert()
                 } else {
                     ReminderWarningDialog(this@EventActivity) {
                         config.wasAlarmWarningShown = true
-                        showReminder1Dialog()
+                        openAddCustomDateTimeAlert()
                     }
                 }
             }
         }
+        eventReminder1.setOnClickListener { showReminder1Dialog() }
 
         eventReminder2.setOnClickListener { showReminder2Dialog() }
         eventReminder3.setOnClickListener { showReminder3Dialog() }
@@ -1241,10 +1250,6 @@ class EventActivity : SimpleActivity() {
         if (option.repeatYearly) {
             setRepeatInterval(YEAR)
         }
-        val reminders = option.reminderMinutes
-        mReminder1Minutes = reminders.getOrElse(0) { REMINDER_OFF }
-        mReminder2Minutes = reminders.getOrElse(1) { REMINDER_OFF }
-        mReminder3Minutes = reminders.getOrElse(2) { REMINDER_OFF }
         checkReminderTexts()
         if (binding.eventTitle.value.isBlank() && option.suggestionTa.isNotBlank()) {
             binding.eventTitle.setText(
@@ -1475,6 +1480,7 @@ class EventActivity : SimpleActivity() {
                 ageDisplaySwitch.isChecked != (mEvent.ageDisplayEnabled == 1)
             )
         return structuredChanged ||
+                yaazhAlertOffsetsSec.toList() != originalAlertOffsetsSec ||
                 binding.eventTitle.text.toString() != mEvent.title ||
                 binding.eventLocation.text.toString() != mEvent.location ||
                 binding.eventDescription.text.toString() != mEvent.description ||
@@ -1600,6 +1606,12 @@ class EventActivity : SimpleActivity() {
         mOriginalAttendees = mAttendees.map { it.copy() }.toMutableList() as ArrayList<Attendee>
 
         checkRepeatTexts(mRepeatInterval)
+        yaazhAlertOffsetsSec.clear()
+        yaazhAlertOffsetsSec.addAll(
+            org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.getAlertOffsetsSec(this, mEvent)
+        )
+        originalAlertOffsetsSec = yaazhAlertOffsetsSec.toList()
+        syncStockReminderSlotsFromCustomAlerts()
         checkAttendees()
     }
 
@@ -1657,6 +1669,8 @@ class EventActivity : SimpleActivity() {
             mEventEndDateTime = mEventStartDateTime.plusMinutes(addMinutes)
         }
         addDefValuesToNewEvent()
+        yaazhAlertOffsetsSec.clear()
+        originalAlertOffsetsSec = emptyList()
         checkAttendees()
     }
 
@@ -2090,7 +2104,65 @@ class EventActivity : SimpleActivity() {
         }
     }
 
+    private fun openAddCustomDateTimeAlert() {
+        org.fossify.calendar.tamil.ui.YaazhEventAlertsUiHelper.pickDateAndTimeAlert(
+            activity = this,
+            eventStartDt = mEventStartDateTime,
+            initialAlertDt = null,
+            use24Hour = baseConfig.use24HourFormat
+        ) { offsetSec ->
+            if (!yaazhAlertOffsetsSec.contains(offsetSec)) {
+                yaazhAlertOffsetsSec.add(offsetSec)
+                yaazhAlertOffsetsSec.sort()
+            }
+            syncStockReminderSlotsFromCustomAlerts()
+            checkReminderTexts()
+        }
+    }
+
+    private fun editCustomDateTimeAlert(index: Int) {
+        val currentOffset = yaazhAlertOffsetsSec.getOrNull(index) ?: return
+        val initDt = mEventStartDateTime.plusSeconds(currentOffset.toInt())
+        org.fossify.calendar.tamil.ui.YaazhEventAlertsUiHelper.pickDateAndTimeAlert(
+            activity = this,
+            eventStartDt = mEventStartDateTime,
+            initialAlertDt = initDt,
+            use24Hour = baseConfig.use24HourFormat
+        ) { offsetSec ->
+            if (index in yaazhAlertOffsetsSec.indices) {
+                yaazhAlertOffsetsSec[index] = offsetSec
+                val distinctSorted = yaazhAlertOffsetsSec.distinct().sorted()
+                yaazhAlertOffsetsSec.clear()
+                yaazhAlertOffsetsSec.addAll(distinctSorted)
+            }
+            syncStockReminderSlotsFromCustomAlerts()
+            checkReminderTexts()
+        }
+    }
+
+    private fun syncStockReminderSlotsFromCustomAlerts() {
+        val stock = org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.toStockReminders(yaazhAlertOffsetsSec)
+        mReminder1Minutes = stock.getOrNull(0)?.minutes ?: REMINDER_OFF
+        mReminder2Minutes = stock.getOrNull(1)?.minutes ?: REMINDER_OFF
+        mReminder3Minutes = stock.getOrNull(2)?.minutes ?: REMINDER_OFF
+    }
+
     private fun checkReminderTexts() {
+        org.fossify.calendar.tamil.ui.YaazhEventAlertsUiHelper.renderAlertRows(
+            activity = this,
+            container = binding.eventYaazhAlertsContainer,
+            offsetsAfterStartSec = yaazhAlertOffsetsSec,
+            eventStartDt = mEventStartDateTime,
+            use24Hour = baseConfig.use24HourFormat,
+            onEditIndex = { idx -> editCustomDateTimeAlert(idx) },
+            onDeleteIndex = { idx ->
+                if (idx in yaazhAlertOffsetsSec.indices) {
+                    yaazhAlertOffsetsSec.removeAt(idx)
+                    syncStockReminderSlotsFromCustomAlerts()
+                    checkReminderTexts()
+                }
+            }
+        )
         updateReminder1Text()
         updateReminder2Text()
         updateReminder3Text()
@@ -2528,13 +2600,8 @@ class EventActivity : SimpleActivity() {
         }
         mEventCalendarId = if (selectedCaldavId == 0) STORED_LOCALLY_ONLY else selectedCaldavId
 
+        syncStockReminderSlotsFromCustomAlerts()
         val reminders = getReminders()
-        if (!binding.eventAllDay.isChecked) {
-            if ((reminders.getOrNull(2)?.minutes ?: 0) < -1) reminders.removeAt(2)
-            if ((reminders.getOrNull(1)?.minutes ?: 0) < -1) reminders.removeAt(1)
-            if ((reminders.getOrNull(0)?.minutes ?: 0) < -1) reminders.removeAt(0)
-        }
-
         val reminder1 = reminders.getOrNull(0) ?: Reminder(REMINDER_OFF, REMINDER_NOTIFICATION)
         val reminder2 = reminders.getOrNull(1) ?: Reminder(REMINDER_OFF, REMINDER_NOTIFICATION)
         val reminder3 = reminders.getOrNull(2) ?: Reminder(REMINDER_OFF, REMINDER_NOTIFICATION)
@@ -2599,7 +2666,7 @@ class EventActivity : SimpleActivity() {
             mEvent.id = null
         }
 
-        if (mEvent.getReminders().isNotEmpty()) {
+        if (mEvent.getReminders().isNotEmpty() || yaazhAlertOffsetsSec.isNotEmpty()) {
             handleNotificationPermission { granted ->
                 if (granted) {
                     ensureBackgroundThread {
@@ -2621,6 +2688,16 @@ class EventActivity : SimpleActivity() {
     private fun storeEvent(wasRepeatable: Boolean) {
         if (mEvent.id == null) {
             eventsHelper.insertEvent(mEvent, addToCalDAV = true, showToasts = true) { savedId ->
+                org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.saveAlerts(
+                    this@EventActivity,
+                    savedId,
+                    mEvent.importId,
+                    yaazhAlertOffsetsSec
+                )
+                org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.reschedule(
+                    this@EventActivity,
+                    mEvent.copy(id = savedId)
+                )
                 org.fossify.calendar.buddy.BuddyStorage.setEventBuddyAnnounce(
                     this@EventActivity,
                     savedId,
@@ -2647,12 +2724,19 @@ class EventActivity : SimpleActivity() {
             } else {
                 hideKeyboard()
                 val existingId = mEvent.id ?: -1L
+                org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.saveAlerts(
+                    this@EventActivity,
+                    existingId.takeIf { it > 0L },
+                    mEvent.importId,
+                    yaazhAlertOffsetsSec
+                )
                 org.fossify.calendar.buddy.BuddyStorage.setEventBuddyAnnounce(
                     this@EventActivity,
                     existingId,
                     binding.eventBuddyAnnounceSwitch.isChecked
                 )
                 eventsHelper.updateEvent(mEvent, updateAtCalDAV = true, showToasts = true) {
+                    org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.reschedule(this@EventActivity, mEvent)
                     finish()
                 }
             }
@@ -2665,6 +2749,12 @@ class EventActivity : SimpleActivity() {
             if (it == null) {
                 return@EditRepeatingEventDialog
             }
+            org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.saveAlerts(
+                this,
+                mEvent.id,
+                mEvent.importId,
+                yaazhAlertOffsetsSec
+            )
             when (it) {
                 EDIT_SELECTED_OCCURRENCE -> {
                     eventsHelper.editSelectedOccurrence(
@@ -2672,6 +2762,7 @@ class EventActivity : SimpleActivity() {
                         eventOccurrenceTS = mEventOccurrenceTS,
                         showToasts = true
                     ) {
+                        org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.reschedule(this, mEvent)
                         finish()
                     }
                 }
@@ -2682,6 +2773,7 @@ class EventActivity : SimpleActivity() {
                         eventOccurrenceTS = mEventOccurrenceTS,
                         showToasts = true
                     ) {
+                        org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.reschedule(this, mEvent)
                         finish()
                     }
                 }
@@ -2693,6 +2785,7 @@ class EventActivity : SimpleActivity() {
                         originalEndTS = mOriginalEndTS,
                         showToasts = true
                     ) {
+                        org.fossify.calendar.tamil.ui.YaazhEventCustomAlerts.reschedule(this, mEvent)
                         finish()
                     }
                 }
