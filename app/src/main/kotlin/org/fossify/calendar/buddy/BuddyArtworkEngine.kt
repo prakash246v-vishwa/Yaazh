@@ -35,7 +35,6 @@ import kotlin.math.sin
 @Suppress("TooManyFunctions")
 internal object BuddyArtworkEngine {
     private const val CACHE_BYTES = 20 * 1024 * 1024
-    private const val BG_CUTOFF = 44
     private const val MAX_DIM_DEFAULT = 240
 
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {

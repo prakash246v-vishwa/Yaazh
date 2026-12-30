@@ -49,24 +49,32 @@ internal object BuddyVideoFrameExtractor {
     }
 
     private fun loadCustomVideoOrSheet(buddy: BuddyProfile, sizePx: Int): BuddyStageFrames? {
-        if (buddy.skinKind == BuddyCustomSkinKind.VIDEO_FRAMES_24FPS && buddy.customVideoFramesDir.isNotBlank()) {
-            val seq = loadSequenceFrames(buddy.customVideoFramesDir)
-            if (seq.isNotEmpty()) {
-                return BuddyStageFrames(seq.first(), seq[seq.size / 2], seq.first(), seq.last(), seq)
-            }
-        }
+        val videoSeq = buddy.customVideoFramesDir
+            .takeIf { buddy.skinKind == BuddyCustomSkinKind.VIDEO_FRAMES_24FPS && it.isNotBlank() }
+            ?.let(::loadSequenceFrames)
+            ?.takeIf { it.isNotEmpty() }
         val isSheet = buddy.skinKind == BuddyCustomSkinKind.AUTO_SHEET_2X2 || buddy.isSpriteSheet2x2
-        if (isSheet && buddy.customMoveFile.isNotBlank()) {
-            val raw = BitmapFactory.decodeFile(buddy.customMoveFile) ?: return null
-            return BuddyArtworkEngine.sliceBitmapSheet2x2(
-                "${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx
-            ).also { if (!raw.isRecycled) raw.recycle() }
+        return when {
+            videoSeq != null -> BuddyStageFrames(
+                videoSeq.first(), videoSeq[videoSeq.size / 2], videoSeq.first(), videoSeq.last(), videoSeq
+            )
+            isSheet -> decodeSheetAndRecycle(buddy.customMoveFile) { raw ->
+                BuddyArtworkEngine.sliceBitmapSheet2x2("${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx)
+            }
+            buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT -> decodeSheetAndRecycle(buddy.customMoveFile) { raw ->
+                sliceDualViewSheet(raw, sizePx)
+            }
+            else -> null
         }
-        if (buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT && buddy.customMoveFile.isNotBlank()) {
-            val raw = BitmapFactory.decodeFile(buddy.customMoveFile) ?: return null
-            return sliceDualViewSheet(raw, sizePx).also { if (!raw.isRecycled) raw.recycle() }
-        }
-        return null
+    }
+
+    private inline fun decodeSheetAndRecycle(
+        path: String,
+        transform: (Bitmap) -> BuddyStageFrames,
+    ): BuddyStageFrames? {
+        if (path.isBlank()) return null
+        val raw = BitmapFactory.decodeFile(path) ?: return null
+        return transform(raw).also { if (!raw.isRecycled) raw.recycle() }
     }
 
     private fun loadStandardCustomPoses(
@@ -97,11 +105,10 @@ internal object BuddyVideoFrameExtractor {
         }
         if (safe.width <= 0 || safe.height <= 0) return src
         val bg = safe.getPixel(0, 0)
-        val cornerAlpha = (bg ushr 24) and 0xFF
+        if (!isNearWhiteOpaque(bg)) return safe
         val bgR = (bg shr 16) and 0xFF
         val bgG = (bg shr 8) and 0xFF
         val bgB = bg and 0xFF
-        if (cornerAlpha != 255 || bgR < 225 || bgG < 225 || bgB < 225) return safe
 
         val w = safe.width
         val h = safe.height
@@ -149,6 +156,20 @@ internal object BuddyVideoFrameExtractor {
         }
     }
 
+    private fun isNearWhiteOpaque(bg: Int): Boolean {
+        val alpha = (bg ushr 24) and 0xFF
+        val minRgb = minOf((bg shr 16) and 0xFF, minOf((bg shr 8) and 0xFF, bg and 0xFF))
+        return alpha == 255 && minRgb >= 225
+    }
+
+    private fun hasVisitedNeighbor(visited: BooleanArray, idx: Int, w: Int, h: Int): Boolean {
+        val x = idx % w
+        val y = idx / w
+        val hHit = (x > 0 && visited[idx - 1]) || (x + 1 < w && visited[idx + 1])
+        val vHit = (y > 0 && visited[idx - w]) || (y + 1 < h && visited[idx + w])
+        return hHit || vHit
+    }
+
     private fun finishAlphaCrop(
         pixels: IntArray,
         visited: BooleanArray,
@@ -168,15 +189,12 @@ internal object BuddyVideoFrameExtractor {
                 continue
             }
             val dist = colorDist(pixels[idx], bgR, bgG, bgB)
-            val x = idx % w
-            val y = idx / w
-            val edge = dist <= BG_CUTOFF * 2 && (
-                (x > 0 && visited[idx - 1]) || (x + 1 < w && visited[idx + 1]) ||
-                    (y > 0 && visited[idx - w]) || (y + 1 < h && visited[idx + w])
-                )
+            val edge = dist <= BG_CUTOFF * 2 && hasVisitedNeighbor(visited, idx, w, h)
             val alpha = if (edge) ((dist - BG_CUTOFF).coerceAtLeast(0) * 255 / BG_CUTOFF).coerceIn(0, 255) else 255
             pixels[idx] = (alpha shl 24) or (pixels[idx] and 0x00FFFFFF)
             if (alpha > 0) {
+                val x = idx % w
+                val y = idx / w
                 minX = minOf(minX, x)
                 maxX = maxOf(maxX, x)
                 minY = minOf(minY, y)
