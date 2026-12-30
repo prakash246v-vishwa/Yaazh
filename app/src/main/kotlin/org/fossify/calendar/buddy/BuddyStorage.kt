@@ -44,6 +44,7 @@ internal object BuddyStorage {
     private const val KEY_RAHU_ALERT = "rahu_alert"
     private const val KEY_NALLA_SPARKLE = "nalla_sparkle"
     private const val KEY_NIGHT_CHECKIN = "night_checkin"
+    private const val KEY_QUICK_GLANCE = "quick_panch_glance"
     private const val KEY_RASI_INDEX = "rasi_index"
     private const val KEY_SHOW_HOME_SHORTCUT = "show_home_shortcut"
     private const val KEY_STREAK = "habit_streak"
@@ -186,6 +187,9 @@ internal object BuddyStorage {
     fun isNightCheckinEnabled(ctx: Context): Boolean = p(ctx).getBoolean(KEY_NIGHT_CHECKIN, true)
     fun setNightCheckinEnabled(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean(KEY_NIGHT_CHECKIN, on).apply()
 
+    fun isQuickPanchGlanceEnabled(ctx: Context): Boolean = p(ctx).getBoolean(KEY_QUICK_GLANCE, true)
+    fun setQuickPanchGlanceEnabled(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean(KEY_QUICK_GLANCE, on).apply()
+
     fun userRasiIndex(ctx: Context): Int = p(ctx).getInt(KEY_RASI_INDEX, -1)
     fun setUserRasiIndex(ctx: Context, idx: Int) = p(ctx).edit().putInt(KEY_RASI_INDEX, idx).apply()
 
@@ -324,6 +328,8 @@ internal object BuddyStorage {
                     faceOutfitId = o.optString("faceOutfitId", "a_chudidar"),
                     faceDressColor = o.optInt("faceDressColor", 0),
                     headScalePercent = o.optInt("headScale", 100),
+                    hostBuddyId = o.optString("hostBuddyId", "aqua_girl"),
+                    faceOffsetYPct = o.optInt("faceOffsetY", 0),
                     frameStyle = CharmFrameStyle.fromId(o.optString("frame")),
                     motionStyle = BuddyMotionStyle.fromId(o.optString("motion")),
                     auraStyle = BuddyAuraStyle.fromId(o.optString("aura")),
@@ -356,6 +362,8 @@ internal object BuddyStorage {
         put("faceOutfitId", b.faceOutfitId)
         put("faceDressColor", b.faceDressColor)
         put("headScale", b.headScalePercent)
+        put("hostBuddyId", b.hostBuddyId)
+        put("faceOffsetY", b.faceOffsetYPct)
         put("frame", b.frameStyle.id)
         put("motion", b.motionStyle.id)
         put("aura", b.auraStyle.id)

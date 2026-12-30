@@ -598,93 +598,8 @@ class PanchangamFragment : Fragment() {
         }
     }
 
-    @Suppress("CyclomaticComplexMethod")
     private fun renderHeroEventsLine(events: List<Event>) {
-        val ctx = requireContext()
-        val container = binding.panchangamHeroEventsContainer
-        container.removeAllViews()
-        val sorted = events.sortedBy { it.startTS }
-        if (sorted.isEmpty()) {
-            container.visibility = View.GONE
-            return
-        }
-        val density = resources.displayMetrics.density
-        sorted.take(MAX_HERO_EVENT_ROWS).forEach { event ->
-            val timeStr = if (event.getIsAllDay()) {
-                YaazhLabels.pickCompact(ctx, "முழு நாள்", "All day")
-            } else {
-                Formatter.getTimeFromTS(ctx, event.startTS)
-            }
-            val displayTitle = YaazhEventTitleFormatter.displayTitle(ctx, event)
-            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
-            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
-            val iconRes = when {
-                categoryIconRes != 0 -> categoryIconRes
-                prefIconRes != 0 -> prefIconRes
-                else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
-                    event.title, event.importId
-                )?.illustrationRes ?: R.drawable.art_yaazh_bell
-            }
-            val alertCount = YaazhEventCustomAlerts.getAlertOffsetsSec(ctx, event).size
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                val hPad = (12 * density).toInt()
-                val vPad = (7 * density).toInt()
-                setPadding(hPad, vPad, hPad, vPad)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (5 * density).toInt() }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xFFFFF6D6.toInt())
-                    cornerRadius = 16f * density
-                    setStroke((1.3f * density).toInt().coerceAtLeast(1), 0xFFD4A23E.toInt())
-                }
-                setOnClickListener {
-                    Intent(ctx, getActivityToOpen(event.isTask())).apply {
-                        putExtra(EVENT_ID, event.id)
-                        putExtra(EVENT_OCCURRENCE_TS, event.startTS)
-                        ctx.startActivity(this)
-                    }
-                }
-                addView(ImageView(ctx).apply {
-                    val iconPx = (YaazhDesignTokens.ICON_SIZE_SMALL_DP * density).toInt()
-                    layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
-                    contentDescription = displayTitle
-                    YaazhArtworkHelper.applyPersonalCategoryArtwork(
-                        this,
-                        event.yaazhEventType,
-                        event.title,
-                        iconRes,
-                        isDarkTheme = false
-                    )
-                })
-                addView(TextView(ctx).apply {
-                    val badge = if (alertCount > 0) "  •  🔔$alertCount" else ""
-                    text = "$displayTitle · $timeStr$badge"
-                    textSize = 13f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(0xFF0A3E28.toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = (7 * density).toInt() }
-                })
-            }
-            container.addView(row)
-        }
-        val overflow = sorted.size - minOf(sorted.size, MAX_HERO_EVENT_ROWS)
-        if (overflow > 0) {
-            container.addView(TextView(ctx).apply {
-                text = "+$overflow"
-                textSize = 11f
-                gravity = Gravity.CENTER
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ctx.getColor(R.color.yaazh_antique_gold_soft))
-            })
-        }
-        container.visibility = View.VISIBLE
+        YaazhHeroHighlightHelper.renderPills(requireContext(), binding.panchangamHeroEventsContainer, events)
     }
 
     private fun renderDaySection(
@@ -862,7 +777,6 @@ class PanchangamFragment : Fragment() {
         private const val SWIPE_DOMINANCE_FACTOR = 2f
         private const val SWIPE_DEBOUNCE_MS = 350L
         private const val MAX_HERO_SPECIAL_ROWS = 3
-        private const val MAX_HERO_EVENT_ROWS = 3
         private const val PAGE_TURN_OFFSET_DP = 36f
         private const val PAGE_TURN_DURATION_MS = 300L
     }

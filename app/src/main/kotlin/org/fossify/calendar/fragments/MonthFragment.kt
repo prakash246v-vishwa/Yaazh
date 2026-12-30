@@ -251,9 +251,12 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         val wrapper = binding.monthViewWrapper
         val width = wrapper.width
         if (width <= 0) return
+        val cfg = requireContext().config
+        cfg.ensureCellHeightRebased()
         val rows = ((days.size + 6) / 7).coerceIn(5, 6)
-        val cellScale = requireContext().config.scalePercent(YAAZH_SCALE_CELL_HEIGHT) / 100f
-        val rowRatio = GRID_ROW_RATIO * cellScale.coerceIn(0.7f, 1.6f)
+        val cellScale = cfg.scalePercent(YAAZH_SCALE_CELL_HEIGHT) / 100f
+        val effectiveScale = (cellScale * MONTH_CELL_HEIGHT_BASE_REBASE).coerceIn(0.55f, 1.50f)
+        val rowRatio = GRID_ROW_RATIO * effectiveScale
         val targetHeight = (width * (GRID_HEADER_RATIO + rows * rowRatio)).toInt()
         if (wrapper.layoutParams.height != targetHeight) {
             wrapper.layoutParams = wrapper.layoutParams.apply { height = targetHeight }

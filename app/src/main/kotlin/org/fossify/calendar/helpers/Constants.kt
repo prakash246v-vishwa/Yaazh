@@ -310,6 +310,27 @@ const val ICON_STYLE_TINT_ACCENT = 4
 
 const val DEFAULT_WALLPAPER_DIM_PERCENT = 55
 
+const val YAAZH_CELL_HEIGHT_REBASED_V18 = "yaazh_cell_height_rebased_v18"
+const val MONTH_CELL_HEIGHT_BASE_REBASE = 0.85f
+
+const val YAAZH_HERO_PILL_STYLE = "yaazh_hero_pill_style"
+const val YAAZH_HERO_PILL_BG_COLOR = "yaazh_hero_pill_bg_color"
+const val YAAZH_HERO_PILL_BORDER_COLOR = "yaazh_hero_pill_border_color"
+const val YAAZH_HERO_PILL_TEXT_COLOR = "yaazh_hero_pill_text_color"
+const val YAAZH_HERO_PILL_SHOW_ICON = "yaazh_hero_pill_show_icon"
+const val YAAZH_HERO_PILL_SHOW_TIME = "yaazh_hero_pill_show_time"
+const val YAAZH_HERO_PILL_SHOW_ALERTS = "yaazh_hero_pill_show_alerts"
+const val YAAZH_HERO_PILL_SHOW_LOCATION = "yaazh_hero_pill_show_location"
+const val YAAZH_HERO_PILL_STACK_ALL = "yaazh_hero_pill_stack_all"
+const val YAAZH_HERO_PILL_RADIUS_PCT = "yaazh_hero_pill_radius_pct"
+const val YAAZH_HERO_PILL_TEXT_PCT = "yaazh_hero_pill_text_pct"
+const val YAAZH_HERO_PILL_OPACITY_PCT = "yaazh_hero_pill_opacity_pct"
+
+const val HERO_PILL_CREAM_GOLD = 0
+const val HERO_PILL_FROST_GLASS = 1
+const val HERO_PILL_AUTO_CATEGORY = 2
+const val HERO_PILL_EMERALD_MINT = 3
+
 const val VIRATHAM_ALARM_BASE_REQUEST_CODE = 1_000_000
 
 // repeat_rule for monthly and yearly repetition

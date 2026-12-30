@@ -26,9 +26,12 @@ import org.joda.time.LocalDate
  * tweak touch/replay live, and confirm before applying to their real home screen.
  */
 internal object BuddyHomeScreenPreviewDialog {
+    enum class PreviewTarget { CHARMS_ONLY, BUDDY_ONLY }
+
     fun show(
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
+        target: PreviewTarget = PreviewTarget.CHARMS_ONLY,
         onConfirmApply: () -> Unit,
     ) {
         val d = ctx.resources.displayMetrics.density
@@ -49,22 +52,24 @@ internal object BuddyHomeScreenPreviewDialog {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        val charms = PhysicsCharmsCanvasView(ctx).apply { isOverlayMode = false }
-        root.addView(charms, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, (230 * d).toInt()
-        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL })
-
-        val stage = ScreenBuddyStageView(ctx).apply {
-            onReminderComplete = { }
+        var charms: PhysicsCharmsCanvasView? = null
+        var stage: ScreenBuddyStageView? = null
+        if (target == PreviewTarget.CHARMS_ONLY) {
+            charms = PhysicsCharmsCanvasView(ctx).apply { isOverlayMode = false }
+            root.addView(charms, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, (230 * d).toInt()
+            ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL })
+        } else {
+            stage = ScreenBuddyStageView(ctx).apply { onReminderComplete = { } }
+            root.addView(stage, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, (265 * d).toInt()
+            ).apply {
+                gravity = Gravity.BOTTOM
+                bottomMargin = (92 * d).toInt()
+            })
         }
-        root.addView(stage, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, (265 * d).toInt()
-        ).apply {
-            gravity = Gravity.BOTTOM
-            bottomMargin = (92 * d).toInt()
-        })
 
-        val bottomBar = buildBottomConfirmBar(ctx, palette, d, dialog, stage, charms, onConfirmApply)
+        val bottomBar = buildBottomConfirmBar(ctx, palette, d, target, dialog, stage, charms, onConfirmApply)
         root.addView(bottomBar, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
         ).apply {
@@ -74,7 +79,7 @@ internal object BuddyHomeScreenPreviewDialog {
 
         dialog.setContentView(root)
         dialog.show()
-        stage.postDelayed({ stage.showGreetingEntrance() }, 250L)
+        stage?.postDelayed({ stage.showGreetingEntrance() }, 250L)
     }
 
     private fun buildSimulatedHomeContent(
@@ -164,9 +169,10 @@ internal object BuddyHomeScreenPreviewDialog {
         ctx: Context,
         palette: YaazhThemeHelper.HeritagePalette,
         d: Float,
+        target: PreviewTarget,
         dialog: Dialog,
-        stage: ScreenBuddyStageView,
-        charms: PhysicsCharmsCanvasView,
+        stage: ScreenBuddyStageView?,
+        charms: PhysicsCharmsCanvasView?,
         onConfirmApply: () -> Unit,
     ): LinearLayout {
         val bar = LinearLayout(ctx).apply {
@@ -182,18 +188,19 @@ internal object BuddyHomeScreenPreviewDialog {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 0, 0, (8 * d).toInt())
         }
-        toolsRow.addView(actionPill(ctx, palette, d, "▶ Buddy Replay", filled = false) {
-            stage.showGreetingEntrance()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        toolsRow.addView(actionPill(ctx, palette, d, "✨ Flick Charms", filled = false) {
-            charms.giveFlick()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (8 * d).toInt()
-            }
-        })
+        if (target == PreviewTarget.BUDDY_ONLY) {
+            toolsRow.addView(actionPill(ctx, palette, d, "▶ Replay Walk", filled = false) {
+                stage?.showGreetingEntrance()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+        } else {
+            toolsRow.addView(actionPill(ctx, palette, d, "✨ Flick Charms", filled = false) {
+                charms?.giveFlick()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+        }
         toolsRow.addView(actionPill(ctx, palette, d, "✕ Close", filled = false) {
             dialog.dismiss()
         }.apply {

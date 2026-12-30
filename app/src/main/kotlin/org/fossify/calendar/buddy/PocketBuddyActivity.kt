@@ -99,11 +99,21 @@ class PocketBuddyActivity : SimpleActivity() {
             padTopSystem = listOf(rootLayout.getChildAt(0)),
             padBottomImeAndSystem = listOf(bottomNavRow)
         )
+        activeTab = intent.getIntExtra(EXTRA_OPEN_TAB, activeTab).coerceIn(0, 3)
         renderActiveTab()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasExtra(EXTRA_OPEN_TAB)) {
+            activeTab = intent.getIntExtra(EXTRA_OPEN_TAB, activeTab).coerceIn(0, 3)
+            renderActiveTab()
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        BuddyOverlayService.endPreviewIfRunning(this)
         if (pendingEnableOverlayAfterGrant && Settings.canDrawOverlays(this)) {
             pendingEnableOverlayAfterGrant = false
             activateOverlayCharmsConfirmed()
@@ -126,7 +136,7 @@ class PocketBuddyActivity : SimpleActivity() {
             setOnClickListener { finish() }
         })
         topBarTitleView = TextView(this).apply {
-            text = YaazhLabels.pickSettings(this@PocketBuddyActivity, "யாழ் சார்ம்ஸ் & பட்டி", "YAAZH Charms & Buddy")
+            text = YaazhLabels.pickSettings(this@PocketBuddyActivity, "ஆரா • Aura", "Aura")
             textSize = 16.5f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(YaazhThemeHelper.HERO_GOLD_TEXT)
@@ -177,7 +187,7 @@ class PocketBuddyActivity : SimpleActivity() {
             "அமைதி" to "Unwind",
             "அமைப்பு" to "Settings"
         )
-        topBarTitleView.text = YaazhLabels.pickSettings(this, "யாழ் சார்ம்ஸ் & பட்டி", "YAAZH Charms & Buddy")
+        topBarTitleView.text = YaazhLabels.pickSettings(this, "ஆரா • Aura", "Aura")
         for (i in 0 until bottomNavRow.childCount.coerceAtMost(tabPairs.size)) {
             val tv = bottomNavRow.getChildAt(i) as? TextView ?: continue
             val (ta, en) = tabPairs[i]
@@ -222,6 +232,9 @@ class PocketBuddyActivity : SimpleActivity() {
                 ctx = this,
                 palette = palette,
                 onCreateCustomBuddy = { openCustomBuddyCreator(palette) },
+                onPreviewBuddyHome = {
+                    openHomePreview(BuddyHomeScreenPreviewDialog.PreviewTarget.BUDDY_ONLY, palette)
+                },
                 onAddReminder = { openReminderEditor(palette, null) },
                 onEditReminder = { existing -> openReminderEditor(palette, existing) },
                 onDataChanged = { renderActiveTab() }
@@ -259,9 +272,6 @@ class PocketBuddyActivity : SimpleActivity() {
                     renderActiveTab()
                 },
                 onReordered = { BuddyOverlayService.sync(this) },
-                onOpenPreview = {
-                    BuddyHomeScreenPreviewDialog.show(this, palette) { toggleHangOnScreen(currentlyActive = false) }
-                },
                 onOpenCustomCharm = { openCustomCharmCreator(palette) }
             )
         ))
@@ -281,7 +291,7 @@ class PocketBuddyActivity : SimpleActivity() {
                 onGiveFlick = { charmsCanvas?.giveFlick() },
                 onRemoveCharm = { removeActiveCharm(it) },
                 onOpenPreview = {
-                    BuddyHomeScreenPreviewDialog.show(this, palette) { toggleHangOnScreen(currentlyActive = false) }
+                    openHomePreview(BuddyHomeScreenPreviewDialog.PreviewTarget.CHARMS_ONLY, palette)
                 },
                 onToggleHang = { toggleHangOnScreen(it) },
                 onModeChanged = {
@@ -405,6 +415,19 @@ class PocketBuddyActivity : SimpleActivity() {
         )
     }
 
+    private fun openHomePreview(
+        target: BuddyHomeScreenPreviewDialog.PreviewTarget,
+        palette: YaazhThemeHelper.HeritagePalette,
+    ) {
+        if (Settings.canDrawOverlays(this)) {
+            BuddyOverlayService.startRealHomePreview(this, target)
+            return
+        }
+        BuddyHomeScreenPreviewDialog.show(this, palette, target) {
+            toggleHangOnScreen(currentlyActive = false)
+        }
+    }
+
     private fun openReminderEditor(palette: YaazhThemeHelper.HeritagePalette, existing: BuddyReminderItem?) {
         BuddyCustomCreatorDialogs.showReminderEditorDialog(this, palette, existing) { saved ->
             val list = BuddyStorage.allReminders(this).filterNot { it.id == saved.id } + saved
@@ -412,5 +435,9 @@ class PocketBuddyActivity : SimpleActivity() {
             BuddyReminderScheduler.rescheduleAll(this)
             renderActiveTab()
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TAB = "extra_open_tab"
     }
 }

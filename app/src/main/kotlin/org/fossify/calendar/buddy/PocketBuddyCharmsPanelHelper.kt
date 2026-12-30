@@ -22,7 +22,6 @@ internal object PocketBuddyCharmsPanelHelper {
         val onCanvasReady: (PhysicsCharmsCanvasView) -> Unit,
         val onCharmSelected: (String) -> Unit,
         val onReordered: () -> Unit,
-        val onOpenPreview: () -> Unit,
         val onOpenCustomCharm: () -> Unit,
     )
 
@@ -70,9 +69,6 @@ internal object PocketBuddyCharmsPanelHelper {
             })
             addView(studioHeroBtn(ctx, palette, "✨ லேசாகத் தட்டு", "✨ Give Flick", filled = false) {
                 canvasRef?.giveFlick()
-            })
-            addView(studioHeroBtn(ctx, palette, "👁️ Home Preview", "👁️ Home Preview", filled = false) {
-                cb.onOpenPreview()
             })
             addView(studioHeroBtn(ctx, palette, "✦ சொந்த Charm", "✦ Custom Charm", filled = true) {
                 cb.onOpenCustomCharm()

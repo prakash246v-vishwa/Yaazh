@@ -56,10 +56,14 @@ internal object BuddyVideoFrameExtractor {
         val isSheet = buddy.skinKind == BuddyCustomSkinKind.AUTO_SHEET_2X2 || buddy.isSpriteSheet2x2
         return when {
             videoSeq != null -> BuddyStageFrames(
-                videoSeq.first(), videoSeq[videoSeq.size / 2], videoSeq.first(), videoSeq.last(), videoSeq
+                walk1 = videoSeq.first(),
+                walk2 = videoSeq[videoSeq.size / 2],
+                stand = videoSeq.first(),
+                happy = videoSeq.last(),
+                sequenceFrames = videoSeq
             )
             isSheet -> decodeSheetAndRecycle(buddy.customMoveFile) { raw ->
-                BuddyArtworkEngine.sliceBitmapSheet2x2("${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx)
+                BuddyArtworkEngine.sliceBitmapSheetAuto("${buddy.id}_cauto", raw, buddy.mirrorWalk2, 0, sizePx)
             }
             buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT ->
                 decodeSheetAndRecycle(buddy.customMoveFile) { raw -> sliceDualViewSheet(raw, sizePx) }

@@ -19,7 +19,11 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.fossify.calendar.tamil.data.CityRepository
+import org.fossify.calendar.tamil.data.TamilPackRepository
 import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhLiveTimeAdvisor
+import org.joda.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -56,7 +60,6 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     private var frames = BuddyStageFrames()
     private var activePropEmoji: String = ""
     private var activePropKind = BuddySkeletalClothEngine.PropKind.NONE
-    private var clothAmp = 0f
     private var state: BuddyState = BuddyState.IDLE
     private var buddySizeMult = 1f
     private var buddyAlphaMult = 1f
@@ -65,6 +68,8 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     private var peekOnly = false
     private var activeReminderId: String? = null
     private var entrySeq = 0
+    private var tapToken = 0
+    private var hideActionsToken = Runnable {}
 
     private var phase = 0f
     private var buddyXFraction = 0.5f
@@ -87,7 +92,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     private val dstRect = RectF()
     private val rectFShadow = RectF()
     private val buddyHitRect = RectF()
-    private val meshVerts = FloatArray((12 + 1) * (8 + 1) * 2)
+    private val faceDstRect = RectF()
     private val uiHandler = Handler(Looper.getMainLooper())
     private var animating = false
 
@@ -330,21 +335,44 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         BuddySoundPlayer.play(context, CharmSound.BELL)
         spawnAuraBurst(10)
         bubbleHeaderView.text = YaazhLabels.pickCompact(context, activeBuddy.nameTa, activeBuddy.nameEn)
-        bubbleMessageView.text = YaazhLabels.pickCompact(
+        val glanceText = if (onStageDismissed != null && BuddyStorage.isQuickPanchangamGlanceEnabled(context)) {
+            buildQuickGlanceSummary()
+        } else {
+            null
+        }
+        bubbleMessageView.text = glanceText ?: YaazhLabels.pickCompact(
             context, activeBuddy.defaultGreetTa, activeBuddy.defaultGreetEn
         )
-        actionsRow.visibility = GONE
+        actionsRow.visibility = if (onStageDismissed != null) VISIBLE else GONE
+        if (onStageDismissed != null) {
+            yesButton.text = YaazhLabels.pickCompact(context, "சரி 👋", "Dismiss 👋")
+            snoozeButton.visibility = GONE
+        }
         styleSpeechBubble()
         bubbleContainer.visibility = VISIBLE
         ensureAnimating()
-        uiHandler.removeCallbacksAndMessages("hide_tap")
-        uiHandler.postDelayed({
-            if (state == BuddyState.TAP_REACT) {
-                bubbleContainer.visibility = GONE
-                state = BuddyState.IDLE
+        val token = ++tapToken
+        uiHandler.removeCallbacks(hideActionsToken)
+        hideActionsToken = Runnable {
+            if (tapToken == token && state == BuddyState.TAP_REACT) {
+                if (onStageDismissed != null) {
+                    beginExitFlightOrWalk()
+                } else {
+                    bubbleContainer.visibility = GONE
+                    state = BuddyState.IDLE
+                }
             }
-        }, 2600L)
+        }
+        uiHandler.postDelayed(hideActionsToken, if (glanceText != null) 4800L else 2800L)
     }
+
+    private fun buildQuickGlanceSummary(): String? = runCatching {
+        val date = LocalDate.now()
+        val city = CityRepository.getSelectedCity(context)
+        val info = TamilPackRepository(context).getDayInfo(date, city)
+        val adv = YaazhLiveTimeAdvisor.buildAdvice(context, info)
+        "${info.tamilDate.month.ta} ${info.tamilDate.dayOfMonth} • ${info.tithiNameTa}\n${adv.statusLineTa}"
+    }.getOrNull()
 
     private fun styleSpeechBubble() {
         val density = resources.displayMetrics.density
@@ -415,13 +443,6 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
             }
         }
         stepAuraSparks()
-        val moving = state == BuddyState.MOVE_IN || state == BuddyState.MOVE_OUT
-        clothAmp = if (moving) {
-            min(1f, clothAmp + 0.14f)
-        } else {
-            val decayed = clothAmp * 0.93f
-            if (decayed < 0.02f) 0f else decayed
-        }
     }
 
     private fun stepAuraSparks() {
@@ -442,13 +463,13 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     private fun drawBuddyAndAura(canvas: Canvas) {
         if (width == 0 || height == 0) return
         val density = resources.displayMetrics.density
-        val spriteSize = 112f * density * buddySizeMult
+        val spriteSize = 136f * density * buddySizeMult
         val cx = width * buddyXFraction
         val traveling = state == BuddyState.MOVE_IN || state == BuddyState.MOVE_OUT
         val flightLift = computeFlightLift(traveling, density)
-        val spriteY = height - spriteSize * 0.54f - flightLift + computeMotionOffset(density).first
+        val spriteY = height - spriteSize * 0.52f - flightLift + computeMotionOffset(density).first
 
-        drawGroundShadow(canvas, cx, height - spriteSize * 0.06f, spriteSize, flightLift, density)
+        drawGroundShadow(canvas, cx, height - spriteSize * 0.05f, spriteSize, flightLift, density)
         drawAuraSparks(canvas)
 
         val chosenBmp = selectStageBitmap(traveling)
@@ -456,9 +477,10 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         buddyHitRect.set(cx - half * 0.9f, spriteY - half, cx + half * 0.9f, spriteY + half)
         renderSpriteTransform(canvas, chosenBmp, cx, spriteY, half, traveling)
 
-        if (state == BuddyState.REMINDER_ANNOUNCE) {
-            val propX = cx + spriteSize * (if (enterFromRight) -0.27f else 0.27f)
-            val propY = spriteY - spriteSize * 0.06f
+        if (state == BuddyState.REMINDER_ANNOUNCE && activeBuddy.id != "kavin_idle_none") {
+            val facingLeftWalk = false
+            val propX = cx + (if (facingLeftWalk) half * 0.68f else -half * 0.68f)
+            val propY = spriteY - half * 0.18f
             if (activePropKind != BuddySkeletalClothEngine.PropKind.NONE) {
                 BuddySkeletalClothEngine.drawHeldReminderProp(
                     canvas, activePropKind, propX, propY, density, buddySizeMult, buddyAlphaMult, phase
@@ -473,11 +495,18 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         if (state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT) {
             return frames.happy ?: frames.stand ?: frames.walk1
         }
+        if (state == BuddyState.REMINDER_ANNOUNCE) {
+            return frames.offerProp ?: frames.stand ?: frames.walk1
+        }
         if (!traveling) return frames.stand ?: frames.walk1
         val seq = frames.sequenceFrames
         if (seq.isNotEmpty()) {
             val frameIdx = ((phase * 7.5f).toInt().coerceAtLeast(0)) % seq.size
             return seq[frameIdx]
+        }
+        if (frames.walkFrames.isNotEmpty()) {
+            val walkIdx = ((phase * 3.8f).toInt().coerceAtLeast(0)) % frames.walkFrames.size
+            return frames.walkFrames[walkIdx]
         }
         val beat = if (activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY) {
             sin(phase * 3.1f) < 0f
@@ -499,57 +528,37 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         val tiltDeg = computeMotionOffset(resources.displayMetrics.density).second
         val flipIn = state == BuddyState.MOVE_IN && enterFromRight
         val flipOut = state == BuddyState.MOVE_OUT && !enterFromRight
+        val mirrored = traveling && (flipIn || flipOut)
         canvas.save()
         canvas.translate(cx, spriteY)
         canvas.rotate(tiltDeg)
         val sleepScale = if (state == BuddyState.NIGHT_SLEEP) 0.78f else 1f
         val alphaInt = (255 * buddyAlphaMult * sleepScale).toInt().coerceIn(45, 255)
         bmpPaint.alpha = alphaInt
-        if (activeBuddy.skinKind == BuddyCustomSkinKind.FACE_SWAP_ROBOT) {
-            BuddySkeletalClothEngine.drawFaceSwapRobotBuddy(
-                canvas = canvas,
-                faceCutout = chosenBmp,
-                half = half,
-                traveling = traveling,
-                celebrating = state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT,
-                announcing = state == BuddyState.REMINDER_ANNOUNCE,
-                genderRig = activeBuddy.genderRig,
-                outfitId = activeBuddy.faceOutfitId,
-                dressColor = activeBuddy.faceDressColor,
-                headScalePct = activeBuddy.headScalePercent,
-                phase = phase,
-                alphaMult = buddyAlphaMult * sleepScale
-            )
-            canvas.restore()
-            return
-        }
-        val rig = frames.rigParts
-        if (rig != null) {
-            BuddySkeletalClothEngine.drawRiggedAPoseBuddy(
-                canvas = canvas,
-                rig = rig,
-                half = half,
-                traveling = traveling,
-                celebrating = state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT,
-                announcing = state == BuddyState.REMINDER_ANNOUNCE,
-                genderRig = activeBuddy.genderRig,
-                phase = phase,
-                clothAmp = clothAmp,
-                paint = bmpPaint
-            )
-            canvas.restore()
-            return
-        }
-        if (traveling && (flipIn || flipOut)) canvas.scale(-1f, 1f)
+        if (mirrored) canvas.scale(-1f, 1f)
         if (chosenBmp != null && !chosenBmp.isRecycled) {
             val maxSide = half * 2f
             val scale = min(maxSide / chosenBmp.width.coerceAtLeast(1), maxSide / chosenBmp.height.coerceAtLeast(1))
             val dw = chosenBmp.width * scale
             val dh = chosenBmp.height * scale
+            val breath = if (!traveling) 1f + sin(phase * 1.4f) * 0.012f else 1f
+            canvas.scale(breath, breath, 0f, half)
             dstRect.set(-dw / 2f, half - dh, dw / 2f, half)
-            drawDeformedBuddy(canvas, chosenBmp, traveling)
+            canvas.drawBitmap(chosenBmp, null, dstRect, bmpPaint)
+            drawCustomFaceOverlayIfSet(canvas, dw, dh, traveling)
         }
         canvas.restore()
+    }
+
+    private fun drawCustomFaceOverlayIfSet(canvas: Canvas, dw: Float, dh: Float, traveling: Boolean) {
+        val face = frames.faceCutout ?: return
+        if (face.isRecycled) return
+        val headMult = (activeBuddy.headScalePercent / 100f).coerceIn(0.65f, 1.45f)
+        val faceRadius = dh * 0.118f * headMult
+        val anchorX = if (traveling) dw * 0.04f else 0f
+        val anchorY = dstRect.top + dh * 0.135f + (activeBuddy.faceOffsetYPct / 100f) * dh * 0.08f
+        faceDstRect.set(anchorX - faceRadius, anchorY - faceRadius, anchorX + faceRadius, anchorY + faceRadius)
+        canvas.drawBitmap(face, null, faceDstRect, bmpPaint)
     }
 
     private fun computeFlightLift(traveling: Boolean, density: Float): Float {
@@ -557,44 +566,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         val total = abs(targetXFraction - startXFraction).coerceAtLeast(0.05f)
         val remaining = (abs(targetXFraction - buddyXFraction) / total).coerceIn(0f, 1f)
         val arc = if (state == BuddyState.MOVE_IN) remaining * remaining else (1f - remaining) * (1f - remaining)
-        return arc * 88f * density
-    }
-
-    private fun drawDeformedBuddy(canvas: Canvas, bmp: Bitmap, traveling: Boolean) {
-        val isPeacockWingBeat = traveling &&
-            activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY &&
-            frames.walk2 == null
-        if (isPeacockWingBeat) {
-            drawPeacockWingMesh(canvas, bmp)
-        } else {
-            BuddySkeletalClothEngine.drawSpriteWithClothFlutter(
-                canvas, bmp, dstRect, bmpPaint, phase, clothAmp, activeBuddy.genderRig
-            )
-        }
-    }
-
-    private fun drawPeacockWingMesh(canvas: Canvas, bmp: Bitmap) {
-        val cols = 12
-        val rows = 6
-        val left = dstRect.left
-        val top = dstRect.top
-        val w = dstRect.width()
-        val h = dstRect.height()
-        val flap = sin(phase * 3.1f)
-        var idx = 0
-        for (r in 0..rows) {
-            val yf = r / rows.toFloat()
-            for (c in 0..cols) {
-                val xf = c / cols.toFloat()
-                val distCenter = abs(xf - 0.5f)
-                val wingFactor = ((distCenter - 0.18f) / 0.32f).coerceIn(0f, 1f)
-                val vertMask = if (yf in 0.15f..0.75f) 1f else 0.35f
-                val liftY = -wingFactor * wingFactor * vertMask * flap * h * 0.18f
-                meshVerts[idx++] = left + xf * w
-                meshVerts[idx++] = top + yf * h + liftY
-            }
-        }
-        canvas.drawBitmapMesh(bmp, cols, rows, meshVerts, 0, null, 0, bmpPaint)
+        return arc * 76f * density
     }
 
     private fun drawGroundShadow(
@@ -652,21 +624,20 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
     private fun computeMotionOffset(density: Float): Pair<Float, Float> {
         val walking = state == BuddyState.MOVE_IN || state == BuddyState.MOVE_OUT
         val bobY = when (activeBuddy.motionStyle) {
-            BuddyMotionStyle.PEACOCK_FLY -> sin(phase * 2.1f) * 8f * density
-            BuddyMotionStyle.AQUA_FLOAT -> -abs(sin(phase * 3.2f)) * (if (walking) 9f else 3f) * density
-            BuddyMotionStyle.WALK_HOP -> -abs(sin(phase * 3.2f)) * (if (walking) 11f else 3f) * density
-            BuddyMotionStyle.EDGE_PEEK -> sin(phase) * 3f * density
+            BuddyMotionStyle.PEACOCK_FLY -> sin(phase * 2.2f) * 5.5f * density
+            BuddyMotionStyle.AQUA_FLOAT, BuddyMotionStyle.WALK_HOP ->
+                if (walking) -abs(sin(phase * 3.8f)) * 2.2f * density else 0f
+            BuddyMotionStyle.EDGE_PEEK -> sin(phase) * 2.5f * density
         }
         val jump = if (state == BuddyState.HAPPY_CELEBRATE || state == BuddyState.TAP_REACT) {
-            -abs(sin(phase * 3f)) * 12f * density
+            -abs(sin(phase * 3f)) * 6f * density
         } else {
             0f
         }
-        val tiltDeg = when (activeBuddy.motionStyle) {
-            BuddyMotionStyle.PEACOCK_FLY -> cos(phase * 1.9f) * 5.5f
-            BuddyMotionStyle.WALK_HOP, BuddyMotionStyle.AQUA_FLOAT ->
-                if (walking) sin(phase * 3.2f) * 4.5f else 0f
-            else -> sin(phase) * 2.5f
+        val tiltDeg = when {
+            activeBuddy.motionStyle == BuddyMotionStyle.PEACOCK_FLY && walking -> cos(phase * 2.0f) * 3.0f
+            walking -> sin(phase * 3.8f) * 1.1f
+            else -> 0f
         }
         return (bobY + jump) to tiltDeg
     }

@@ -128,6 +128,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private var selWidgetTextScale = 100
     private var selIconStyle = ICON_STYLE_AUTO
     private var selWallpaperDim = 55
+    private var heroHighlightState: YaazhHeroHighlightCustomUi.State? = null
     private var pendingAssetSlot: String? = null
     private var pendingAssetIsIcon: Boolean = false
     private var themeGalleryContainer: LinearLayout? = null
@@ -185,6 +186,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selWidgetTextScale = config.widgetTextScalePercent
         selIconStyle = config.yaazhIconStyle
         selWallpaperDim = config.wallpaperDimPercent
+        config.ensureCellHeightRebased()
+        heroHighlightState = YaazhHeroHighlightCustomUi.State(this)
         colorSlots.forEach { slot -> colorTemps[slot.key] = config.customColor(slot.key) }
         scaleSlots.forEach { slot -> scaleTemps[slot.key] = config.scalePercent(slot.key) }
 
@@ -302,6 +305,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             colorTemps.forEach { (key, value) -> config.setCustomColor(key, value) }
             scaleTemps.forEach { (key, value) -> config.setScalePercent(key, value) }
             panchTemps.forEach { (key, value) -> config.setPanchangamFieldVisible(key, value) }
+            heroHighlightState?.saveToConfig(this)
             YaazhThemeHelper.applyPresetToFossifyTheme(this, selectedThemePreset)
             updateWidgets()
             toast(R.string.yaazh_customization_saved)
@@ -890,6 +894,17 @@ class YaazhCustomizationActivity : SimpleActivity() {
             }) {
                 panchTemps[slot.key] = !(panchTemps[slot.key] ?: true)
             }
+        }
+        heroHighlightState?.let { st ->
+            YaazhHeroHighlightCustomUi.buildSection(
+                activity = this,
+                parent = parent,
+                state = st,
+                palette = previewPalette(),
+                addSectionTitle = ::sectionTitle,
+                addCycleRow = ::cycleRow,
+                addSliderRow = ::sliderRow
+            )
         }
 
         sectionTitle(parent, "விட்ஜெட் & கண்ணாடி தீம்", "OriginOS Glass Widgets")

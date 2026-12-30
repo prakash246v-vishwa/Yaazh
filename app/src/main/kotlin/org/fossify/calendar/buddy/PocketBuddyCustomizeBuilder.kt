@@ -244,6 +244,12 @@ internal object PocketBuddyCustomizeBuilder {
             root, ctx, palette, "ஓரத்தில் எட்டி மட்டும் பார்க்க", "Edge Peek Mode Only",
             BuddyStorage.isBuddyPeekOnly(ctx)
         ) { on -> BuddyStorage.setBuddyPeekOnly(ctx, on) }
+        addSwitchRow(
+            root, ctx, palette,
+            "Buddy தட்டினால் பஞ்சாங்கம் & நேரம் காட்டு",
+            "1-Tap Quick Panchangam Glance on Buddy",
+            BuddyStorage.isQuickPanchGlanceEnabled(ctx)
+        ) { on -> BuddyStorage.setQuickPanchGlanceEnabled(ctx, on) }
     }
 
     private fun appendPanchangamSection(

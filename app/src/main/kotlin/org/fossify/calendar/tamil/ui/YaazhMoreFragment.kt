@@ -161,9 +161,7 @@ class YaazhMoreFragment : Fragment() {
     }
 
     private fun bindMoreMenuText(ctx: Context, palette: YaazhThemeHelper.HeritagePalette) {
-        binding.moreBuddyStudioBtn.text = YaazhLabels.pickSettings(
-            ctx, "பாக்கெட் பட்டி & சார்ம்ஸ் ஸ்டுடியோ", "Pocket Buddy & Charms Studio"
-        )
+        binding.moreBuddyStudioBtn.text = YaazhLabels.pickSettings(ctx, "ஆரா (Aura)", "Aura")
         val activeBuddyName = BuddyStorage.activeBuddy(ctx).let {
             YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
         }

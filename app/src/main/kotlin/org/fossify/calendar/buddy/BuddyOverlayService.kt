@@ -40,6 +40,8 @@ class BuddyOverlayService : Service() {
     private val touchHandles = mutableListOf<Pair<View, WindowManager.LayoutParams>>()
     private var lastHitRects: List<RectF> = emptyList()
     private var buddyStageView: ScreenBuddyStageView? = null
+    private var previewBarView: android.view.View? = null
+    private var tempCharmsPreview = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -57,10 +59,44 @@ class BuddyOverlayService : Service() {
         when (intent?.action) {
             ACTION_HIDE_ALL -> {
                 BuddyStorage.setOverlayCharmsEnabled(this, false)
+                tempCharmsPreview = false
+                removePreviewBar()
                 removeCharmsOverlay()
                 removeBuddyOverlay()
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_PREVIEW_CHARMS_ONLY -> {
+                tempCharmsPreview = !BuddyStorage.isOverlayCharmsEnabled(this)
+                removeBuddyOverlay()
+                startForegroundSafe()
+                addOrUpdateCharmsOverlay(forceShow = true)
+                showPreviewBar(isBuddyMode = false)
+            }
+            ACTION_PREVIEW_BUDDY_ONLY -> {
+                tempCharmsPreview = false
+                if (!BuddyStorage.isOverlayCharmsEnabled(this)) removeCharmsOverlay()
+                startForegroundSafe()
+                val b = BuddyStorage.activeBuddy(this)
+                showFloatingBuddy(
+                    reminderId = null,
+                    title = YaazhLabels.pickCompact(this, b.nameTa, b.nameEn),
+                    message = YaazhLabels.pickCompact(this, b.defaultGreetTa, b.defaultGreetEn),
+                    stayOnTap = true
+                )
+                showPreviewBar(isBuddyMode = true)
+            }
+            ACTION_END_PREVIEW -> {
+                removePreviewBar()
+                if (tempCharmsPreview) {
+                    tempCharmsPreview = false
+                    removeCharmsOverlay()
+                }
+                removeBuddyOverlay()
+                if (!BuddyStorage.isOverlayCharmsEnabled(this)) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
             }
             ACTION_TOGGLE_TOUCH -> {
                 val next = !BuddyStorage.isCharmsTouchThrough(this)
@@ -113,7 +149,7 @@ class BuddyOverlayService : Service() {
         }
         val notif = NotificationCompat.Builder(this, CHANNEL_OVERLAY)
             .setSmallIcon(R.drawable.ic_yaazh_charm_studio)
-            .setContentTitle(YaazhLabels.pickSettings(this, "யாழ் பாக்கெட் பட்டி", "YAAZH Charms Active"))
+            .setContentTitle(YaazhLabels.pickSettings(this, "யாழ் ஆரா (Aura)", "Aura Active"))
             .setContentText(
                 if (touchThrough) {
                     YaazhLabels.pickCompact(this, "Touch-Through இயக்கம் — பின் திரை தொடலாம்", "Pass-through active")
@@ -134,10 +170,15 @@ class BuddyOverlayService : Service() {
     }
 
     private fun syncCharmsOverlay() {
-        if (!BuddyStorage.isOverlayCharmsEnabled(this)) {
+        if (!BuddyStorage.isOverlayCharmsEnabled(this) && !tempCharmsPreview) {
             removeCharmsOverlay()
             return
         }
+        addOrUpdateCharmsOverlay(forceShow = false)
+    }
+
+    private fun addOrUpdateCharmsOverlay(forceShow: Boolean) {
+        if (!forceShow && !BuddyStorage.isOverlayCharmsEnabled(this) && !tempCharmsPreview) return
         val windowMgr = wm ?: return
         val rahuActive = checkRahuCaution()
         val existing = charmsView
@@ -208,7 +249,8 @@ class BuddyOverlayService : Service() {
     }
 
     private fun syncTouchHandles(windowMgr: WindowManager, rects: List<RectF>) {
-        if (!BuddyStorage.isOverlayCharmsEnabled(this) || BuddyStorage.isCharmsTouchThrough(this)) {
+        val visibleCharms = BuddyStorage.isOverlayCharmsEnabled(this) || tempCharmsPreview
+        if (!visibleCharms || BuddyStorage.isCharmsTouchThrough(this)) {
             removeTouchHandles()
             return
         }
@@ -220,7 +262,7 @@ class BuddyOverlayService : Service() {
         }
         rects.forEachIndexed { idx, r ->
             val (handleView, hp) = touchHandles[idx]
-            val targetSize = r.width().toInt().coerceIn(72, 220)
+            val targetSize = r.width().toInt().coerceIn(64, 176)
             val targetX = baseParams.x + r.centerX().toInt() - targetSize / 2
             val targetY = baseParams.y + r.centerY().toInt() - targetSize / 2
             if (abs(hp.x - targetX) > 3 || abs(hp.y - targetY) > 3 || abs(hp.width - targetSize) > 4) {
@@ -239,7 +281,7 @@ class BuddyOverlayService : Service() {
         index: Int,
         rect: RectF,
     ) {
-        val size = rect.width().toInt().coerceIn(72, 220)
+        val size = rect.width().toInt().coerceIn(64, 176)
         val hp = WindowManager.LayoutParams(
             size, size,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -315,7 +357,12 @@ class BuddyOverlayService : Service() {
         touchHandles.clear()
     }
 
-    private fun showFloatingBuddy(reminderId: String?, title: String, message: String) {
+    private fun showFloatingBuddy(
+        reminderId: String?,
+        title: String,
+        message: String,
+        stayOnTap: Boolean = false,
+    ) {
         val windowMgr = wm ?: return
         removeBuddyOverlay()
         val density = resources.displayMetrics.density
@@ -334,23 +381,71 @@ class BuddyOverlayService : Service() {
             }
             onStageDismissed = {
                 removeBuddyOverlay()
-                if (!BuddyStorage.isOverlayCharmsEnabled(this@BuddyOverlayService)) stopSelf()
+                val keepingService = previewBarView != null ||
+                    BuddyStorage.isOverlayCharmsEnabled(this@BuddyOverlayService)
+                if (!keepingService) stopSelf()
             }
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
-            (256 * density).toInt(),
+            (278 * density).toInt(),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = (28 * density).toInt()
+            y = if (stayOnTap) (72 * density).toInt() else (28 * density).toInt()
         }
         runCatching {
             windowMgr.addView(stage, params)
             buddyStageView = stage
             stage.presentReminder(reminderId, title, message, showSnooze = reminderId != null)
+        }
+    }
+
+    private fun showPreviewBar(isBuddyMode: Boolean) {
+        val windowMgr = wm ?: return
+        removePreviewBar()
+        val (bar, lp) = AuraHomePreviewPillHelper.createPreviewBar(
+            ctx = this,
+            isBuddyMode = isBuddyMode,
+            onBackToAura = {
+                removePreviewBar()
+                if (tempCharmsPreview) {
+                    tempCharmsPreview = false
+                    removeCharmsOverlay()
+                }
+                removeBuddyOverlay()
+                AuraHomePreviewPillHelper.returnToAuraStudio(this, if (isBuddyMode) 1 else 0)
+                if (!BuddyStorage.isOverlayCharmsEnabled(this)) stopSelf()
+            },
+            onSecondaryAction = {
+                if (isBuddyMode) {
+                    val b = BuddyStorage.activeBuddy(this)
+                    showFloatingBuddy(
+                        reminderId = null,
+                        title = YaazhLabels.pickCompact(this, b.nameTa, b.nameEn),
+                        message = YaazhLabels.pickCompact(this, b.defaultGreetTa, b.defaultGreetEn),
+                        stayOnTap = true
+                    )
+                } else {
+                    tempCharmsPreview = false
+                    BuddyStorage.setOverlayCharmsEnabled(this, true)
+                    removePreviewBar()
+                    AuraHomePreviewPillHelper.returnToAuraStudio(this, 0)
+                }
+            }
+        )
+        runCatching {
+            windowMgr.addView(bar, lp)
+            previewBarView = bar
+        }
+    }
+
+    private fun removePreviewBar() {
+        previewBarView?.let { v ->
+            runCatching { wm?.removeView(v) }
+            previewBarView = null
         }
     }
 
@@ -380,6 +475,7 @@ class BuddyOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        removePreviewBar()
         removeCharmsOverlay()
         removeBuddyOverlay()
         super.onDestroy()
@@ -390,6 +486,9 @@ class BuddyOverlayService : Service() {
         const val ACTION_SHOW_REMINDER = "org.fossify.calendar.buddy.ACTION_SHOW_REMINDER"
         const val ACTION_HIDE_ALL = "org.fossify.calendar.buddy.ACTION_HIDE_ALL"
         const val ACTION_TOGGLE_TOUCH = "org.fossify.calendar.buddy.ACTION_TOGGLE_TOUCH"
+        const val ACTION_PREVIEW_CHARMS_ONLY = "org.fossify.calendar.buddy.ACTION_PREVIEW_CHARMS_ONLY"
+        const val ACTION_PREVIEW_BUDDY_ONLY = "org.fossify.calendar.buddy.ACTION_PREVIEW_BUDDY_ONLY"
+        const val ACTION_END_PREVIEW = "org.fossify.calendar.buddy.ACTION_END_PREVIEW"
         private const val EXTRA_REM_ID = "rem_id"
         private const val EXTRA_REM_TITLE = "rem_title"
         private const val EXTRA_REM_MSG = "rem_msg"
@@ -414,6 +513,21 @@ class BuddyOverlayService : Service() {
                 putExtra(EXTRA_REM_MSG, message)
             }
             ctx.startForegroundService(i)
+        }
+
+        fun startRealHomePreview(ctx: Context, target: BuddyHomeScreenPreviewDialog.PreviewTarget) {
+            if (!Settings.canDrawOverlays(ctx)) return
+            val act = if (target == BuddyHomeScreenPreviewDialog.PreviewTarget.BUDDY_ONLY) {
+                ACTION_PREVIEW_BUDDY_ONLY
+            } else {
+                ACTION_PREVIEW_CHARMS_ONLY
+            }
+            ctx.startForegroundService(Intent(ctx, BuddyOverlayService::class.java).apply { action = act })
+            AuraHomePreviewPillHelper.launchRealPhoneHomeScreen(ctx)
+        }
+
+        fun endPreviewIfRunning(ctx: Context) {
+            ctx.startService(Intent(ctx, BuddyOverlayService::class.java).apply { action = ACTION_END_PREVIEW })
         }
 
         fun hideAll(ctx: Context) {
