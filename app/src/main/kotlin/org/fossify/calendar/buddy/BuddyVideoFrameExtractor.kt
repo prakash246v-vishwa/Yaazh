@@ -61,9 +61,8 @@ internal object BuddyVideoFrameExtractor {
             isSheet -> decodeSheetAndRecycle(buddy.customMoveFile) { raw ->
                 BuddyArtworkEngine.sliceBitmapSheet2x2("${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx)
             }
-            buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT -> decodeSheetAndRecycle(buddy.customMoveFile) { raw ->
-                sliceDualViewSheet(raw, sizePx)
-            }
+            buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT ->
+                decodeSheetAndRecycle(buddy.customMoveFile) { raw -> sliceDualViewSheet(raw, sizePx) }
             else -> null
         }
     }
