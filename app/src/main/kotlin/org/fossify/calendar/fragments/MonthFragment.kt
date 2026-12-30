@@ -40,6 +40,7 @@ import org.fossify.calendar.helpers.ANIMATION_NONE
 import org.fossify.calendar.helpers.ANIMATION_FADE
 import org.fossify.calendar.helpers.ANIMATION_DURATION_SLOW
 import org.fossify.calendar.helpers.ANIMATION_DURATION_FAST
+import org.fossify.calendar.helpers.MONTH_CELL_HEIGHT_BASE_REBASE
 import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
 import org.fossify.calendar.interfaces.MonthlyCalendar

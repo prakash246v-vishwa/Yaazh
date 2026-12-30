@@ -335,7 +335,7 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         BuddySoundPlayer.play(context, CharmSound.BELL)
         spawnAuraBurst(10)
         bubbleHeaderView.text = YaazhLabels.pickCompact(context, activeBuddy.nameTa, activeBuddy.nameEn)
-        val glanceText = if (onStageDismissed != null && BuddyStorage.isQuickPanchangamGlanceEnabled(context)) {
+        val glanceText = if (onStageDismissed != null && BuddyStorage.isQuickPanchGlanceEnabled(context)) {
             buildQuickGlanceSummary()
         } else {
             null
@@ -370,8 +370,10 @@ internal class ScreenBuddyStageView @JvmOverloads constructor(
         val date = LocalDate.now()
         val city = CityRepository.getSelectedCity(context)
         val info = TamilPackRepository(context).getDayInfo(date, city)
-        val adv = YaazhLiveTimeAdvisor.buildAdvice(context, info)
-        "${info.tamilDate.month.ta} ${info.tamilDate.dayOfMonth} • ${info.tithiNameTa}\n${adv.statusLineTa}"
+        val adv = YaazhLiveTimeAdvisor.evaluate(context, info.panchangam)
+        val tithi = YaazhLabels.pickCompact(context, info.panchangam.tithi.name.ta, info.panchangam.tithi.name.en)
+        val month = YaazhLabels.pickCompact(context, info.tamilDate.month.ta, info.tamilDate.month.en)
+        "$month ${info.tamilDate.dayOfMonth} • $tithi\n${adv.headline}"
     }.getOrNull()
 
     private fun styleSpeechBubble() {

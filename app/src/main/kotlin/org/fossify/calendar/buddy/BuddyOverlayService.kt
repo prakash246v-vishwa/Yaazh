@@ -515,7 +515,7 @@ class BuddyOverlayService : Service() {
             ctx.startForegroundService(i)
         }
 
-        fun startRealHomePreview(ctx: Context, target: BuddyHomeScreenPreviewDialog.PreviewTarget) {
+        internal fun startRealHomePreview(ctx: Context, target: BuddyHomeScreenPreviewDialog.PreviewTarget) {
             if (!Settings.canDrawOverlays(ctx)) return
             val act = if (target == BuddyHomeScreenPreviewDialog.PreviewTarget.BUDDY_ONLY) {
                 ACTION_PREVIEW_BUDDY_ONLY
