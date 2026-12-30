@@ -28,20 +28,21 @@ internal object BuddySkeletalClothEngine {
     private val drawPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
+    private val PROP_RULES: List<Pair<PropKind, List<String>>> = listOf(
+        PropKind.WATER to listOf("water", "தண்ணீர்"),
+        PropKind.WAKE to listOf("wake", "எழு"),
+        PropKind.STUDY to listOf("study", "படிப்", "focus"),
+        PropKind.EXERCISE to listOf("exercise", "உடற்", "stretch"),
+        PropKind.COFFEE to listOf("break", "ஓய்வு", "tea"),
+        PropKind.EYE_REST to listOf("eye", "கண்"),
+        PropKind.SLEEP to listOf("sleep", "தூங்", "night"),
+        PropKind.BIRTHDAY to listOf("birth", "பிறந்த"),
+        PropKind.TEMPLE to listOf("temple", "கோவில்", "விரத")
+    )
+
     fun detectPropKind(id: String?, header: String, msg: String): PropKind {
         val combo = "${id.orEmpty()} $header $msg".lowercase()
-        return when {
-            combo.contains("water") || combo.contains("தண்ணீர்") -> PropKind.WATER
-            combo.contains("wake") || combo.contains("எழு") -> PropKind.WAKE
-            combo.contains("study") || combo.contains("படிப்") || combo.contains("focus") -> PropKind.STUDY
-            combo.contains("exercise") || combo.contains("உடற்") || combo.contains("stretch") -> PropKind.EXERCISE
-            combo.contains("break") || combo.contains("ஓய்வு") || combo.contains("tea") -> PropKind.COFFEE
-            combo.contains("eye") || combo.contains("கண்") -> PropKind.EYE_REST
-            combo.contains("sleep") || combo.contains("தூங்") || combo.contains("night") -> PropKind.SLEEP
-            combo.contains("birth") || combo.contains("பிறந்த") -> PropKind.BIRTHDAY
-            combo.contains("temple") || combo.contains("கோவில்") || combo.contains("விரத") -> PropKind.TEMPLE
-            else -> PropKind.NONE
-        }
+        return PROP_RULES.firstOrNull { (_, keys) -> keys.any { it in combo } }?.first ?: PropKind.NONE
     }
 
     /**
@@ -111,61 +112,78 @@ internal object BuddySkeletalClothEngine {
         val legY = half * 0.22f
         val legH = half * 0.78f
         val legW = rigW * 0.36f
+        val rightWave = when {
+            announcing -> -52f + sin(phase * 3.4f) * 8f
+            celebrating -> -68f + sin(phase * 4.8f) * 14f
+            else -> -armAngle - 6f
+        }
 
-        rig.leftLeg?.let { leg ->
-            canvas.save()
-            canvas.translate(-rigW * 0.14f + hipSwayX, legY)
-            canvas.rotate(-strideAngle)
-            partRect.set(-legW * 0.5f, -4f, legW * 0.5f, legH)
-            canvas.drawBitmap(leg, null, partRect, paint)
-            canvas.restore()
-        }
-        rig.rightLeg?.let { leg ->
-            canvas.save()
-            canvas.translate(rigW * 0.14f + hipSwayX, legY)
-            canvas.rotate(strideAngle)
-            partRect.set(-legW * 0.5f, -4f, legW * 0.5f, legH)
-            canvas.drawBitmap(leg, null, partRect, paint)
-            canvas.restore()
-        }
-        rig.leftArm?.let { arm ->
-            canvas.save()
-            canvas.translate(-rigW * 0.32f + hipSwayX * 0.6f, -half * 0.32f + breatheY)
-            canvas.rotate(armAngle + if (celebrating) 42f else 6f)
-            partRect.set(-rigW * 0.22f, -4f, rigW * 0.10f, half * 0.58f)
-            canvas.drawBitmap(arm, null, partRect, paint)
-            canvas.restore()
-        }
-        rig.torso?.let { torso ->
-            canvas.save()
-            canvas.translate(hipSwayX * 0.5f, breatheY)
-            partRect.set(-rigW * 0.36f, -half * 0.38f, rigW * 0.36f, half * 0.34f)
-            drawSpriteWithClothFlutter(canvas, torso, partRect, paint, phase, clothAmp, genderRig)
-            canvas.restore()
-        }
-        rig.rightArm?.let { arm ->
-            val waveOffset = when {
-                announcing -> -52f + sin(phase * 3.4f) * 8f
-                celebrating -> -68f + sin(phase * 4.8f) * 14f
-                else -> -armAngle - 6f
-            }
-            canvas.save()
-            canvas.translate(rigW * 0.32f + hipSwayX * 0.6f, -half * 0.32f + breatheY)
-            canvas.rotate(waveOffset)
-            partRect.set(-rigW * 0.10f, -4f, rigW * 0.22f, half * 0.58f)
-            canvas.drawBitmap(arm, null, partRect, paint)
-            canvas.restore()
-        }
-        rig.head?.let { head ->
-            canvas.save()
-            canvas.translate(hipSwayX * 0.4f, -half * 0.38f + breatheY)
-            canvas.rotate(headTilt)
-            val headH = half * 0.56f
-            val headW = rigW * 0.48f
-            partRect.set(-headW * 0.5f, -headH * 0.92f, headW * 0.5f, headH * 0.08f)
-            canvas.drawBitmap(head, null, partRect, paint)
-            canvas.restore()
-        }
+        drawRotatedPart(
+            canvas, rig.leftLeg, -rigW * 0.14f + hipSwayX, legY, -strideAngle,
+            -legW * 0.5f, -4f, legW * 0.5f, legH, paint
+        )
+        drawRotatedPart(
+            canvas, rig.rightLeg, rigW * 0.14f + hipSwayX, legY, strideAngle,
+            -legW * 0.5f, -4f, legW * 0.5f, legH, paint
+        )
+        drawRotatedPart(
+            canvas, rig.leftArm, -rigW * 0.32f + hipSwayX * 0.6f, -half * 0.32f + breatheY,
+            armAngle + if (celebrating) 42f else 6f, -rigW * 0.22f, -4f, rigW * 0.10f, half * 0.58f, paint
+        )
+        drawAPoseTorso(canvas, rig.torso, hipSwayX, breatheY, rigW, half, phase, clothAmp, genderRig, paint)
+        drawRotatedPart(
+            canvas, rig.rightArm, rigW * 0.32f + hipSwayX * 0.6f, -half * 0.32f + breatheY,
+            rightWave, -rigW * 0.10f, -4f, rigW * 0.22f, half * 0.58f, paint
+        )
+        val headH = half * 0.56f
+        val headW = rigW * 0.48f
+        drawRotatedPart(
+            canvas, rig.head, hipSwayX * 0.4f, -half * 0.38f + breatheY, headTilt,
+            -headW * 0.5f, -headH * 0.92f, headW * 0.5f, headH * 0.08f, paint
+        )
+    }
+
+    @Suppress("LongParameterList")
+    private fun drawAPoseTorso(
+        canvas: Canvas,
+        torso: Bitmap?,
+        hipSwayX: Float,
+        breatheY: Float,
+        rigW: Float,
+        half: Float,
+        phase: Float,
+        clothAmp: Float,
+        genderRig: BuddyGenderRig,
+        paint: Paint,
+    ) {
+        if (torso == null) return
+        canvas.save()
+        canvas.translate(hipSwayX * 0.5f, breatheY)
+        partRect.set(-rigW * 0.36f, -half * 0.38f, rigW * 0.36f, half * 0.34f)
+        drawSpriteWithClothFlutter(canvas, torso, partRect, paint, phase, clothAmp, genderRig)
+        canvas.restore()
+    }
+
+    @Suppress("LongParameterList")
+    private fun drawRotatedPart(
+        canvas: Canvas,
+        bmp: Bitmap?,
+        tx: Float,
+        ty: Float,
+        deg: Float,
+        l: Float,
+        t: Float,
+        r: Float,
+        b: Float,
+        paint: Paint,
+    ) {
+        if (bmp == null) return
+        canvas.save()
+        canvas.translate(tx, ty)
+        canvas.rotate(deg)
+        partRect.set(l, t, r, b)
+        canvas.drawBitmap(bmp, null, partRect, paint)
+        canvas.restore()
     }
 
     /** Renders the Articulated Robot Body + User's Selfie Portrait Face inside Head slot! */
@@ -185,28 +203,47 @@ internal object BuddySkeletalClothEngine {
         alphaMult: Float,
     ) {
         val isGirl = genderRig == BuddyGenderRig.GIRL
-        val primaryDress = if (dressColor != 0) dressColor else if (isGirl) 0xFF0F766E.toInt() else 0xFF1E3A8A.toInt()
-        val accentTrim = 0xFFE6B84D.toInt()
-        val skinTone = 0xFFE8B48E.toInt()
         val stride = if (traveling) sin(phase * 3.0f) * (if (isGirl) 16f else 24f) else 0f
         val armSwing = if (traveling) sin(phase * 3.0f) * (if (isGirl) 20f else 30f) else 0f
         val hipX = if (isGirl) sin(phase * 3.0f) * half * 0.04f else 0f
         val bobY = sin(phase * 1.8f) * half * 0.02f
         val aInt = (255 * alphaMult).toInt().coerceIn(50, 255)
-
         val shoulderW = half * (if (isGirl) 0.42f else 0.52f)
         drawPaint.alpha = aInt
 
-        // Legs + Feet
+        drawRobotLegs(canvas, half, shoulderW, hipX, stride, outfitId, aInt)
+        val leftDeg = armSwing + if (celebrating) 45f else 8f
+        drawRobotArm(canvas, hipX - shoulderW, -half * 0.28f + bobY, leftDeg, half, aInt)
+        drawRobotTorso(canvas, isGirl, traveling, dressColor, hipX, bobY, shoulderW, half, phase, aInt)
+        val rightDeg = when {
+            announcing -> -56f + sin(phase * 3.0f) * 6f
+            celebrating -> -75f + sin(phase * 4.5f) * 14f
+            else -> -armSwing - 8f
+        }
+        drawRobotArm(canvas, hipX + shoulderW, -half * 0.28f + bobY, rightDeg, half, aInt)
+        drawRobotHead(canvas, faceCutout, isGirl, hipX, bobY, half, headScalePct, phase, aInt)
+    }
+
+    @Suppress("LongParameterList")
+    private fun drawRobotLegs(
+        canvas: Canvas,
+        half: Float,
+        shoulderW: Float,
+        hipX: Float,
+        stride: Float,
+        outfitId: String,
+        aInt: Int,
+    ) {
+        val legCol = if (outfitId.contains("veshti") || outfitId.contains("saree")) {
+            0xFFFAF3E0.toInt()
+        } else {
+            0xFFE8B48E.toInt()
+        }
         listOf(-1f to -stride, 1f to stride).forEach { (side, ang) ->
             canvas.save()
             canvas.translate(hipX + side * shoulderW * 0.36f, half * 0.25f)
             canvas.rotate(ang)
-            drawPaint.color = if (outfitId.contains("veshti") || outfitId.contains("saree")) {
-                0xFFFAF3E0.toInt()
-            } else {
-                skinTone
-            }
+            drawPaint.color = legCol
             drawPaint.alpha = aInt
             partRect.set(-half * 0.09f, 0f, half * 0.09f, half * 0.68f)
             canvas.drawRoundRect(partRect, half * 0.06f, half * 0.06f, drawPaint)
@@ -216,21 +253,37 @@ internal object BuddySkeletalClothEngine {
             canvas.drawRoundRect(partRect, half * 0.06f, half * 0.06f, drawPaint)
             canvas.restore()
         }
+    }
 
-        // Left Arm
+    @Suppress("LongParameterList")
+    private fun drawRobotArm(canvas: Canvas, ax: Float, ay: Float, deg: Float, half: Float, aInt: Int) {
         canvas.save()
-        canvas.translate(hipX - shoulderW, -half * 0.28f + bobY)
-        canvas.rotate(armSwing + if (celebrating) 45f else 8f)
-        drawPaint.color = skinTone
+        canvas.translate(ax, ay)
+        canvas.rotate(deg)
+        drawPaint.color = 0xFFE8B48E.toInt()
         drawPaint.alpha = aInt
         partRect.set(-half * 0.08f, 0f, half * 0.08f, half * 0.46f)
         canvas.drawRoundRect(partRect, half * 0.06f, half * 0.06f, drawPaint)
         canvas.restore()
+    }
 
-        // Torso + Saree / Lehenga / Veshti Skirt Flutter
+    @Suppress("LongParameterList")
+    private fun drawRobotTorso(
+        canvas: Canvas,
+        isGirl: Boolean,
+        traveling: Boolean,
+        dressColor: Int,
+        hipX: Float,
+        bobY: Float,
+        shoulderW: Float,
+        half: Float,
+        phase: Float,
+        aInt: Int,
+    ) {
+        val primary = if (dressColor != 0) dressColor else if (isGirl) 0xFF0F766E.toInt() else 0xFF1E3A8A.toInt()
         canvas.save()
         canvas.translate(hipX, bobY)
-        drawPaint.color = primaryDress
+        drawPaint.color = primary
         drawPaint.alpha = aInt
         if (isGirl) {
             val flare = sin(phase * 3.0f) * half * (if (traveling) 0.06f else 0.02f)
@@ -242,7 +295,7 @@ internal object BuddySkeletalClothEngine {
                 close()
             }
             canvas.drawPath(skirt, drawPaint)
-            rimPaint.color = accentTrim
+            rimPaint.color = 0xFFE6B84D.toInt()
             rimPaint.alpha = aInt
             rimPaint.strokeWidth = half * 0.045f
             canvas.drawLine(
@@ -253,23 +306,20 @@ internal object BuddySkeletalClothEngine {
             canvas.drawRoundRect(partRect, half * 0.14f, half * 0.14f, drawPaint)
         }
         canvas.restore()
+    }
 
-        // Right Arm (Raises smoothly when holding Reminder Prop!)
-        val rightArmDeg = when {
-            announcing -> -56f + sin(phase * 3.0f) * 6f
-            celebrating -> -75f + sin(phase * 4.5f) * 14f
-            else -> -armSwing - 8f
-        }
-        canvas.save()
-        canvas.translate(hipX + shoulderW, -half * 0.28f + bobY)
-        canvas.rotate(rightArmDeg)
-        drawPaint.color = skinTone
-        drawPaint.alpha = aInt
-        partRect.set(-half * 0.08f, 0f, half * 0.08f, half * 0.46f)
-        canvas.drawRoundRect(partRect, half * 0.06f, half * 0.06f, drawPaint)
-        canvas.restore()
-
-        // Head + User Selfie Face
+    @Suppress("LongParameterList")
+    private fun drawRobotHead(
+        canvas: Canvas,
+        faceCutout: Bitmap?,
+        isGirl: Boolean,
+        hipX: Float,
+        bobY: Float,
+        half: Float,
+        headScalePct: Int,
+        phase: Float,
+        aInt: Int,
+    ) {
         val headR = half * 0.28f * (headScalePct.coerceIn(70, 140) / 100f)
         canvas.save()
         canvas.translate(hipX * 0.6f, -half * 0.36f - headR * 0.82f + bobY)
@@ -281,11 +331,11 @@ internal object BuddySkeletalClothEngine {
             partRect.set(-headR, -headR, headR, headR)
             canvas.drawBitmap(faceCutout, null, partRect, drawPaint)
         } else {
-            drawPaint.color = skinTone
+            drawPaint.color = 0xFFE8B48E.toInt()
             drawPaint.alpha = aInt
             canvas.drawCircle(0f, 0f, headR, drawPaint)
         }
-        rimPaint.color = accentTrim
+        rimPaint.color = 0xFFE6B84D.toInt()
         rimPaint.alpha = aInt
         rimPaint.strokeWidth = half * 0.03f
         canvas.drawCircle(0f, 0f, headR, rimPaint)

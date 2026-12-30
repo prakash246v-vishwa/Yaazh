@@ -54,7 +54,6 @@ internal object YaazhEventAlertsUiHelper {
         container: LinearLayout,
         offsetsAfterStartSec: List<Long>,
         eventStartDt: DateTime,
-        use24Hour: Boolean,
         onEditIndex: (Int) -> Unit,
         onDeleteIndex: (Int) -> Unit,
     ) {

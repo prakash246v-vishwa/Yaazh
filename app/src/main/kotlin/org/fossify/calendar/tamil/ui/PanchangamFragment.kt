@@ -818,13 +818,7 @@ class PanchangamFragment : Fragment() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(palette.textColor)
         })
-        val alertCount = YaazhEventCustomAlerts.getAlertOffsetsSec(ctx, event).size
-        val alertSuffix = if (alertCount > 0) " • 🔔 $alertCount" else ""
-        val metaText = if (event.location.isNotBlank()) {
-            "$timeStr • ${event.location.trim()}$alertSuffix"
-        } else {
-            "$timeStr$alertSuffix"
-        }
+        val metaText = formatDayEventMeta(ctx, event, timeStr)
         textCol.addView(TextView(ctx).apply {
             text = metaText
             textSize = EVENT_TIME_TEXT_SP
@@ -833,6 +827,16 @@ class PanchangamFragment : Fragment() {
         row.addView(iconView)
         row.addView(textCol)
         return row
+    }
+
+    private fun formatDayEventMeta(ctx: Context, event: Event, timeStr: String): String {
+        val alertCount = YaazhEventCustomAlerts.getAlertOffsetsSec(ctx, event).size
+        val alertSuffix = if (alertCount > 0) " • 🔔 $alertCount" else ""
+        return if (event.location.isNotBlank()) {
+            "$timeStr • ${event.location.trim()}$alertSuffix"
+        } else {
+            "$timeStr$alertSuffix"
+        }
     }
 
     override fun onDestroyView() {

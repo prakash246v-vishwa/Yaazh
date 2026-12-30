@@ -2153,7 +2153,6 @@ class EventActivity : SimpleActivity() {
             container = binding.eventYaazhAlertsContainer,
             offsetsAfterStartSec = yaazhAlertOffsetsSec,
             eventStartDt = mEventStartDateTime,
-            use24Hour = baseConfig.use24HourFormat,
             onEditIndex = { idx -> editCustomDateTimeAlert(idx) },
             onDeleteIndex = { idx ->
                 if (idx in yaazhAlertOffsetsSec.indices) {

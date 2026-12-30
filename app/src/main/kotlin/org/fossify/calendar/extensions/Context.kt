@@ -223,7 +223,7 @@ fun Context.scheduleNextEventReminder(event: Event, showToasts: Boolean) {
         .combinedOffsetsAfterStartSec(this, event)
     val fallbackOffsets = event.getReminders()
         .filter { it.type == REMINDER_NOTIFICATION }
-        .map { -(it.minutes.toLong() * 60L) }
+        .map { -(it.minutes.toLong() * MINUTE_SECONDS) }
     val offsetsAfterStartSec = (if (customOffsets.isNotEmpty()) customOffsets else fallbackOffsets).sorted()
     if (offsetsAfterStartSec.isEmpty()) {
         if (showToasts) {

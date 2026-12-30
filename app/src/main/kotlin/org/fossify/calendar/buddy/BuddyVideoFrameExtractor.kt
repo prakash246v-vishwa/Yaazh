@@ -25,6 +25,177 @@ import java.io.FileOutputStream
 internal object BuddyVideoFrameExtractor {
     private const val TARGET_FRAME_COUNT = 24
     private const val MAX_FRAME_DIM = 220
+    private const val BG_CUTOFF = 44
+
+    fun loadCustomBuddyFrames(
+        buddy: BuddyProfile,
+        sizePx: Int,
+        variantLoader: (tag: String, file: String, frame: CharmFrameStyle, px: Int) -> Bitmap?,
+    ): BuddyStageFrames {
+        val preBuilt = loadCustomVideoOrSheet(buddy, sizePx)
+        if (preBuilt != null) return preBuilt
+        val stand = variantLoader("${buddy.id}_stand", buddy.customIdleFile, buddy.frameStyle, sizePx)
+        return when {
+            buddy.skinKind == BuddyCustomSkinKind.FACE_SWAP_ROBOT && stand != null -> {
+                val face = createCircularFaceCutout(stand)
+                BuddyStageFrames(walk1 = face, walk2 = face, stand = face, happy = face)
+            }
+            buddy.skinKind == BuddyCustomSkinKind.AUTO_RIG_APOSE && stand != null -> {
+                val parts = segmentAPoseParts(stand)
+                BuddyStageFrames(walk1 = stand, walk2 = stand, stand = stand, happy = stand, rigParts = parts)
+            }
+            else -> loadStandardCustomPoses(buddy, stand, sizePx, variantLoader)
+        }
+    }
+
+    private fun loadCustomVideoOrSheet(buddy: BuddyProfile, sizePx: Int): BuddyStageFrames? {
+        if (buddy.skinKind == BuddyCustomSkinKind.VIDEO_FRAMES_24FPS && buddy.customVideoFramesDir.isNotBlank()) {
+            val seq = loadSequenceFrames(buddy.customVideoFramesDir)
+            if (seq.isNotEmpty()) {
+                return BuddyStageFrames(seq.first(), seq[seq.size / 2], seq.first(), seq.last(), seq)
+            }
+        }
+        val isSheet = buddy.skinKind == BuddyCustomSkinKind.AUTO_SHEET_2X2 || buddy.isSpriteSheet2x2
+        if (isSheet && buddy.customMoveFile.isNotBlank()) {
+            val raw = BitmapFactory.decodeFile(buddy.customMoveFile) ?: return null
+            return BuddyArtworkEngine.sliceBitmapSheet2x2(
+                "${buddy.id}_c2x2", raw, buddy.mirrorWalk2, 0, sizePx
+            ).also { if (!raw.isRecycled) raw.recycle() }
+        }
+        if (buddy.skinKind == BuddyCustomSkinKind.DUAL_SIDE_FRONT && buddy.customMoveFile.isNotBlank()) {
+            val raw = BitmapFactory.decodeFile(buddy.customMoveFile) ?: return null
+            return sliceDualViewSheet(raw, sizePx).also { if (!raw.isRecycled) raw.recycle() }
+        }
+        return null
+    }
+
+    private fun loadStandardCustomPoses(
+        buddy: BuddyProfile,
+        stand: Bitmap?,
+        sizePx: Int,
+        variantLoader: (tag: String, file: String, frame: CharmFrameStyle, px: Int) -> Bitmap?,
+    ): BuddyStageFrames {
+        val walk1 = buddy.customMoveFile.takeIf { it.isNotBlank() }?.let {
+            variantLoader("${buddy.id}_m1", it, buddy.frameStyle, sizePx)
+        } ?: stand
+        val walk2 = buddy.customWalk2File.takeIf { it.isNotBlank() }?.let {
+            variantLoader("${buddy.id}_m2", it, buddy.frameStyle, sizePx)
+        } ?: walk1
+        val happy = buddy.customHappyFile.takeIf { it.isNotBlank() }?.let {
+            variantLoader("${buddy.id}_hp", it, buddy.frameStyle, sizePx)
+        } ?: stand
+        return BuddyStageFrames(walk1 = walk1, walk2 = walk2, stand = stand, happy = happy)
+    }
+
+    fun removeWhiteBorderCutout(src: Bitmap): Bitmap {
+        val safe = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            src.config == Bitmap.Config.HARDWARE
+        ) {
+            src.copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            src
+        }
+        if (safe.width <= 0 || safe.height <= 0) return src
+        val bg = safe.getPixel(0, 0)
+        val cornerAlpha = (bg ushr 24) and 0xFF
+        val bgR = (bg shr 16) and 0xFF
+        val bgG = (bg shr 8) and 0xFF
+        val bgB = bg and 0xFF
+        if (cornerAlpha != 255 || bgR < 225 || bgG < 225 || bgB < 225) return safe
+
+        val w = safe.width
+        val h = safe.height
+        val pixels = IntArray(w * h)
+        safe.getPixels(pixels, 0, w, 0, 0, w, h)
+        val visited = BooleanArray(w * h)
+        floodFillBorder(pixels, visited, w, h, bgR, bgG, bgB)
+        return finishAlphaCrop(pixels, visited, w, h, bgR, bgG, bgB)
+    }
+
+    private fun floodFillBorder(
+        pixels: IntArray,
+        visited: BooleanArray,
+        w: Int,
+        h: Int,
+        bgR: Int,
+        bgG: Int,
+        bgB: Int,
+    ) {
+        val queue = IntArray(w * h)
+        var head = 0
+        var tail = 0
+        fun enqueue(idx: Int) {
+            if (!visited[idx] && colorDist(pixels[idx], bgR, bgG, bgB) <= BG_CUTOFF) {
+                visited[idx] = true
+                queue[tail++] = idx
+            }
+        }
+        for (x in 0 until w) {
+            enqueue(x)
+            enqueue((h - 1) * w + x)
+        }
+        for (y in 0 until h) {
+            enqueue(y * w)
+            enqueue(y * w + w - 1)
+        }
+        while (head < tail) {
+            val idx = queue[head++]
+            val x = idx % w
+            val y = idx / w
+            if (x > 0) enqueue(idx - 1)
+            if (x + 1 < w) enqueue(idx + 1)
+            if (y > 0) enqueue(idx - w)
+            if (y + 1 < h) enqueue(idx + w)
+        }
+    }
+
+    private fun finishAlphaCrop(
+        pixels: IntArray,
+        visited: BooleanArray,
+        w: Int,
+        h: Int,
+        bgR: Int,
+        bgG: Int,
+        bgB: Int,
+    ): Bitmap {
+        var minX = w
+        var minY = h
+        var maxX = -1
+        var maxY = -1
+        for (idx in pixels.indices) {
+            if (visited[idx]) {
+                pixels[idx] = 0
+                continue
+            }
+            val dist = colorDist(pixels[idx], bgR, bgG, bgB)
+            val x = idx % w
+            val y = idx / w
+            val edge = dist <= BG_CUTOFF * 2 && (
+                (x > 0 && visited[idx - 1]) || (x + 1 < w && visited[idx + 1]) ||
+                    (y > 0 && visited[idx - w]) || (y + 1 < h && visited[idx + w])
+                )
+            val alpha = if (edge) ((dist - BG_CUTOFF).coerceAtLeast(0) * 255 / BG_CUTOFF).coerceIn(0, 255) else 255
+            pixels[idx] = (alpha shl 24) or (pixels[idx] and 0x00FFFFFF)
+            if (alpha > 0) {
+                minX = minOf(minX, x)
+                maxX = maxOf(maxX, x)
+                minY = minOf(minY, y)
+                maxY = maxOf(maxY, y)
+            }
+        }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+        if (maxX < minX || maxY < minY) return out
+        return Bitmap.createBitmap(out, minX, minY, maxX - minX + 1, maxY - minY + 1).also {
+            if (it !== out) out.recycle()
+        }
+    }
+
+    private fun colorDist(px: Int, r0: Int, g0: Int, b0: Int): Int {
+        val r = (px shr 16) and 0xFF
+        val g = (px shr 8) and 0xFF
+        val b = px and 0xFF
+        return maxOf(kotlin.math.abs(r - r0), kotlin.math.abs(g - g0), kotlin.math.abs(b - b0))
+    }
 
     fun extractMediaToFramesDir(ctx: Context, uri: Uri, tagId: String): String? {
         val outDir = File(ctx.filesDir, "buddy_video_frames/$tagId").apply { mkdirs() }
@@ -172,15 +343,14 @@ internal object BuddyVideoFrameExtractor {
         var minY = h
         var maxX = 0
         var maxY = 0
-        for (y in 0 until h) {
-            val rowOff = y * w
-            for (x in 0 until w) {
-                if (Color.alpha(px[rowOff + x]) > 24) {
-                    if (x < minX) minX = x
-                    if (y < minY) minY = y
-                    if (x > maxX) maxX = x
-                    if (y > maxY) maxY = y
-                }
+        for (idx in px.indices) {
+            if (Color.alpha(px[idx]) > 24) {
+                val x = idx % w
+                val y = idx / w
+                if (x < minX) minX = x
+                if (y < minY) minY = y
+                if (x > maxX) maxX = x
+                if (y > maxY) maxY = y
             }
         }
         return if (maxX > minX && maxY > minY) Rect(minX, minY, maxX, maxY) else Rect(0, 0, w, h)
