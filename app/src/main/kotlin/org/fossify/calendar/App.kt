@@ -25,10 +25,6 @@ class App : FossifyApp() {
         if (config.googleSyncEnabled) {
             GoogleSyncWorker.ensurePeriodicScheduled(this)
         }
-        org.fossify.commons.helpers.ensureBackgroundThread {
-            org.fossify.calendar.buddy.BuddyReminderScheduler.rescheduleAll(this)
-        }
-        org.fossify.calendar.buddy.BuddyOverlayService.sync(this)
     }
 
     private fun initializeYaazhHeritageDefaults() {

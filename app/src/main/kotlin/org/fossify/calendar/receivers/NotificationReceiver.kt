@@ -4,12 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
-import android.provider.Settings
-import org.fossify.calendar.buddy.BuddyOverlayService
-import org.fossify.calendar.buddy.BuddyStorage
 import org.fossify.calendar.extensions.eventsDB
-import org.fossify.calendar.tamil.ui.YaazhEventTitleFormatter
-import org.fossify.calendar.tamil.ui.YaazhLabels
 import org.fossify.calendar.extensions.notifyEvent
 import org.fossify.calendar.extensions.scheduleNextEventReminder
 import org.fossify.calendar.extensions.updateListWidget
@@ -57,15 +52,6 @@ class NotificationReceiver : BroadcastReceiver() {
             event.repetitionExceptions.contains(occurrenceCode)
         if (!skipNotification) {
             context.notifyEvent(event)
-            if (BuddyStorage.shouldAnnounceCalendarEvent(context, id) && Settings.canDrawOverlays(context)) {
-                val title = YaazhEventTitleFormatter.displayTitle(context, event)
-                val msg = YaazhLabels.pickCompact(
-                    context,
-                    "நிகழ்வு நேரம்: $title ✨",
-                    "Reminder: $title ✨"
-                )
-                BuddyOverlayService.showReminder(context, "ev_$id", title, msg)
-            }
         }
         context.scheduleNextEventReminder(event, false)
     }

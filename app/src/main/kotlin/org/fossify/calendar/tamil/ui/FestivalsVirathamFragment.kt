@@ -1,11 +1,8 @@
 package org.fossify.calendar.tamil.ui
 
-import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Context
-import android.content.DialogInterface
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -672,7 +669,7 @@ class FestivalsVirathamFragment : Fragment() {
         }
         root.addView(toneGroup)
         val effective = VirathamOccurrencePlanner.isEnabledForDate(config, cachedOverrides, row.date)
-        val dialog = AlertDialog.Builder(act)
+        val dialog = YaazhDialogHelper.builder(act)
             .setTitle(row.dateSummary)
             .setView(root)
             .setPositiveButton(act.getString(R.string.yaazh_save)) { _, _ ->
@@ -700,10 +697,7 @@ class FestivalsVirathamFragment : Fragment() {
             }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(palette.cardColor))
-        dialog.show()
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.headingColor)
-        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(palette.mutedTextColor)
+        YaazhDialogHelper.showStyled(dialog, act)
     }
 
     private fun showTimePicker(typeKey: String) {
@@ -968,16 +962,13 @@ private object OccasionDetailDialogHelper {
         root.addView(descView)
 
         val addLabel = activity.getString(R.string.yaazh_add_to_calendar)
-        val dialog = AlertDialog.Builder(activity)
+        val dialog = YaazhDialogHelper.builder(activity)
             .setView(root)
             .setPositiveButton(addLabel) { _, _ ->
                 YaazhThemeHelper.addObservanceToPersonalCalendar(activity, row.date, row.title, row.description)
             }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(palette.cardColor))
-        dialog.show()
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(palette.headingColor)
-        dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.setTextColor(palette.mutedTextColor)
+        YaazhDialogHelper.showStyled(dialog, activity)
     }
 }

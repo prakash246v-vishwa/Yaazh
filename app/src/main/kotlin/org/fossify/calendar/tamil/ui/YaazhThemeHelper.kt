@@ -21,8 +21,10 @@ import org.fossify.calendar.helpers.REMINDER_OFF
 import org.fossify.calendar.helpers.SOURCE_SIMPLE_CALENDAR
 import org.fossify.calendar.helpers.THEME_MODE_DARK
 import org.fossify.calendar.helpers.THEME_MODE_LIGHT
+import org.fossify.calendar.helpers.YAAZH_COLOR_ACCENT
 import org.fossify.calendar.helpers.YAAZH_COLOR_APP_BG
 import org.fossify.calendar.helpers.YAAZH_COLOR_CARD_BG
+import org.fossify.calendar.helpers.YAAZH_COLOR_CHROME_BAR
 import org.fossify.calendar.helpers.YAAZH_COLOR_HEADING
 import org.fossify.calendar.helpers.YAAZH_COLOR_PRIMARY_TEXT
 import org.fossify.calendar.models.Event
@@ -79,40 +81,45 @@ object YaazhThemeHelper {
         base: HeritagePalette,
     ): HeritagePalette {
         val cfg = context.config
-        val customBg = cfg.customColor(YAAZH_COLOR_APP_BG).takeIf { it != 0 }
-        val customCard = cfg.customColor(YAAZH_COLOR_CARD_BG).takeIf { it != 0 }
-        val customText = cfg.customColor(YAAZH_COLOR_PRIMARY_TEXT).takeIf { it != 0 }
-        val customHeading = cfg.customColor(YAAZH_COLOR_HEADING).takeIf { it != 0 }
-
-        val effectiveBg = customBg ?: base.backgroundColor
+        val effectiveBg = cfg.customColor(YAAZH_COLOR_APP_BG).takeIf { it != 0 } ?: base.backgroundColor
         val effectiveIsDark = relativeLuminance(effectiveBg) < DARK_LUMINANCE_THRESHOLD
-        val effectiveCard = customCard?.let { candidate ->
-            if (effectiveIsDark && relativeLuminance(candidate) > LIGHT_TILE_MAX_LUMINANCE) {
-                blendArgb(base.cardColor, candidate, 0.25f)
-            } else {
-                candidate
-            }
-        } ?: base.cardColor
-
-        val safeText = customText ?: if (effectiveIsDark && !base.isDark) {
-            0xFFF4ECD8.toInt()
-        } else if (!effectiveIsDark && base.isDark) {
-            0xFF1D241E.toInt()
-        } else {
-            base.textColor
-        }
-
-        val effectiveHeading = customHeading?.let {
-            ensureReadableInk(it, effectiveCard, base.headingColor)
-        } ?: ensureReadableInk(base.headingColor, effectiveCard, safeText)
+        val effectiveCard = resolveEffectiveCard(
+            cfg.customColor(YAAZH_COLOR_CARD_BG).takeIf { it != 0 }, effectiveIsDark, base.cardColor
+        )
+        val customPrimaryText = cfg.customColor(YAAZH_COLOR_PRIMARY_TEXT).takeIf { it != 0 }
+        val safeText = resolveSafeText(customPrimaryText, effectiveIsDark, base)
+        val customHeading = cfg.customColor(YAAZH_COLOR_HEADING).takeIf { it != 0 }
+        val effectiveHeading = ensureReadableInk(customHeading ?: base.headingColor, effectiveCard, safeText)
+        val customTodayFill = cfg.customColor(org.fossify.calendar.helpers.YAAZH_COLOR_TODAY_DATE).takeIf { it != 0 }
 
         return base.copy(
             backgroundColor = effectiveBg,
             cardColor = effectiveCard,
             textColor = ensureReadableInk(safeText, effectiveCard, base.textColor),
             headingColor = effectiveHeading,
+            accentColor = cfg.customColor(YAAZH_COLOR_ACCENT).takeIf { it != 0 } ?: base.accentColor,
+            chromeBarColor = cfg.customColor(YAAZH_COLOR_CHROME_BAR).takeIf { it != 0 } ?: base.chromeBarColor,
+            tileTodayBg = customTodayFill?.let { blendArgb(effectiveCard, it, 0.22f) } ?: base.tileTodayBg,
             isDark = effectiveIsDark
         )
+    }
+
+    private fun resolveEffectiveCard(customCard: Int?, effectiveIsDark: Boolean, baseCard: Int): Int {
+        customCard ?: return baseCard
+        return if (effectiveIsDark && relativeLuminance(customCard) > LIGHT_TILE_MAX_LUMINANCE) {
+            blendArgb(baseCard, customCard, 0.25f)
+        } else {
+            customCard
+        }
+    }
+
+    private fun resolveSafeText(customText: Int?, effectiveIsDark: Boolean, base: HeritagePalette): Int {
+        if (customText != null) return customText
+        return when {
+            effectiveIsDark && !base.isDark -> 0xFFF4ECD8.toInt()
+            !effectiveIsDark && base.isDark -> 0xFF1D241E.toInt()
+            else -> base.textColor
+        }
     }
 
     fun relativeLuminance(argb: Int): Double {

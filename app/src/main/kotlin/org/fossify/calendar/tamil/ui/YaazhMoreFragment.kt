@@ -6,12 +6,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import org.fossify.calendar.BuildConfig
 import org.fossify.calendar.activities.ManageCalendarsActivity
 import org.fossify.calendar.activities.SettingsActivity
-import org.fossify.calendar.buddy.BuddyStorage
-import org.fossify.calendar.buddy.PocketBuddyActivity
 import org.fossify.calendar.databinding.FragmentYaazhMoreBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.google.ui.GoogleSyncActivity
@@ -36,9 +34,6 @@ class YaazhMoreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.moreBuddyStudioRow.setOnClickListener {
-            context?.let { ctx -> startActivity(Intent(ctx, PocketBuddyActivity::class.java)) }
-        }
         binding.moreGoogleSyncRow.setOnClickListener {
             startActivity(Intent(requireContext(), GoogleSyncActivity::class.java))
         }
@@ -54,11 +49,7 @@ class YaazhMoreFragment : Fragment() {
         binding.moreCityPickerRow.setOnClickListener {
             activity?.let { act ->
                 CityPickerDialog.show(act) { city ->
-                    act.toast(YaazhLabels.pickCompact(
-                        act,
-                        city.nameTa,
-                        city.nameEn
-                    ))
+                    act.toast(YaazhLabels.pickCompact(act, city.nameTa, city.nameEn))
                     refreshContent()
                 }
             }
@@ -68,6 +59,9 @@ class YaazhMoreFragment : Fragment() {
         }
         binding.moreMenuLangRow.setOnClickListener { showMenuLangPicker() }
         binding.moreCrashLogRow.setOnClickListener { context?.let { YaazhCrashLogger.showDialog(it) } }
+        binding.moreAboutRow.setOnClickListener {
+            startActivity(Intent(requireContext(), YaazhAboutActivity::class.java))
+        }
     }
 
     private fun showMenuLangPicker() {
@@ -77,7 +71,7 @@ class YaazhMoreFragment : Fragment() {
             "தூய தமிழ் (Pure Tamil)",
             "English Only"
         )
-        AlertDialog.Builder(ctx)
+        val dlg = YaazhDialogHelper.builder(ctx)
             .setTitle(YaazhLabels.pickSettings(ctx, "அமைப்புகள் மொழி", "Settings & Menu Language"))
             .setSingleChoiceItems(labels, ctx.config.settingsLangStyle) { d, which ->
                 ctx.config.settingsLangStyle = which
@@ -85,7 +79,8 @@ class YaazhMoreFragment : Fragment() {
                 refreshContent()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, ctx)
     }
 
     override fun onResume() {
@@ -105,10 +100,17 @@ class YaazhMoreFragment : Fragment() {
             customSlot = YaazhCustomAssets.SLOT_MORE_BANNER
         )
         YaazhArtworkHelper.applyCrest(binding.moreBrandCrest, org.fossify.calendar.R.drawable.art_yaazh_crest)
+        YaazhThemeHelper.styleCard(binding.moreToolsCard, palette)
+        YaazhThemeHelper.styleCard(binding.moreAppearanceCard, palette)
         YaazhThemeHelper.styleCard(binding.moreListCard, palette)
 
-        val titles = listOf(
-            binding.moreBuddyStudioBtn,
+        listOf(
+            binding.moreCatToolsTitle,
+            binding.moreCatAppearanceTitle,
+            binding.moreCatSettingsTitle
+        ).forEach { it.setTextColor(palette.headingColor) }
+
+        listOf(
             binding.moreGoogleSyncBtn,
             binding.moreSettingsBtn,
             binding.moreCustomizationBtn,
@@ -116,12 +118,11 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCityPickerBtn,
             binding.moreManageCalendarsBtn,
             binding.moreMenuLangBtn,
-            binding.moreCrashLogBtn
-        )
-        titles.forEach { it.setTextColor(palette.headingColor) }
+            binding.moreCrashLogBtn,
+            binding.moreAboutBtn
+        ).forEach { it.setTextColor(palette.headingColor) }
 
-        val subtitles = listOf(
-            binding.moreBuddyStudioSubtitle,
+        listOf(
             binding.moreGoogleSyncSubtitle,
             binding.moreSettingsSubtitle,
             binding.moreCustomizationSubtitle,
@@ -129,11 +130,11 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCityPickerSubtitle,
             binding.moreManageCalendarsSubtitle,
             binding.moreMenuLangSubtitle,
-            binding.moreCrashLogSubtitle
-        )
-        subtitles.forEach { it.setTextColor(palette.mutedTextColor) }
+            binding.moreCrashLogSubtitle,
+            binding.moreAboutSubtitle
+        ).forEach { it.setTextColor(palette.mutedTextColor) }
 
-        val icons = listOf(
+        listOf(
             binding.moreGoogleSyncIcon,
             binding.moreSettingsIcon,
             binding.moreCustomizationIcon,
@@ -141,12 +142,11 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCityPickerIcon,
             binding.moreManageCalendarsIcon,
             binding.moreMenuLangIcon,
-            binding.moreCrashLogIcon
-        )
-        icons.forEach { it.setColorFilter(palette.headingColor) }
+            binding.moreCrashLogIcon,
+            binding.moreAboutIcon
+        ).forEach { it.setColorFilter(palette.headingColor) }
 
-        val chevrons = listOf(
-            binding.moreBuddyStudioChevron,
+        listOf(
             binding.moreGoogleSyncChevron,
             binding.moreSettingsChevron,
             binding.moreCustomizationChevron,
@@ -154,49 +154,60 @@ class YaazhMoreFragment : Fragment() {
             binding.moreCityPickerChevron,
             binding.moreManageCalendarsChevron,
             binding.moreMenuLangChevron,
-            binding.moreCrashLogChevron
-        )
-        chevrons.forEach { it.setColorFilter(palette.accentColor) }
+            binding.moreCrashLogChevron,
+            binding.moreAboutChevron
+        ).forEach { it.setColorFilter(palette.accentColor) }
+
         bindMoreMenuText(ctx, palette)
     }
 
     private fun bindMoreMenuText(ctx: Context, palette: YaazhThemeHelper.HeritagePalette) {
-        binding.moreBuddyStudioBtn.text = YaazhLabels.pickSettings(ctx, "ஆரா (Aura)", "Aura")
-        val activeBuddyName = BuddyStorage.activeBuddy(ctx).let {
-            YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
-        }
-        val charmCount = BuddyStorage.activeCharms(ctx).size
-        val buddyMeta = YaazhLabels.pickSettings(ctx, "$charmCount சார்ம்ஸ் & நினைவுகள்", "$charmCount Charms & Habits")
-        binding.moreBuddyStudioSubtitle.text = "$activeBuddyName • $buddyMeta"
-        binding.moreGoogleSyncBtn.text = YaazhLabels.pickSettings(
-            ctx, "கூகுள் காலண்டர் இணைப்பு", "Google Calendar Sync"
+        binding.moreCatToolsTitle.text = YaazhLabels.pickSettings(ctx, "காலண்டர் & பஞ்சாங்கம்", "Calendar & Panchangam")
+        binding.moreCatAppearanceTitle.text = YaazhLabels.pickSettings(ctx, "தீம் & தோற்றம்", "Themes & Visual Studio")
+        binding.moreCatSettingsTitle.text = YaazhLabels.pickSettings(
+            ctx, "இணைப்பு, அமைப்புகள் & உதவி", "Sync, Preferences & Diagnostics"
         )
-        binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickSettings(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
-        binding.moreSettingsBtn.text = YaazhLabels.pickSettings(ctx, "அமைப்புகள்", "Settings")
-        binding.moreSettingsSubtitle.text = YaazhLabels.pickSettings(
-            ctx, "காலண்டர், அறிவிப்புகள் & காப்பு", "Calendar, Alarms & Backup"
-        )
-        binding.moreCustomizationBtn.text = YaazhLabels.pickSettings(
-            ctx, "தோற்ற அமைப்புகள்", "Appearance & Sliders"
-        )
-        binding.moreCustomizationSubtitle.text = YaazhLabels.pickSettings(
-            ctx, "தீம், தேதி பெட்டி & அளவுகள்", "Themes, Date Box & Sizes"
-        )
+
         binding.moreDateConverterBtn.text = YaazhLabels.pickSettings(ctx, "தமிழ் தேதி மாற்றி", "Tamil Date Converter")
         binding.moreDateConverterSubtitle.text = YaazhLabels.pickSettings(
             ctx, "கிரிகோரியன் ↔ தமிழ் நாள்", "Gregorian ↔ Tamil Date"
         )
+        val city = CityRepository.getSelectedCity(ctx)
+        binding.moreCityPickerBtn.text = YaazhLabels.pickCompact(ctx, "பஞ்சாங்க நகரம்", "Panchangam City")
+        binding.moreCityPickerSubtitle.text = "📍 ${YaazhLabels.pick(ctx, city.nameTa, city.nameEn)}"
+
         binding.moreManageCalendarsBtn.text = YaazhLabels.pickSettings(ctx, "காலண்டர் மேலாண்மை", "Manage Calendars")
         binding.moreManageCalendarsSubtitle.text = YaazhLabels.pickSettings(
             ctx, "நிகழ்வு வகைகள் & இணைப்பு", "Event types & sync"
         )
-        binding.moreMenuLangBtn.text = YaazhLabels.pickSettings(ctx, "அமைப்புகள் மொழி", "Settings & Menu Language")
+
+        binding.moreCustomizationBtn.text = YaazhLabels.pickSettings(
+            ctx, "தீம்ஸ், சொந்த தீம் & அளவுகள்", "Themes, Custom Theme & Widgets"
+        )
+        binding.moreCustomizationSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "Pearl Bento, சொந்த நிறங்கள், விட்ஜெட் & Sliders", "Pearl Bento Glass, Own Colors & Sliders"
+        )
+
+        binding.moreGoogleSyncBtn.text = YaazhLabels.pickSettings(
+            ctx, "கூகுள் காலண்டர் இணைப்பு", "Google Calendar Sync"
+        )
+        binding.moreGoogleSyncSubtitle.text = YaazhLabels.pickSettings(ctx, "OAuth 2.0 • CalDAV", "OAuth 2.0 • CalDAV")
+
+        binding.moreSettingsBtn.text = YaazhLabels.pickSettings(
+            ctx, "பொது அமைப்புகள் & காப்பு", "App Settings & Backup"
+        )
+        binding.moreSettingsSubtitle.text = YaazhLabels.pickSettings(
+            ctx, "அலாரம், நினைவூட்டல், வார முதல் நாள், Backup", "Alarms, Reminders, Calendar Rules & Backup"
+        )
+
+        binding.moreMenuLangBtn.text = YaazhLabels.pickSettings(ctx, "அமைப்புகள் மொழி", "Menu Language")
         binding.moreMenuLangSubtitle.text = when (ctx.config.settingsLangStyle) {
             SETTINGS_LANG_PURE_TAMIL -> "தூய தமிழ் (Pure Tamil)"
             SETTINGS_LANG_ENGLISH -> "English Only"
             SETTINGS_LANG_EASY_HYBRID -> "Easy Tamil + English"
             else -> "Easy Tamil + English"
         }
+
         binding.moreCrashLogBtn.text = YaazhLabels.pickSettings(ctx, "கண்டறியும் பதிவு", "Diagnostic & Crash Log")
         val hasLog = YaazhCrashLogger.readLogs(ctx).isNotBlank()
         binding.moreCrashLogSubtitle.text = if (hasLog) {
@@ -206,12 +217,10 @@ class YaazhMoreFragment : Fragment() {
         } else {
             YaazhLabels.pickSettings(ctx, "பிழைகள் எதுவும் இல்லை ✓", "No errors recorded ✓")
         }
-        binding.moreAttributionText.setTextColor(palette.mutedTextColor)
 
-        val city = CityRepository.getSelectedCity(ctx)
-        binding.moreCityPickerBtn.text = YaazhLabels.pickCompact(ctx, "பஞ்சாங்க நகரம்", "Panchangam City")
-        val cityLabel = YaazhLabels.pick(ctx, city.nameTa, city.nameEn)
-        binding.moreCityPickerSubtitle.text = "📍 $cityLabel"
+        binding.moreAboutBtn.text = YaazhLabels.pickSettings(ctx, "செயலி பற்றி", "About YAAZH")
+        binding.moreAboutSubtitle.text = "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0"
+        binding.moreAttributionText.setTextColor(palette.mutedTextColor)
     }
 
     override fun onDestroyView() {

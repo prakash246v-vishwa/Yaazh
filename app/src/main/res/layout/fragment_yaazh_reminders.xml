@@ -49,63 +49,6 @@
         android:layout_height="1dp"
         android:background="@color/yaazh_warm_cream_border" />
 
-    <!-- Compact Pocket Buddy & Charms Studio Entry Card -->
-    <LinearLayout
-        android:id="@+id/reminders_buddy_card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="10dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_yaazh_card"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="52dp"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp">
-
-        <ImageView
-            android:id="@+id/reminders_buddy_icon"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_yaazh_charm_studio" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/reminders_buddy_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Pocket Buddy &amp; Charms Studio"
-                android:textColor="@color/yaazh_text_primary"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/reminders_buddy_subtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="7 Smart Habits • Overlay Charms • Screen Buddy"
-                android:textColor="@color/yaazh_text_secondary"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <ImageView
-            android:id="@+id/reminders_buddy_chevron"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_chevron_right_vector"
-            app:tint="@color/yaazh_antique_gold" />
-    </LinearLayout>
-
     <!-- Pill Filter Chips (two rows so Tamil/English labels stay readable) -->
     <LinearLayout
         android:layout_width="match_parent"

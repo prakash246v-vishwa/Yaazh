@@ -13,10 +13,10 @@
         android:background="@drawable/bg_yaazh_screen1_header"
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="6dp">
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp">
 
-        <!-- Top Utility Row: Search & View on Left | Yaazh Crest Center | Menu & Settings Right -->
+        <!-- Top Utility Row: Search & View on Left | Yaazh Crest Center | Today Chip & Menu Right -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -44,21 +44,28 @@
             <ImageView
                 android:id="@+id/month_brand_crest"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="32dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/app_name"
                 android:paddingHorizontal="6dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/art_yaazh_crest" />
 
-            <ImageButton
-                android:id="@+id/month_buddy_btn"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Pocket Buddy &amp; Charms Studio"
-                android:src="@drawable/ic_yaazh_charm_studio"
-                app:tint="@color/yaazh_antique_gold_bright" />
+            <TextView
+                android:id="@+id/month_today_pill_btn"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_yaazh_header_arrow_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="இன்று"
+                android:textColor="@color/yaazh_antique_gold_bright"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/month_more_menu_btn"
@@ -75,30 +82,30 @@
             android:id="@+id/month_tamil_hero"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="1dp"
             android:gravity="center"
             android:letterSpacing="0.01"
             android:textColor="@color/yaazh_antique_gold_bright"
-            android:textSize="22sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/month_tamil_subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="1"
             android:textColor="@color/yaazh_warm_cream"
-            android:textSize="12sp" />
+            android:textSize="11.5sp" />
 
         <!-- Integrated Month Navigation Bar (< ஜனவரி 2027 >) -->
         <RelativeLayout
             android:id="@+id/month_nav_strip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp">
+            android:layout_marginTop="1dp">
 
             <include layout="@layout/top_navigation" />
         </RelativeLayout>

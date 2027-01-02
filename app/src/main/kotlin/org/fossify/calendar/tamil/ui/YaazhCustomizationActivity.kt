@@ -9,7 +9,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
-import android.app.AlertDialog
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -38,6 +37,8 @@ import org.fossify.calendar.helpers.HERITAGE_BG_DARK_FOREST
 import org.fossify.calendar.helpers.HERITAGE_BG_EMERALD_MIST
 import org.fossify.calendar.helpers.HERITAGE_BG_LOTUS_ROSE
 import org.fossify.calendar.helpers.HERITAGE_BG_PEACOCK_TEAL
+import org.fossify.calendar.helpers.HERITAGE_BG_PEARL_BENTO
+import org.fossify.calendar.helpers.HERITAGE_BG_MORNING_SKY
 import org.fossify.calendar.helpers.HERITAGE_BG_ROYAL_CRIMSON
 import org.fossify.calendar.helpers.HERITAGE_BG_SAFFRON_SAND
 import org.fossify.calendar.helpers.HERITAGE_BG_TEMPLE_GOLD
@@ -50,8 +51,10 @@ import org.fossify.calendar.helpers.WIDGET_GLASS_CREAM
 import org.fossify.calendar.helpers.WIDGET_GLASS_EMERALD
 import org.fossify.calendar.helpers.WIDGET_GLASS_FROST
 import org.fossify.calendar.helpers.WIDGET_GLASS_SMOKE
+import org.fossify.calendar.helpers.YAAZH_COLOR_ACCENT
 import org.fossify.calendar.helpers.YAAZH_COLOR_APP_BG
 import org.fossify.calendar.helpers.YAAZH_COLOR_CARD_BG
+import org.fossify.calendar.helpers.YAAZH_COLOR_CHROME_BAR
 import org.fossify.calendar.helpers.YAAZH_COLOR_HEADING
 import org.fossify.calendar.helpers.YAAZH_COLOR_PRIMARY_TEXT
 import org.fossify.calendar.helpers.YAAZH_PANCH_SHOW_GOWRI
@@ -96,6 +99,7 @@ import org.fossify.calendar.helpers.YAAZH_SCALE_CORNER_RADIUS
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
 import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_HEADER_BANNER
 import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
@@ -506,9 +510,11 @@ class YaazhCustomizationActivity : SimpleActivity() {
     private data class ScaleSlot(val key: String, val labelTa: String, val labelEn: String)
 
     private val colorSlots: List<ColorSlot> = listOf(
-        ColorSlot(YAAZH_COLOR_APP_BG, "பயன்பாட்டு பின்னணி", "App Background", 0xFFFAF4E6.toInt()),
-        ColorSlot(YAAZH_COLOR_CARD_BG, "அட்டை பின்னணி", "Card Surface", 0xFFFFFDF7.toInt()),
-        ColorSlot(YAAZH_COLOR_HEADING, "தலைப்பு நிறம்", "Heading Accent", 0xFF0F5132.toInt()),
+        ColorSlot(YAAZH_COLOR_APP_BG, "பயன்பாட்டு பின்னணி", "App Background", 0xFFFBF7ED.toInt()),
+        ColorSlot(YAAZH_COLOR_CARD_BG, "அட்டை பின்னணி", "Card Surface", 0xFFFFFEFA.toInt()),
+        ColorSlot(YAAZH_COLOR_CHROME_BAR, "மேல்/கீழ் பட்டை நிறம்", "Header & Bottom Bar", 0xFF093827.toInt()),
+        ColorSlot(YAAZH_COLOR_ACCENT, "தங்க / அலங்கார நிறம்", "Gold Accent Color", 0xFFC89223.toInt()),
+        ColorSlot(YAAZH_COLOR_HEADING, "தலைப்பு நிறம்", "Heading Accent", 0xFF0D5942.toInt()),
         ColorSlot(YAAZH_COLOR_PRIMARY_TEXT, "முதன்மை எழுத்து", "Primary Text", 0xFF1D241E.toInt()),
         ColorSlot(YAAZH_COLOR_GOVT_DATE, "அரசு விடுமுறை தேதி", "Govt Holiday Date", 0xFFC0392B.toInt()),
         ColorSlot(YAAZH_COLOR_FESTIVAL_DATE, "பண்டிகை தேதி", "Festival Date", 0xFF2F2A26.toInt()),
@@ -549,7 +555,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ScaleSlot(YAAZH_SCALE_PERSONAL_ICON, "தனிப்பட்ட ஐகான் அளவு", "Personal Icon Size"),
         ScaleSlot(YAAZH_SCALE_CELL_HEIGHT, "பெட்டி உயரம்", "Cell Height"),
         ScaleSlot(YAAZH_SCALE_BORDER_THICKNESS, "விளிம்பு தடிமன்", "Border Thickness"),
-        ScaleSlot(YAAZH_SCALE_CORNER_RADIUS, "மூலை வளைவு", "Corner Radius")
+        ScaleSlot(YAAZH_SCALE_CORNER_RADIUS, "மூலை வளைவு", "Corner Radius"),
+        ScaleSlot(YAAZH_SCALE_HEADER_BANNER, "தலைப்பு பேனர் உயரம்", "Header Banner Size")
     )
 
     private fun sectionTitle(parent: LinearLayout, ta: String, en: String) {
@@ -928,7 +935,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         ) { selWidgetTextScale = it }
         sliderRow(
             parent, "widgetCount", "உருப்படிகள் எண்ணிக்கை", "Visible Events",
-            1, 8, selWidgetCount, ""
+            1, 10, selWidgetCount, ""
         ) { selWidgetCount = it }
         cycleRow(parent, "widgetCats", "பிரிவுகள்", "Categories", { widgetCategoryLabel() }) {
             selWidgetCategories = when (selWidgetCategories) {
@@ -940,6 +947,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
         sectionTitle(parent, "தீம் முன்னமைவுகள்", "Light Theme Presets")
         val presetNames = listOf(
+            "Pearl Bento Glass ✨" to "pearl",
+            "Morning Azure ✨" to "sky",
             "YAAZH Original" to "original",
             "Emerald Temple" to "emerald",
             "Antique Gold" to "gold",
@@ -1048,7 +1057,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
     ) {
         cycleRow(parent, "asset_$slotKey", ta, en, { assetSlotStatusLabel(slotKey) }) {
             if (YaazhCustomAssets.hasCustomAsset(this, slotKey)) {
-                AlertDialog.Builder(this)
+                val dlg = YaazhDialogHelper.builder(this)
                     .setTitle(YaazhLabels.pickCompact(this, ta, en))
                     .setItems(
                         arrayOf(
@@ -1066,7 +1075,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
                         }
                     }
                     .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                    .create()
+                YaazhDialogHelper.showStyled(dlg, this)
             } else {
                 launchAssetPicker(slotKey, isIcon)
             }
@@ -1222,11 +1232,26 @@ class YaazhCustomizationActivity : SimpleActivity() {
         refreshPreview()
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun applyThemePreset(id: String) {
         fun clearColors() {
             colorTemps.keys.forEach { colorTemps[it] = 0 }
         }
         when (id) {
+            "pearl" -> {
+                clearColors()
+                selectedThemePreset = HERITAGE_BG_PEARL_BENTO
+                selectedAccentColor = 0xFFD4A74A.toInt()
+                selectedBoxStyle = DATE_BOX_ROUNDED
+                selectedBorderStyle = BORDER_STYLE_SOLID
+            }
+            "sky" -> {
+                clearColors()
+                selectedThemePreset = HERITAGE_BG_MORNING_SKY
+                selectedAccentColor = 0xFFC9972C.toInt()
+                selectedBoxStyle = DATE_BOX_ROUNDED
+                selectedBorderStyle = BORDER_STYLE_SOLID
+            }
             "emerald" -> {
                 selectedThemePreset = HERITAGE_BG_EMERALD_MIST
                 selectedAccentColor = getColor(R.color.yaazh_emerald_primary)
@@ -1339,7 +1364,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         val options = ArrayList<String>()
         options.add(YaazhLabels.pickCompact(this, "புதிய தீமை சேமி", "Save current as new theme"))
         options.addAll(names)
-        AlertDialog.Builder(this)
+        val dlg = YaazhDialogHelper.builder(this)
             .setTitle(YaazhLabels.pickCompact(this, "தனிப்பயன் தீம்கள்", "Custom Themes"))
             .setItems(options.toTypedArray()) { _, which ->
                 if (which == 0) {
@@ -1359,11 +1384,12 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, this)
     }
 
     private fun showThemeActionsDialog(name: String) {
-        AlertDialog.Builder(this)
+        val dlg = YaazhDialogHelper.builder(this)
             .setTitle(name)
             .setItems(
                 arrayOf(
@@ -1386,15 +1412,19 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, this)
     }
 
     private fun promptThemeName(existingName: String?, callback: (String) -> Unit) {
+        val palette = previewPalette()
         val input = EditText(this).apply {
             if (existingName != null) setText(existingName)
+            setTextColor(palette.textColor)
+            setHintTextColor(palette.mutedTextColor)
             hint = YaazhLabels.pickCompact(this@YaazhCustomizationActivity, "தீம் பெயர்", "Theme name")
         }
-        AlertDialog.Builder(this)
+        val dlg = YaazhDialogHelper.builder(this)
             .setTitle(
                 if (existingName == null) {
                     YaazhLabels.pickCompact(this, "புதிய தீம்", "New Theme")
@@ -1410,7 +1440,8 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, this)
     }
 
     companion object {

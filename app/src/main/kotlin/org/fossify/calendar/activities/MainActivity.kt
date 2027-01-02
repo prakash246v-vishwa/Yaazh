@@ -733,6 +733,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         }
     }
 
+    fun jumpToToday() = goToToday()
+
     private fun goToToday() {
         getCurrentFragment()?.goToToday()
     }

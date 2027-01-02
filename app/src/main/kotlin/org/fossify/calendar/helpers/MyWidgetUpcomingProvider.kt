@@ -143,19 +143,27 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
 
             val rowContainerIds = intArrayOf(
                 R.id.widget_upcoming_row_1, R.id.widget_upcoming_row_2, R.id.widget_upcoming_row_3,
-                R.id.widget_upcoming_row_4, R.id.widget_upcoming_row_5
+                R.id.widget_upcoming_row_4, R.id.widget_upcoming_row_5, R.id.widget_upcoming_row_6,
+                R.id.widget_upcoming_row_7, R.id.widget_upcoming_row_8, R.id.widget_upcoming_row_9,
+                R.id.widget_upcoming_row_10
             )
             val iconIds = intArrayOf(
                 R.id.widget_upcoming_icon_1, R.id.widget_upcoming_icon_2, R.id.widget_upcoming_icon_3,
-                R.id.widget_upcoming_icon_4, R.id.widget_upcoming_icon_5
+                R.id.widget_upcoming_icon_4, R.id.widget_upcoming_icon_5, R.id.widget_upcoming_icon_6,
+                R.id.widget_upcoming_icon_7, R.id.widget_upcoming_icon_8, R.id.widget_upcoming_icon_9,
+                R.id.widget_upcoming_icon_10
             )
             val textIds = intArrayOf(
                 R.id.widget_upcoming_1, R.id.widget_upcoming_2, R.id.widget_upcoming_3,
-                R.id.widget_upcoming_4, R.id.widget_upcoming_5
+                R.id.widget_upcoming_4, R.id.widget_upcoming_5, R.id.widget_upcoming_6,
+                R.id.widget_upcoming_7, R.id.widget_upcoming_8, R.id.widget_upcoming_9,
+                R.id.widget_upcoming_10
             )
             val badgeIds = intArrayOf(
                 R.id.widget_upcoming_badge_1, R.id.widget_upcoming_badge_2, R.id.widget_upcoming_badge_3,
-                R.id.widget_upcoming_badge_4, R.id.widget_upcoming_badge_5
+                R.id.widget_upcoming_badge_4, R.id.widget_upcoming_badge_5, R.id.widget_upcoming_badge_6,
+                R.id.widget_upcoming_badge_7, R.id.widget_upcoming_badge_8, R.id.widget_upcoming_badge_9,
+                R.id.widget_upcoming_badge_10
             )
             if (upcoming.isEmpty()) {
                 setTextColor(R.id.widget_upcoming_empty, style.mutedTextColor)
@@ -185,7 +193,8 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
                             iconId = iconIds[index],
                             textId = textIds[index],
                             badgeId = badgeIds[index],
-                            style = style
+                            style = style,
+                            compactRows = upcoming.size > COMPACT_ROW_THRESHOLD
                         )
                     }
                 }
@@ -264,7 +273,8 @@ class MyWidgetUpcomingProvider : AppWidgetProvider() {
 
         private const val TAG = "YaazhWidgetUpcoming"
         private const val OPEN_INTENT_ID_VALUE = 73
-        private const val MAX_ROWS = 5
+        private const val MAX_ROWS = 10
+        private const val COMPACT_ROW_THRESHOLD = 5
         private const val FETCH_LIMIT = 50
         private const val UPCOMING_WINDOW_DAYS = 364
         private const val SECONDS_PER_DAY = 86400L
@@ -286,6 +296,7 @@ private fun bindUpcomingEventRow(
     textId: Int,
     badgeId: Int,
     style: YaazhWidgetStyleHelper.WidgetStyle,
+    compactRows: Boolean,
 ) {
     val eventDate = Formatter.getDateTimeFromTS(event.startTS).toLocalDate()
     val daysLeft = Days.daysBetween(today, eventDate).days
@@ -299,12 +310,21 @@ private fun bindUpcomingEventRow(
         ?: YaazhOccasionArtworkRegistry.resolveForEventOrNull(event.title, event.importId)?.illustrationRes
         ?: R.drawable.art_yaazh_bell
 
-    val scaleFactor = context.config.widgetTextScalePercent / 100f
+    val scaleFactor = (context.config.widgetTextScalePercent / 100f) * if (compactRows) 0.88f else 1f
+    val d = context.resources.displayMetrics.density
+    val padV = ((if (compactRows) 4f else 7f) * d).toInt()
+    val padH = (10f * d).toInt()
+    views.setViewPadding(containerId, padH, padV, padH, padV)
     views.setInt(containerId, "setBackgroundResource", style.innerCardDrawableRes)
     views.setTextColor(textId, style.primaryTextColor)
-    views.setTextViewText(textId, "$title\n$monthShort ${eventDate.dayOfMonth}")
+    val rowLabel = if (compactRows) {
+        "$title • $monthShort ${eventDate.dayOfMonth}"
+    } else {
+        "$title\n$monthShort ${eventDate.dayOfMonth}"
+    }
+    views.setTextViewText(textId, rowLabel)
     views.setFloat(textId, "setTextSize", 13f * scaleFactor)
-    views.setInt(textId, "setMaxLines", 2)
+    views.setInt(textId, "setMaxLines", if (compactRows) 1 else 2)
     views.setInt(badgeId, "setBackgroundResource", style.badgeBgDrawableRes)
     views.setTextColor(badgeId, style.badgeTextColor)
     views.setTextViewText(badgeId, whenLabel)

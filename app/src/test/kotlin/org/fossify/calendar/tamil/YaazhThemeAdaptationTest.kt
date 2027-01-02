@@ -15,8 +15,8 @@ import org.junit.Test
  */
 class YaazhThemeAdaptationTest {
     @Test
-    fun `all 12 curated themes satisfy contrast and light-only flag`() {
-        assertEquals(12, YaazhThemesCatalog.themes.size)
+    fun `all 14 curated themes satisfy contrast and light-only flag`() {
+        assertEquals(14, YaazhThemesCatalog.themes.size)
         YaazhThemesCatalog.themes.forEach { spec ->
             assertFalse("${spec.nameEn} must have isDarkFirst=false in Light-only mode", spec.isDarkFirst)
             assertFalse("${spec.nameEn} light palette must have isDark=false", spec.light.isDark)
@@ -72,9 +72,9 @@ class YaazhThemeAdaptationTest {
     }
 
     @Test
-    fun `all 12 preset IDs resolve uniquely and ensureReadableInk repairs low contrast`() {
-        val resolvedIds = (0..11).map { YaazhThemesCatalog.specFor(it).id }.toSet()
-        assertEquals(12, resolvedIds.size)
+    fun `all 14 preset IDs resolve uniquely and ensureReadableInk repairs low contrast`() {
+        val resolvedIds = (0..13).map { YaazhThemesCatalog.specFor(it).id }.toSet()
+        assertEquals(14, resolvedIds.size)
 
         val darkCard = YaazhThemesCatalog.specFor(0).dark.cardColor
         val darkInkOnDark = 0xFF0F5132.toInt()

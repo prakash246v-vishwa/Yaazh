@@ -248,37 +248,37 @@
                 android:textSize="@dimen/day_text_size"
                 tools:text="@string/no_repetition" />
 
-            <RelativeLayout
+            <LinearLayout
                 android:id="@+id/task_repetition_rule_holder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_below="@+id/task_repetition"
                 android:layout_alignStart="@+id/task_repetition"
                 android:background="?attr/selectableItemBackground"
+                android:orientation="vertical"
+                android:paddingTop="@dimen/small_margin"
+                android:paddingBottom="@dimen/small_margin"
+                android:paddingEnd="@dimen/activity_margin"
                 android:visibility="gone">
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/task_repetition_rule_label"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:clickable="false"
-                    android:paddingTop="@dimen/activity_margin"
-                    android:paddingBottom="@dimen/activity_margin"
                     android:text="@string/repeat_on"
-                    android:textSize="@dimen/day_text_size" />
+                    android:textSize="@dimen/smaller_text_size" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/task_repetition_rule"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_toEndOf="@+id/task_repetition_rule_label"
+                    android:layout_marginTop="2dp"
                     android:clickable="false"
-                    android:gravity="end"
-                    android:padding="@dimen/activity_margin"
                     android:text="@string/every_day"
-                    android:textSize="@dimen/day_text_size" />
-            </RelativeLayout>
+                    android:textSize="@dimen/day_text_size"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <RelativeLayout
                 android:id="@+id/task_repetition_limit_holder"
