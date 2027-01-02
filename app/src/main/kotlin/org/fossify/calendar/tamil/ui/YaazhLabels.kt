@@ -2,11 +2,8 @@ package org.fossify.calendar.tamil.ui
 
 import android.content.Context
 import org.fossify.calendar.extensions.config
-import org.fossify.calendar.helpers.SETTINGS_LANG_EASY_HYBRID
-import org.fossify.calendar.helpers.SETTINGS_LANG_ENGLISH
-import org.fossify.calendar.helpers.SETTINGS_LANG_PURE_TAMIL
-import org.fossify.calendar.helpers.TAMIL_LANG_BILINGUAL
 import org.fossify.calendar.helpers.TAMIL_LANG_ENGLISH_ONLY
+import org.fossify.calendar.helpers.TAMIL_LANG_TAMIL_ONLY
 import org.fossify.calendar.tamil.models.BilingualText
 
 internal object YaazhLabels {
@@ -32,24 +29,30 @@ internal object YaazhLabels {
         return BilingualText(ta, en).format(context.config.tamilLanguageMode)
     }
 
+    /**
+     * Compact 1-line UI label obeying the 3 unified modes:
+     * - Mode 0 (User Friendly / Default): clean natural Tamil for calendar/cultural terms
+     * - Mode 1 (Tamil Only): Tamil
+     * - Mode 2 (English Only): English
+     */
     fun pickCompact(context: Context, ta: String, en: String): String {
         return when (context.config.tamilLanguageMode) {
             TAMIL_LANG_ENGLISH_ONLY -> en
-            TAMIL_LANG_BILINGUAL -> "$ta / $en"
             else -> ta
         }
     }
 
     /**
-     * Settings, technical menus & Studio labels default to clean 1-line Easy Hybrid (simple English
-     * Studio/menu terms alongside Tamil calendar) while supporting Pure Tamil or full English overrides.
+     * Explicit 3-way label for Menus, Actions & Settings:
+     * - Tamil Only -> pure/natural Tamil
+     * - User Friendly (Default) -> everyday spoken Tamil + simple clear English mix
+     * - English Only -> clear English
      */
-    fun pickSettings(context: Context, ta: String, en: String): String {
-        return when (context.config.settingsLangStyle) {
-            SETTINGS_LANG_PURE_TAMIL -> ta
-            SETTINGS_LANG_ENGLISH -> en
-            SETTINGS_LANG_EASY_HYBRID -> en
-            else -> en
+    fun pickUi(context: Context, tamil: String, friendly: String, english: String): String {
+        return when (context.config.tamilLanguageMode) {
+            TAMIL_LANG_TAMIL_ONLY -> tamil
+            TAMIL_LANG_ENGLISH_ONLY -> english
+            else -> friendly
         }
     }
 
@@ -57,7 +60,6 @@ internal object YaazhLabels {
         val idx = (month1To12 - 1).coerceIn(0, GREGORIAN_MONTHS_TA.lastIndex)
         return when (context.config.tamilLanguageMode) {
             TAMIL_LANG_ENGLISH_ONLY -> GREGORIAN_MONTHS_EN[idx]
-            TAMIL_LANG_BILINGUAL -> "${GREGORIAN_MONTHS_TA[idx]} (${GREGORIAN_MONTHS_EN[idx]})"
             else -> GREGORIAN_MONTHS_TA[idx]
         }
     }

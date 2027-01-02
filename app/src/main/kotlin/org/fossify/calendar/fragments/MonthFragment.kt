@@ -89,6 +89,7 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = FragmentMonthBinding.inflate(inflater, container, false)
         topNavigationBinding = TopNavigationBinding.bind(binding.root)
+        listener = listener ?: (parentFragment as? NavigationListener)
         mRes = resources
         mPackageName = requireActivity().packageName
         mDayCode = requireArguments().getString(DAY_CODE)!!
@@ -146,8 +147,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         mLastHash = newHash
 
         activity?.runOnUiThread {
+            val ctx = context ?: return@runOnUiThread
+            if (!isAdded || view == null) return@runOnUiThread
             topNavigationBinding.topValue.apply {
-                val monthLabel = YaazhLabels.gregorianMonth(requireContext(), currTargetDate.monthOfYear)
+                val monthLabel = YaazhLabels.gregorianMonth(ctx, currTargetDate.monthOfYear)
                 text = "$monthLabel ${currTargetDate.year}"
                 contentDescription = text
                 setTextColor(YaazhThemeHelper.HERO_LIGHT_TEXT)
@@ -227,10 +230,12 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     }
 
     private fun updateDays(days: ArrayList<DayMonthly>, direction: Int = 0) {
+        if (!isAdded || context == null || view == null) return
         binding.monthViewWrapper.updateDays(days, true) {
-            (activity as MainActivity).openDayFromMonthly(Formatter.getDateTimeFromCode(it.code))
+            (activity as? MainActivity)?.openDayFromMonthly(Formatter.getDateTimeFromCode(it.code))
         }
         binding.monthViewWrapper.post {
+            if (!isAdded || context == null || view == null) return@post
             applyStableGridHeight(days)
             if (direction != 0) {
                 animateMonthPage(direction)
@@ -244,10 +249,11 @@ class MonthFragment : Fragment(), MonthlyCalendar {
      * never on how many personal events the lower section contains.
      */
     private fun applyStableGridHeight(days: List<DayMonthly>) {
+        val ctx = context ?: return
         val wrapper = binding.monthViewWrapper
         val width = wrapper.width
         if (width <= 0) return
-        val cfg = requireContext().config
+        val cfg = ctx.config
         cfg.ensureCellHeightRebased()
         val rows = ((days.size + 6) / 7).coerceIn(5, 6)
         val cellScale = cfg.scalePercent(YAAZH_SCALE_CELL_HEIGHT) / 100f
@@ -261,9 +267,10 @@ class MonthFragment : Fragment(), MonthlyCalendar {
     }
 
     private fun animateMonthPage(direction: Int) {
+        val ctx = context ?: return
         val wrapper = binding.monthViewWrapper
-        if (!animationsEnabled()) return
-        val cfg = requireContext().config
+        if (!animationsEnabled(ctx)) return
+        val cfg = ctx.config
         if (cfg.animationStyle == ANIMATION_NONE) return
         val duration = animationDurationMs(cfg.animationDurationMode)
         wrapper.animate().cancel()
@@ -288,9 +295,9 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         else -> PAGE_TURN_DURATION_MS
     }
 
-    private fun animationsEnabled(): Boolean {
+    private fun animationsEnabled(ctx: Context): Boolean {
         val scale = android.provider.Settings.Global.getFloat(
-            requireContext().contentResolver,
+            ctx.contentResolver,
             android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
             1f
         )

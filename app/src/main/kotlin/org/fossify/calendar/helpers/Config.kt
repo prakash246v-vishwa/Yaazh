@@ -379,8 +379,18 @@ class Config(context: Context) : BaseConfig(context) {
         set(value) = prefs.edit().putBoolean(YAAZH_SHOW_VIRATHAM_BADGES, value).apply()
 
     var tamilLanguageMode: Int
-        get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_TAMIL_ONLY)
-        set(value) = prefs.edit().putInt(YAAZH_TAMIL_LANGUAGE_MODE, value).apply()
+        get() = prefs.getInt(YAAZH_TAMIL_LANGUAGE_MODE, TAMIL_LANG_BILINGUAL)
+        set(value) {
+            val mappedStyle = when (value) {
+                TAMIL_LANG_TAMIL_ONLY -> SETTINGS_LANG_PURE_TAMIL
+                TAMIL_LANG_ENGLISH_ONLY -> SETTINGS_LANG_ENGLISH
+                else -> SETTINGS_LANG_EASY_HYBRID
+            }
+            prefs.edit()
+                .putInt(YAAZH_TAMIL_LANGUAGE_MODE, value)
+                .putInt(YAAZH_SETTINGS_LANG_STYLE, mappedStyle)
+                .apply()
+        }
 
     var settingsLangStyle: Int
         get() = prefs.getInt(YAAZH_SETTINGS_LANG_STYLE, SETTINGS_LANG_EASY_HYBRID)
@@ -403,7 +413,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(value) = prefs.edit().putInt(YAAZH_FONT_STYLE, value).apply()
 
     var heritageBgPreset: Int
-        get() = prefs.getInt(YAAZH_HERITAGE_BG_PRESET, HERITAGE_BG_CREAM)
+        get() = prefs.getInt(YAAZH_HERITAGE_BG_PRESET, HERITAGE_BG_EMERALD_MIST)
         set(value) = prefs.edit().putInt(YAAZH_HERITAGE_BG_PRESET, value).apply()
 
     var onlineUpdatesEnabled: Boolean
@@ -572,6 +582,24 @@ class Config(context: Context) : BaseConfig(context) {
     var heroPillOpacityPercent: Int
         get() = prefs.getInt(YAAZH_HERO_PILL_OPACITY_PCT, DEFAULT_SCALE_PERCENT)
         set(value) = prefs.edit().putInt(YAAZH_HERO_PILL_OPACITY_PCT, value).apply()
+
+    var userBirthRasiIdx: Int
+        get() = prefs.getInt(YAAZH_USER_BIRTH_RASI_IDX, -1)
+        set(value) = prefs.edit().putInt(YAAZH_USER_BIRTH_RASI_IDX, value).apply()
+
+    fun ensureV191DefaultsMigrated() {
+        if (prefs.getBoolean(YAAZH_V191_DEFAULT_MIGRATED, false)) return
+        val editor = prefs.edit()
+        if (!prefs.contains(YAAZH_HERITAGE_BG_PRESET)) {
+            editor.putInt(YAAZH_HERITAGE_BG_PRESET, HERITAGE_BG_EMERALD_MIST)
+        }
+        if (prefs.getInt(YAAZH_DATE_BOX_STYLE, DATE_BOX_GOLD_FRAME) == DATE_BOX_MINIMAL &&
+            prefs.getInt(YAAZH_BORDER_STYLE, BORDER_STYLE_SOLID) == BORDER_STYLE_NONE
+        ) {
+            editor.putInt(YAAZH_BORDER_STYLE, BORDER_STYLE_SOLID)
+        }
+        editor.putBoolean(YAAZH_V191_DEFAULT_MIGRATED, true).apply()
+    }
 
     /**
      * Rebases legacy month cell height scale cleanly so the sleek 85% baseline becomes 100% default

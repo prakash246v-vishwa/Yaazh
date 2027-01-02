@@ -103,6 +103,7 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
         mLastHash = newHash
 
         activity?.runOnUiThread {
+            if (!isAdded || context == null) return@runOnUiThread
             binding.monthDayViewWrapper.updateDays(days, false) {
                 mSelectedDayCode = it.code
                 updateVisibleEvents()
@@ -113,9 +114,8 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
     }
 
     private fun updateVisibleEvents() {
-        if (activity == null) {
-            return
-        }
+        val act = activity ?: return
+        if (!isAdded) return
 
         val filtered = mListEvents.filter {
             if (mSelectedDayCode.isEmpty()) {
@@ -130,19 +130,19 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
             }
         }
 
-        val listItems = requireActivity().getEventListItems(filtered, mSelectedDayCode.isEmpty(), false)
+        val listItems = act.getEventListItems(filtered, mSelectedDayCode.isEmpty(), false)
         if (mSelectedDayCode.isNotEmpty()) {
-            binding.monthDaySelectedDayLabel.text = Formatter.getDateFromCode(requireActivity(), mSelectedDayCode, false)
+            binding.monthDaySelectedDayLabel.text = Formatter.getDateFromCode(act, mSelectedDayCode, false)
         }
 
-        activity?.runOnUiThread {
-            if (activity != null) {
+        act.runOnUiThread {
+            if (isAdded && activity != null) {
                 binding.monthDayEventsList.beVisibleIf(listItems.isNotEmpty())
                 binding.monthDayNoEventsPlaceholder.beVisibleIf(listItems.isEmpty())
 
                 val currAdapter = binding.monthDayEventsList.adapter
                 if (currAdapter == null) {
-                    EventListAdapter(activity as SimpleActivity, listItems, true, this, binding.monthDayEventsList) {
+                    EventListAdapter(act as SimpleActivity, listItems, true, this, binding.monthDayEventsList) {
                         if (it is ListEvent) {
                             activity?.editEvent(it)
                         }
@@ -150,7 +150,7 @@ class MonthDayFragment : Fragment(), MonthlyCalendar, RefreshRecyclerViewListene
                         binding.monthDayEventsList.adapter = this
                     }
 
-                    if (requireContext().areSystemAnimationsEnabled) {
+                    if (act.areSystemAnimationsEnabled) {
                         binding.monthDayEventsList.scheduleLayoutAnimation()
                     }
                 } else {

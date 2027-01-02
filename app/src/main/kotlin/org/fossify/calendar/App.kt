@@ -30,11 +30,9 @@ class App : FossifyApp() {
     private fun initializeYaazhHeritageDefaults() {
         val cfg = config
         cfg.yaazhThemeMode = THEME_MODE_LIGHT
+        cfg.ensureV191DefaultsMigrated()
         if (!cfg.yaazhThemeInitialized) {
-            cfg.primaryColor = ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
-            cfg.accentColor = ContextCompat.getColor(this, R.color.yaazh_antique_gold)
-            cfg.backgroundColor = ContextCompat.getColor(this, R.color.yaazh_warm_cream)
-            cfg.textColor = ContextCompat.getColor(this, R.color.yaazh_text_primary)
+            YaazhThemeHelper.applyPresetToFossifyTheme(this, cfg.heritageBgPreset)
             cfg.appIconColor = ContextCompat.getColor(this, R.color.yaazh_emerald_primary)
             cfg.widgetBgColor = ContextCompat.getColor(this, R.color.yaazh_warm_cream_card)
             cfg.widgetTextColor = ContextCompat.getColor(this, R.color.yaazh_text_primary)

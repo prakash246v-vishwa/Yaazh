@@ -10,7 +10,8 @@ import org.fossify.calendar.fragments.MonthDayFragment
 import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.interfaces.NavigationListener
 
-class MyMonthDayPagerAdapter(fm: FragmentManager, private val mCodes: List<String>, private val mListener: NavigationListener) : FragmentStatePagerAdapter(fm) {
+class MyMonthDayPagerAdapter(fm: FragmentManager, private val mCodes: List<String>, private val mListener: NavigationListener) :
+    FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
     private val mFragments = SparseArray<MonthDayFragment>()
 
     override fun getCount() = mCodes.size
@@ -47,8 +48,8 @@ class MyMonthDayPagerAdapter(fm: FragmentManager, private val mCodes: List<Strin
     }
 
     fun printCurrentView(pos: Int) {
-        mFragments[pos].printCurrentView()
+        mFragments[pos]?.printCurrentView()
     }
 
-    fun getNewEventDayCode(pos: Int): String? = mFragments[pos].getNewEventDayCode()
+    fun getNewEventDayCode(pos: Int): String? = mFragments[pos]?.getNewEventDayCode()
 }

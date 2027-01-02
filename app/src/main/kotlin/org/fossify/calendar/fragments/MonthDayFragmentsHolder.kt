@@ -16,7 +16,11 @@ import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.helpers.Formatter
 import org.fossify.calendar.helpers.MONTHLY_DAILY_VIEW
 import org.fossify.calendar.interfaces.NavigationListener
+import org.fossify.calendar.tamil.ui.YaazhLabels
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
+import org.fossify.calendar.tamil.ui.YaazhTransitions
 import org.fossify.commons.extensions.beGone
+import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.setupDialogStuff
@@ -26,10 +30,12 @@ import org.joda.time.DateTime
 class MonthDayFragmentsHolder : MyFragmentHolder(), NavigationListener {
     private val PREFILLED_MONTHS = 251
 
+    private lateinit var binding: FragmentMonthsDaysHolderBinding
     private lateinit var viewPager: MyViewPager
     private var defaultMonthlyPage = 0
     private var todayDayCode = ""
     private var currentDayCode = ""
+    private var monthCodes: List<String> = emptyList()
     private var isGoToTodayVisible = false
 
     override val viewType = MONTHLY_DAILY_VIEW
@@ -41,8 +47,32 @@ class MonthDayFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val binding = FragmentMonthsDaysHolderBinding.inflate(inflater, container, false)
-        binding.root.background = ColorDrawable(requireContext().getProperBackgroundColor())
+        binding = FragmentMonthsDaysHolderBinding.inflate(inflater, container, false)
+        val palette = YaazhThemeHelper.getPalette(requireContext())
+        binding.root.background = ColorDrawable(palette.backgroundColor)
+        binding.monthDayHeritageHeader.setBackgroundColor(palette.chromeBarColor)
+        binding.monthDayHeaderTitle.text = YaazhLabels.pickUi(
+            requireContext(),
+            tamil = "மாதம் & நிகழ்வுகள்",
+            friendly = "Month & Events",
+            english = "Monthly and daily view"
+        )
+        binding.monthDayTodayBtn.text = YaazhLabels.pickCompact(requireContext(), "இன்று ↩", "Today ↩")
+        binding.monthDayBackBtn.setOnClickListener {
+            (activity as? MainActivity)?.returnToMonthlyView()
+        }
+        binding.monthDayTodayBtn.setOnClickListener {
+            goToToday()
+        }
+        binding.monthDaySearchBtn.setOnClickListener {
+            (activity as? MainActivity)?.openCalendarSearch()
+        }
+        binding.monthDayViewSwitchBtn.setOnClickListener {
+            (activity as? MainActivity)?.openViewChooser()
+        }
+        binding.monthDayMoreBtn.setOnClickListener { view ->
+            (activity as? MainActivity)?.openCalendarMenuPopup(view)
+        }
         viewPager = binding.fragmentMonthsDaysViewpager
         viewPager.id = (System.currentTimeMillis() % 100000).toInt()
         setupFragment()
@@ -51,10 +81,12 @@ class MonthDayFragmentsHolder : MyFragmentHolder(), NavigationListener {
 
     private fun setupFragment() {
         val codes = getMonths(currentDayCode)
-        val monthlyDailyAdapter = MyMonthDayPagerAdapter(requireActivity().supportFragmentManager, codes, this)
+        monthCodes = codes
+        val monthlyDailyAdapter = MyMonthDayPagerAdapter(childFragmentManager, codes, this)
         defaultMonthlyPage = codes.size / 2
 
         viewPager.apply {
+            clearOnPageChangeListeners()
             adapter = monthlyDailyAdapter
             addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
                 override fun onPageScrollStateChanged(state: Int) {}
@@ -64,14 +96,17 @@ class MonthDayFragmentsHolder : MyFragmentHolder(), NavigationListener {
                 override fun onPageSelected(position: Int) {
                     currentDayCode = codes[position]
                     val shouldGoToTodayBeVisible = shouldGoToTodayBeVisible()
+                    binding.monthDayTodayBtn.beVisibleIf(shouldGoToTodayBeVisible)
                     if (isGoToTodayVisible != shouldGoToTodayBeVisible) {
                         (activity as? MainActivity)?.toggleGoToTodayVisibility(shouldGoToTodayBeVisible)
                         isGoToTodayVisible = shouldGoToTodayBeVisible
                     }
                 }
             })
-            currentItem = defaultMonthlyPage
+            setCurrentItem(defaultMonthlyPage, false)
         }
+        binding.monthDayTodayBtn.beVisibleIf(shouldGoToTodayBeVisible())
+        YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
     }
 
     private fun getMonths(code: String): List<String> {
@@ -93,13 +128,28 @@ class MonthDayFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun goToDateTime(dateTime: DateTime) {
-        currentDayCode = Formatter.getDayCodeFromDateTime(dateTime)
-        setupFragment()
+        val targetCode = Formatter.getDayCodeFromDateTime(dateTime)
+        val targetMonth = targetCode.getMonthCode()
+        val idx = monthCodes.indexOfFirst { it.getMonthCode() == targetMonth }
+        if (idx >= 0) {
+            currentDayCode = monthCodes[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentDayCode = targetCode
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun goToToday() {
-        currentDayCode = todayDayCode
-        setupFragment()
+        val targetMonth = todayDayCode.getMonthCode()
+        val idx = monthCodes.indexOfFirst { it.getMonthCode() == targetMonth }
+        if (idx >= 0) {
+            currentDayCode = monthCodes[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentDayCode = todayDayCode
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun showGoToDateDialog() {

@@ -71,29 +71,50 @@ internal object YaazhSettingsOverviewBuilder {
     ): List<Entry> = listOf(
         Entry(
             R.drawable.ic_globe_vector,
-            YaazhLabels.pickSettings(activity, "காலண்டர் மொழி", "Calendar Display Language"),
+            YaazhLabels.pickUi(activity, "செயலி மொழி", "App Language (மொழி)", "App Language"),
             languageSummary
         ) {
-            binding.settingsYaazhLangModeHolder.performClick()
+            activity.openYaazhLanguageModePicker()
         },
         Entry(
             R.drawable.ic_bell_outline_vector,
-            YaazhLabels.pickSettings(activity, "அறிவிப்புகள் & அலாரம்", "Alarms & Notifications"),
-            YaazhLabels.pickSettings(activity, "நினைவூட்டல் ஒலி, அதிர்வு & விரதம்", "Sounds, vibration & snooze")
+            YaazhLabels.pickUi(
+                activity, "அறிவிப்புகள் & அலாரம்", "Alarms & Reminders", "Alarms & Notifications"
+            ),
+            YaazhLabels.pickUi(
+                activity,
+                "நினைவூட்டல் ஒலி, அதிர்வு & விரதம்",
+                "Sounds, Vibration & Snooze",
+                "Sounds, vibration & snooze"
+            )
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsRemindersLabel.top)
         },
         Entry(
             R.drawable.ic_event_available_vector,
-            YaazhLabels.pickSettings(activity, "தரவு சேமிப்பு & மீட்டெடுப்பு", "Backup & Restore"),
-            YaazhLabels.pickSettings(activity, "தானியங்கி காப்பு & ICS ஏற்றுமதி", "Auto backup, export & import")
+            YaazhLabels.pickUi(
+                activity, "காப்பு & மீட்டெடுப்பு", "Backup & Restore", "Backup & Restore"
+            ),
+            YaazhLabels.pickUi(
+                activity,
+                "தானியங்கி காப்பு & ICS ஏற்றுமதி",
+                "Auto Backup, Export & Import",
+                "Auto backup, export & import"
+            )
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsBackupsLabel.top)
         },
         Entry(
             R.drawable.ic_color_outline_vector,
-            YaazhLabels.pickSettings(activity, "தீம்ஸ் & கண்ணாடி விட்ஜெட் ஸ்டுடியோ", "Themes & Glass Widgets Studio"),
-            YaazhLabels.pickSettings(activity, "Pearl Bento, சொந்த தீம் & Sliders", "Custom Theme Creator & Sliders")
+            YaazhLabels.pickUi(
+                activity, "தீம்ஸ் & விட்ஜெட் ஸ்டுடியோ", "Themes & Custom Widgets", "Themes & Glass Widgets Studio"
+            ),
+            YaazhLabels.pickUi(
+                activity,
+                "மரகதப் பனி, சொந்த தீம் & Sliders",
+                "Emerald Mist, Custom Colors & Sliders",
+                "Emerald Mist, Custom Colors & Sliders"
+            )
         ) {
             activity.startActivity(Intent(activity, YaazhCustomizationActivity::class.java))
         }

@@ -65,14 +65,14 @@ internal object YaazhCrashLogger {
             YaazhLabels.pickCompact(ctx, "இதுவரை பிழை எதுவும் பதிவாகவில்லை ✓", "No crashes recorded yet ✓")
         }
         val dlg = YaazhDialogHelper.builder(ctx)
-            .setTitle(YaazhLabels.pickSettings(ctx, "கண்டறியும் பதிவு", "Diagnostic & Crash Log"))
+            .setTitle(YaazhLabels.pickUi(ctx, "பிழைப் பதிவு", "Crash Log", "Diagnostic & Crash Log"))
             .setMessage(logs)
-            .setPositiveButton(YaazhLabels.pickSettings(ctx, "நகலெடு", "Copy Log")) { _, _ ->
+            .setPositiveButton(YaazhLabels.pickUi(ctx, "நகலெடு", "Copy Log", "Copy Log")) { _, _ ->
                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 cm?.setPrimaryClip(ClipData.newPlainText("yaazh_crash_log", logs))
                 ctx.toast(YaazhLabels.pickCompact(ctx, "நகலெடுக்கப்பட்டது", "Copied to clipboard"))
             }
-            .setNeutralButton(YaazhLabels.pickSettings(ctx, "அழி", "Clear")) { _, _ ->
+            .setNeutralButton(YaazhLabels.pickUi(ctx, "அழி", "Clear", "Clear")) { _, _ ->
                 clearLogs(ctx)
             }
             .setNegativeButton(android.R.string.ok, null)

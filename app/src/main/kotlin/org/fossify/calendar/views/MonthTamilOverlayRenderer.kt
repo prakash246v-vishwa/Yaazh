@@ -269,8 +269,11 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
             )
             canvas.drawRoundRect(geom.bgRectF, scaledRadius, scaledRadius, tileFillPaint)
             drawFestivalAccentStripe(canvas, geom, day, palette, isGovtHoliday, isFestival)
+        } else if (day.isToday) {
+            tileFillPaint.color = palette.tileTodayBg.adjustAlpha(0.65f)
+            canvas.drawRoundRect(geom.bgRectF, scaledRadius, scaledRadius, tileFillPaint)
         }
-        if (cfg.borderStyle != BORDER_STYLE_NONE) {
+        if (cfg.borderStyle != BORDER_STYLE_NONE || cfg.dateBoxStyle == DATE_BOX_MINIMAL) {
             drawTileBorder(canvas, geom, day, cfg, palette, isGovtHoliday, isFestival, scaledRadius)
         }
     }
@@ -344,20 +347,36 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         radius: Float,
     ) {
         val thicknessScale = cfg.scalePercent(YAAZH_SCALE_BORDER_THICKNESS) / 100f
-        tileBorderPaint.strokeWidth = density * (if (isGovtHoliday && !day.isToday) {
-            GOVT_STROKE_DP
+        val minimalHairline = cfg.dateBoxStyle == DATE_BOX_MINIMAL && cfg.borderStyle == BORDER_STYLE_NONE
+        tileBorderPaint.strokeWidth = density * when {
+            minimalHairline -> 0.75f
+            isGovtHoliday && !day.isToday -> GOVT_STROKE_DP
+            else -> NORMAL_STROKE_DP
+        } * thicknessScale
+        val defaultBorder = if (minimalHairline) {
+            palette.borderColor.adjustAlpha(0.55f)
         } else {
-            NORMAL_STROKE_DP
-        }) * thicknessScale
-        val defaultBorder = palette.borderColor
-        tileBorderPaint.color = when {
-            day.isToday -> if (palette.isDark) palette.accentColor else cfg.yaazhTileAccentColor
-            isGovtHoliday -> cfg.customColor(YAAZH_COLOR_BORDER_HOLIDAY).takeIf { it != 0 }
-                ?: if (palette.isDark) palette.accentColor else cfg.yaazhTileAccentColor
+            palette.borderColor
+        }
+        tileBorderPaint.color = resolveBorderColor(day, cfg, palette, isGovtHoliday, isFestival, defaultBorder)
+        canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
+    }
+
+    private fun resolveBorderColor(
+        day: DayMonthly,
+        cfg: org.fossify.calendar.helpers.Config,
+        palette: YaazhThemeHelper.HeritagePalette,
+        isGovtHoliday: Boolean,
+        isFestival: Boolean,
+        defaultBorder: Int,
+    ): Int {
+        val accent = if (palette.isDark) palette.accentColor else cfg.yaazhTileAccentColor
+        return when {
+            day.isToday -> accent
+            isGovtHoliday -> cfg.customColor(YAAZH_COLOR_BORDER_HOLIDAY).takeIf { it != 0 } ?: accent
             isFestival -> cfg.customColor(YAAZH_COLOR_BORDER_FESTIVAL).takeIf { it != 0 } ?: defaultBorder
             else -> cfg.customColor(YAAZH_COLOR_BORDER_NORMAL).takeIf { it != 0 } ?: defaultBorder
         }
-        canvas.drawRoundRect(geom.bgRectF, radius, radius, tileBorderPaint)
     }
 
     fun drawCellOverlay(
@@ -881,8 +900,8 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
         private const val FULL_ICON_ALPHA = 255
         private const val MUTED_ICON_ALPHA = 115
         private const val GOLD_STROKE_DP = 2.2f
-        private const val GOVT_STROKE_DP = 2.4f
-        private const val NORMAL_STROKE_DP = 1f
+        private const val GOVT_STROKE_DP = 2.2f
+        private const val NORMAL_STROKE_DP = 1.15f
         private const val FESTIVAL_LABEL_STRIP_DP = 12f
         private const val FESTIVAL_LABEL_STRIP_2LINE_DP = 22f
         private const val FESTIVAL_ICON_STRIP_NO_NAME_DP = 6f

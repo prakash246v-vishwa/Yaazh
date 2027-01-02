@@ -10,7 +10,8 @@ import org.fossify.calendar.fragments.YearFragment
 import org.fossify.calendar.helpers.YEAR_LABEL
 import org.fossify.calendar.interfaces.NavigationListener
 
-class MyYearPagerAdapter(fm: FragmentManager, val mYears: List<Int>, private val mListener: NavigationListener) : FragmentStatePagerAdapter(fm) {
+class MyYearPagerAdapter(fm: FragmentManager, val mYears: List<Int>, private val mListener: NavigationListener) :
+    FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
     private val mFragments = SparseArray<YearFragment>()
 
     override fun getCount() = mYears.size

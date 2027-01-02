@@ -128,11 +128,14 @@ def main(argv: list[str]) -> int:
     # Screen 1: Monthly View (also verifies no popup after appRunCount=0 on MainActivity)
     root = capture(out_dir, "02_month_view.png")
 
-    # Next-month capture (smart-row evidence; best-effort, does not fail the run)
+    # Next-month capture + verify "இன்று ↩" Today pill jumps back cleanly without crashing
     if tap_by_resource_id(root, "com.yaazh.calendar:id/top_right_arrow"):
         time.sleep(1.5)
         root = capture(out_dir, "02b_month_next.png")
-        if tap_by_resource_id(root, "com.yaazh.calendar:id/top_left_arrow"):
+        if tap_by_resource_id(root, "com.yaazh.calendar:id/month_today_pill_btn"):
+            time.sleep(1.5)
+            root = dump_ui()
+        elif tap_by_resource_id(root, "com.yaazh.calendar:id/top_left_arrow"):
             time.sleep(1.5)
             root = dump_ui()
 
@@ -197,6 +200,9 @@ def main(argv: list[str]) -> int:
     def open_chooser(cur_root: ET.Element) -> bool:
         for btn_id in (
             "com.yaazh.calendar:id/month_view_btn",
+            "com.yaazh.calendar:id/month_day_view_switch_btn",
+            "com.yaazh.calendar:id/day_view_switch_btn",
+            "com.yaazh.calendar:id/week_view_switch_btn",
             "com.yaazh.calendar:id/year_view_switch_btn",
             "com.yaazh.calendar:id/change_view",
         ):
@@ -206,6 +212,7 @@ def main(argv: list[str]) -> int:
             "com.yaazh.calendar:id/day_back_btn",
             "com.yaazh.calendar:id/week_back_btn",
             "com.yaazh.calendar:id/year_back_btn",
+            "com.yaazh.calendar:id/month_day_back_btn",
             "com.yaazh.calendar:id/panchangam_back_btn",
         ):
             if tap_by_resource_id(cur_root, back_id):
@@ -215,6 +222,7 @@ def main(argv: list[str]) -> int:
         return False
 
     for view_label, fname in (
+        (("Month & Events", "Monthly and daily", "மாதம் & நிகழ்வுகள்"), "02c_month_and_events.png"),
         (("Daily", "நாள் காட்சி"), "10_day_view.png"),
         (("Weekly", "வாரம்"), "11_week_view.png"),
         (("Yearly", "ஆண்டு"), "12_year_view.png"),

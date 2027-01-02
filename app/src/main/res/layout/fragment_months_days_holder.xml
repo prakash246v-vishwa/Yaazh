@@ -1,7 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<org.fossify.commons.views.MyViewPager xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/fragment_months_days_viewpager"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/month_day_holder_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clickable="true"
-    android:focusable="true" />
+    android:orientation="vertical">
+
+    <!-- Emerald Heritage Header Bar for Monthly & Events View -->
+    <LinearLayout
+        android:id="@+id/month_day_heritage_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/yaazh_emerald_dark"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp">
+
+        <ImageButton
+            android:id="@+id/month_day_back_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_chevron_left_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <TextView
+            android:id="@+id/month_day_header_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/monthly_daily_view"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/month_day_today_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_yaazh_header_arrow_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="இன்று ↩"
+            android:textColor="@color/yaazh_antique_gold_bright"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/month_day_search_btn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search"
+            android:src="@drawable/ic_search_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <ImageButton
+            android:id="@+id/month_day_view_switch_btn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/change_view"
+            android:src="@drawable/ic_change_view_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <ImageButton
+            android:id="@+id/month_day_more_btn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/more_options"
+            android:src="@drawable/ic_more_vert_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+    </LinearLayout>
+
+    <org.fossify.commons.views.MyViewPager
+        android:id="@+id/fragment_months_days_viewpager"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:focusable="true" />
+</LinearLayout>

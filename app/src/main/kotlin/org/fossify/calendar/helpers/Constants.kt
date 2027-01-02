@@ -330,6 +330,8 @@ const val YAAZH_HERO_PILL_STACK_ALL = "yaazh_hero_pill_stack_all"
 const val YAAZH_HERO_PILL_RADIUS_PCT = "yaazh_hero_pill_radius_pct"
 const val YAAZH_HERO_PILL_TEXT_PCT = "yaazh_hero_pill_text_pct"
 const val YAAZH_HERO_PILL_OPACITY_PCT = "yaazh_hero_pill_opacity_pct"
+const val YAAZH_USER_BIRTH_RASI_IDX = "yaazh_user_birth_rasi_idx"
+const val YAAZH_V191_DEFAULT_MIGRATED = "yaazh_v191_default_migrated"
 
 const val HERO_PILL_CREAM_GOLD = 0
 const val HERO_PILL_FROST_GLASS = 1

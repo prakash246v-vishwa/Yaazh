@@ -37,6 +37,15 @@
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/day_view_switch_btn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/change_view"
+            android:src="@drawable/ic_change_view_vector"
+            app:tint="@color/yaazh_antique_gold_bright" />
+
+        <ImageButton
             android:id="@+id/day_share_btn"
             android:layout_width="36dp"
             android:layout_height="36dp"

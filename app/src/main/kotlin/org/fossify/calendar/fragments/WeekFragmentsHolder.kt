@@ -43,6 +43,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
     private var defaultWeeklyPage = 0
     private var thisWeekTS = 0L
     private var currentWeekTS = 0L
+    private var weekTimestamps: List<Long> = emptyList()
     private var isGoToTodayVisible = false
     private var weekScrollY = 0
     private var isHourlyMode = false
@@ -76,6 +77,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
             getString(R.string.weekly_view)
         )
         binding.weekBackBtn.setOnClickListener { (activity as? MainActivity)?.returnToMonthlyView() }
+        binding.weekViewSwitchBtn.setOnClickListener { (activity as? MainActivity)?.openViewChooser() }
         binding.weekSettingsBtn.setOnClickListener {
             startActivity(Intent(requireContext(), SettingsActivity::class.java))
         }
@@ -136,11 +138,13 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
 
     private fun setupWeeklyViewPager() {
         val weekTSs = getWeekTimestamps(currentWeekTS)
-        val weeklyAdapter = MyWeekPagerAdapter(requireActivity().supportFragmentManager, weekTSs, this)
+        weekTimestamps = weekTSs
+        val weeklyAdapter = MyWeekPagerAdapter(childFragmentManager, weekTSs, this)
 
         defaultWeeklyPage = weekTSs.size / 2
 
         viewPager.apply {
+            clearOnPageChangeListeners()
             adapter = weeklyAdapter
             addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
                 override fun onPageScrollStateChanged(state: Int) {}
@@ -158,7 +162,7 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
                     setupWeeklyActionbarTitle(weekTSs[position])
                 }
             })
-            currentItem = defaultWeeklyPage
+            setCurrentItem(defaultWeeklyPage, false)
         }
         YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
 
@@ -224,8 +228,14 @@ class WeekFragmentsHolder : MyFragmentHolder(), WeekFragmentListener {
     }
 
     override fun goToToday() {
-        currentWeekTS = thisWeekTS
-        setupFragment()
+        val idx = weekTimestamps.indexOf(thisWeekTS)
+        if (idx >= 0) {
+            currentWeekTS = weekTimestamps[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentWeekTS = thisWeekTS
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun showGoToDateDialog() {
