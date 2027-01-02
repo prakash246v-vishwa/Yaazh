@@ -35,22 +35,22 @@ internal object YaazhThemesCatalog {
             isDarkFirst = false,
             previewArtRes = R.drawable.art_yaazh_year_courtyard,
             light = YaazhThemeHelper.HeritagePalette(
-                backgroundColor = 0xFFFAF4E6.toInt(),
-                cardColor = 0xFFFFFDF7.toInt(),
+                backgroundColor = 0xFFFBF7ED.toInt(),
+                cardColor = 0xFFFFFEFA.toInt(),
                 elevatedCardColor = 0xFFF7EEDB.toInt(),
-                borderColor = 0xFFE5D7B8.toInt(),
-                textColor = 0xFF1D241E.toInt(),
-                mutedTextColor = 0xFF5A665B.toInt(),
-                primaryColor = 0xFF0F5132.toInt(),
-                accentColor = 0xFFC9972C.toInt(),
-                headingColor = 0xFF0F5132.toInt(),
+                borderColor = 0xFFD9C7A0.toInt(),
+                textColor = 0xFF162019.toInt(),
+                mutedTextColor = 0xFF526055.toInt(),
+                primaryColor = 0xFF0D5942.toInt(),
+                accentColor = 0xFFC89223.toInt(),
+                headingColor = 0xFF0D5942.toInt(),
                 pillBgColor = 0xFFF7E4B6.toInt(),
                 pillTextColor = 0xFF093020.toInt(),
-                specialCardFill = 0xFFFFF8E6.toInt(),
-                tileNormalBg = 0xFFFFFDF7.toInt(),
-                tileTodayBg = 0xFFFFE8A3.toInt(),
-                tileGovtBg = 0xFFFBF0C8.toInt(),
-                chromeBarColor = 0xFF093020.toInt(),
+                specialCardFill = 0xFFFFF8E8.toInt(),
+                tileNormalBg = 0xFFFFFEFA.toInt(),
+                tileTodayBg = 0xFFFFECC0.toInt(),
+                tileGovtBg = 0xFFFFF4DC.toInt(),
+                chromeBarColor = 0xFF093827.toInt(),
                 isDark = false
             ),
             dark = YaazhThemeHelper.HeritagePalette(
@@ -568,7 +568,7 @@ internal object YaazhThemesCatalog {
                 isDark = true
             )
         )
-    )
+    ) + YaazhModernThemes.specs
 
     fun specFor(presetId: Int): ThemeSpec = themes.firstOrNull { it.id == presetId } ?: themes.first()
 }

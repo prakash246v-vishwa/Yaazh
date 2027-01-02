@@ -2,7 +2,6 @@ package org.fossify.calendar.google.ui
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.util.Log
@@ -171,11 +170,12 @@ class GoogleSyncActivity : SimpleActivity() {
             return
         }
         val arr = emails.toTypedArray()
-        AlertDialog.Builder(this)
+        val dlg = org.fossify.calendar.tamil.ui.YaazhDialogHelper.builder(this)
             .setTitle(R.string.yaazh_google_choose_account)
             .setItems(arr) { _, which -> connectProvider(arr[which]) }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
-            .show()
+            .create()
+        org.fossify.calendar.tamil.ui.YaazhDialogHelper.showStyled(dlg, this)
     }
 
     private fun startOAuthFlow(accountHintEmail: String? = null) {
@@ -219,13 +219,14 @@ class GoogleSyncActivity : SimpleActivity() {
                 return@launch
             }
             val emails = accounts.map { it.email }.toTypedArray()
-            AlertDialog.Builder(this@GoogleSyncActivity)
+            val dlg = org.fossify.calendar.tamil.ui.YaazhDialogHelper.builder(this@GoogleSyncActivity)
                 .setTitle(R.string.yaazh_google_choose_account)
                 .setItems(emails) { _, which ->
                     connectProvider(emails[which])
                 }
                 .setNegativeButton(org.fossify.commons.R.string.cancel, null)
-                .show()
+                .create()
+            org.fossify.calendar.tamil.ui.YaazhDialogHelper.showStyled(dlg, this@GoogleSyncActivity)
         }
     }
 

@@ -2,7 +2,6 @@ package org.fossify.calendar.tamil.ui
 
 import android.app.Activity
 import android.Manifest
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
@@ -127,11 +126,12 @@ class YaazhWelcomeActivity : SimpleActivity() {
             return
         }
         val arr = emails.toTypedArray()
-        AlertDialog.Builder(this)
+        val dlg = YaazhDialogHelper.builder(this)
             .setTitle(R.string.yaazh_google_choose_account)
             .setItems(arr) { _, which -> connectProvider(arr[which]) }
             .setNegativeButton(org.fossify.commons.R.string.cancel) { _, _ -> setBusy(false) }
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, this)
     }
 
     private fun startOAuthFlow() {

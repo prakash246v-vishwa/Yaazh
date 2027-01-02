@@ -42,6 +42,7 @@ import org.fossify.calendar.helpers.ANIMATION_DURATION_SLOW
 import org.fossify.calendar.helpers.ANIMATION_DURATION_FAST
 import org.fossify.calendar.helpers.MONTH_CELL_HEIGHT_BASE_REBASE
 import org.fossify.calendar.helpers.YAAZH_SCALE_CELL_HEIGHT
+import org.fossify.calendar.helpers.YAAZH_SCALE_HEADER_BANNER
 import org.fossify.calendar.helpers.MonthlyCalendarImpl
 import org.fossify.calendar.interfaces.MonthlyCalendar
 import org.fossify.calendar.interfaces.NavigationListener
@@ -115,10 +116,6 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             mTargetDate = Formatter.getDateTimeFromCode(mDayCode)
             getDays(false)    // prefill the screen asap, even if without events
         }
-        val showBuddyBtn = context?.let {
-            org.fossify.calendar.buddy.BuddyStorage.showHomeShortcut(it)
-        } ?: true
-        binding.monthBuddyBtn.visibility = if (showBuddyBtn) View.VISIBLE else View.GONE
         MonthTamilChrome.applyHeaderAndCards(
             this,
             binding,
@@ -209,10 +206,8 @@ class MonthFragment : Fragment(), MonthlyCalendar {
         binding.monthViewBtn.setOnClickListener {
             (activity as? MainActivity)?.openViewChooser()
         }
-        binding.monthBuddyBtn.setOnClickListener {
-            context?.let { ctx ->
-                startActivity(Intent(ctx, org.fossify.calendar.buddy.PocketBuddyActivity::class.java))
-            }
+        binding.monthTodayPillBtn.setOnClickListener {
+            (activity as? MainActivity)?.jumpToToday()
         }
         binding.monthMoreMenuBtn.setOnClickListener { view ->
             (activity as? MainActivity)?.openCalendarMenuPopup(view)
@@ -474,10 +469,47 @@ class MonthFragment : Fragment(), MonthlyCalendar {
                 }
             }
         })
+        if (isWishableEvent(event)) {
+            actions.addView(android.widget.Button(ctx).apply {
+                text = YaazhLabels.pickCompact(ctx, "வாழ்த்து", "Wish")
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = (10 * density).toInt()
+                }
+                setOnClickListener {
+                    dialog.dismiss()
+                    shareGreetingForEvent(ctx, event)
+                }
+            })
+        }
         content.addView(actions)
 
         dialog.setContentView(content)
         dialog.show()
+    }
+
+    private fun isWishableEvent(event: org.fossify.calendar.models.Event): Boolean =
+        event.yaazhEventType in setOf("birthday", "wedding_anniversary", "anniversary")
+
+    private fun shareGreetingForEvent(ctx: Context, event: org.fossify.calendar.models.Event) {
+        val person = event.personName.ifBlank { YaazhEventTitleFormatter.displayTitle(ctx, event) }
+        val wishText = if (event.yaazhEventType == "birthday") {
+            YaazhLabels.pickCompact(
+                ctx,
+                "இனிய பிறந்தநாள் நல்வாழ்த்துக்கள் $person! 🎉🎂 என்றும் நலமும் வளமும் பெருக வாழ்த்துக்கள் ✨",
+                "Happy Birthday $person! 🎉🎂 Wishing you joy, health & blessings always ✨"
+            )
+        } else {
+            YaazhLabels.pickCompact(
+                ctx,
+                "இனிய திருமண நாள் நல்வாழ்த்துக்கள் $person! 💐💍 என்றும் அன்பும் மகிழ்ச்சியும் நிலைக்கட்டும் ✨",
+                "Happy Anniversary $person! 💐💍 Wishing you endless love & happiness ✨"
+            )
+        }
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, wishText)
+        }
+        ctx.startActivity(Intent.createChooser(share, YaazhLabels.pickCompact(ctx, "வாழ்த்து அனுப்பு", "Send Wish")))
     }
 
     private fun repeatLabel(ctx: Context, interval: Int): String {
@@ -536,72 +568,120 @@ class MonthFragment : Fragment(), MonthlyCalendar {
             return
         }
         items.take(maxItems).forEach { (day, event) ->
-            val date = TamilFormatter.parseDayCode(day.code)
-            val dateLabel = if (date != null) {
-                val monthLabel = YaazhLabels.gregorianMonth(ctx, date.monthOfYear)
-                val weekdayLabel = infoMap[day.code]?.let {
-                    YaazhThemeHelper.formatBilingual(ctx, it.tamilDate.weekday)
-                } ?: ""
-                val daysLeft = org.joda.time.Days.daysBetween(today, date).days
-                val remaining = if (daysLeft >= 0) YaazhLabels.countdownLabel(ctx, daysLeft) else ""
-                val timeLabel = if (event.getIsAllDay()) "" else " • " + Formatter.getTimeFromTS(ctx, event.startTS)
-                "$monthLabel ${date.dayOfMonth} • $weekdayLabel$timeLabel" +
-                    if (remaining.isNotEmpty()) " • $remaining" else ""
-            } else {
-                ""
-            }
-            val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
-            val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
-            val iconRes = when {
-                categoryIconRes != 0 -> categoryIconRes
-                prefIconRes != 0 -> prefIconRes
-                else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
-                    event.title, event.importId
-                )?.illustrationRes ?: R.drawable.art_yaazh_bell
-            }
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = (48 * density).toInt()
-                setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
-                setOnClickListener {
-                    showEventDetailSheet(event, infoMap[day.code], iconRes, dateLabel)
-                }
-            }
-            val iconView = ImageView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    (28 * density).toInt(), (28 * density).toInt()
-                )
-                contentDescription = event.title
-            }
-            YaazhArtworkHelper.applyPersonalCategoryArtwork(
-                iconView, event.yaazhEventType, event.title, iconRes, palette.isDark
-            )
-            val textColumn = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (10 * density).toInt()
-                }
-            }
-            textColumn.addView(TextView(ctx).apply {
-                text = YaazhEventTitleFormatter.displayTitle(ctx, event)
-                textSize = 13f
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(palette.textColor)
-            })
-            textColumn.addView(TextView(ctx).apply {
-                text = dateLabel
-                textSize = 11f
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(palette.mutedTextColor)
-            })
-            row.addView(iconView)
-            row.addView(textColumn)
-            container.addView(row)
+            container.addView(buildPersonalEventRow(ctx, palette, today, day, event, infoMap))
         }
         binding.monthPersonalCard.beVisible()
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildPersonalEventRow(
+        ctx: Context,
+        palette: YaazhThemeHelper.HeritagePalette,
+        today: org.joda.time.LocalDate,
+        day: DayMonthly,
+        event: org.fossify.calendar.models.Event,
+        infoMap: Map<String, TamilDayInfo>,
+    ): View {
+        val density = resources.displayMetrics.density
+        val dateLabel = formatPersonalDateLabel(ctx, today, day, event, infoMap)
+        val iconRes = resolvePersonalIconRes(ctx, event)
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * density).toInt()
+            setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+            setOnClickListener {
+                showEventDetailSheet(event, infoMap[day.code], iconRes, dateLabel)
+            }
+        }
+        val iconView = ImageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                (28 * density).toInt(), (28 * density).toInt()
+            )
+            contentDescription = event.title
+        }
+        YaazhArtworkHelper.applyPersonalCategoryArtwork(
+            iconView, event.yaazhEventType, event.title, iconRes, palette.isDark
+        )
+        val textColumn = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (10 * density).toInt()
+            }
+        }
+        textColumn.addView(TextView(ctx).apply {
+            text = YaazhEventTitleFormatter.displayTitle(ctx, event)
+            textSize = 13f
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(palette.textColor)
+        })
+        textColumn.addView(TextView(ctx).apply {
+            text = dateLabel
+            textSize = 11f
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(palette.mutedTextColor)
+        })
+        row.addView(iconView)
+        row.addView(textColumn)
+        if (isWishableEvent(event)) {
+            row.addView(buildWishPillView(ctx, palette, density, event))
+        }
+        return row
+    }
+
+    private fun formatPersonalDateLabel(
+        ctx: Context,
+        today: org.joda.time.LocalDate,
+        day: DayMonthly,
+        event: org.fossify.calendar.models.Event,
+        infoMap: Map<String, TamilDayInfo>,
+    ): String {
+        val date = TamilFormatter.parseDayCode(day.code) ?: return ""
+        val monthLabel = YaazhLabels.gregorianMonth(ctx, date.monthOfYear)
+        val weekdayLabel = infoMap[day.code]?.let {
+            YaazhThemeHelper.formatBilingual(ctx, it.tamilDate.weekday)
+        } ?: ""
+        val daysLeft = org.joda.time.Days.daysBetween(today, date).days
+        val remaining = if (daysLeft >= 0) YaazhLabels.countdownLabel(ctx, daysLeft) else ""
+        val timeLabel = if (event.getIsAllDay()) "" else " • " + Formatter.getTimeFromTS(ctx, event.startTS)
+        return "$monthLabel ${date.dayOfMonth} • $weekdayLabel$timeLabel" +
+            if (remaining.isNotEmpty()) " • $remaining" else ""
+    }
+
+    private fun resolvePersonalIconRes(ctx: Context, event: org.fossify.calendar.models.Event): Int {
+        val categoryIconRes = YaazhEventCategoryIcons.iconResForType(event.yaazhEventType)
+        val prefIconRes = YaazhEventIconPrefs.iconForTitle(ctx, event.title)
+        return when {
+            categoryIconRes != 0 -> categoryIconRes
+            prefIconRes != 0 -> prefIconRes
+            else -> YaazhOccasionArtworkRegistry.resolveForEventOrNull(
+                event.title, event.importId
+            )?.illustrationRes ?: R.drawable.art_yaazh_bell
+        }
+    }
+
+    private fun buildWishPillView(
+        ctx: Context,
+        palette: YaazhThemeHelper.HeritagePalette,
+        density: Float,
+        event: org.fossify.calendar.models.Event,
+    ): TextView = TextView(ctx).apply {
+        text = YaazhLabels.pickCompact(ctx, "வாழ்த்து 🎂", "Wish 🎂")
+        textSize = 11f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(palette.headingColor)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(palette.pillBgColor)
+            cornerRadius = 12f * density
+            setStroke((1f * density).toInt().coerceAtLeast(1), palette.borderColor)
+        }
+        setPadding(
+            (8 * density).toInt(), (4 * density).toInt(),
+            (8 * density).toInt(), (4 * density).toInt()
+        )
+        setOnClickListener { shareGreetingForEvent(ctx, event) }
     }
 
     fun printCurrentView() {
@@ -754,6 +834,22 @@ private object MonthTamilChrome {
         YaazhArtworkHelper.applyCutoutIcon(binding.monthImportantSunIcon, R.drawable.art_yaazh_sun)
         binding.monthTamilHero.setTextColor(headerGold)
         binding.monthTamilSubtitle.setTextColor(headerCream)
+        val headerScale = (ctx.config.scalePercent(YAAZH_SCALE_HEADER_BANNER) / 100f).coerceIn(0.75f, 1.25f)
+        val d = ctx.resources.displayMetrics.density
+        binding.monthBrandCrest.layoutParams = binding.monthBrandCrest.layoutParams.apply {
+            height = (32f * d * headerScale).toInt()
+        }
+        binding.monthTamilHero.textSize = 20f * headerScale
+        binding.monthHeritageBanner.setPadding(
+            (12f * d).toInt(),
+            (2f * d * headerScale).toInt(),
+            (12f * d).toInt(),
+            (4f * d * headerScale).toInt()
+        )
+        val today = org.joda.time.LocalDate.now()
+        val isDifferentMonth = targetDate.year != today.year || targetDate.monthOfYear != today.monthOfYear
+        binding.monthTodayPillBtn.text = YaazhLabels.pickCompact(ctx, "இன்று ↩", "Today ↩")
+        binding.monthTodayPillBtn.visibility = if (isDifferentMonth) View.VISIBLE else View.GONE
         topNavigationBinding.topValue.setTextColor(headerCream)
         topNavigationBinding.topLeftArrow.applyColorFilter(headerGold)
         topNavigationBinding.topRightArrow.applyColorFilter(headerGold)

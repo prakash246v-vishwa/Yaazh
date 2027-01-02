@@ -2,7 +2,6 @@
 
 package org.fossify.calendar.tamil.ui
 
-import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -14,6 +13,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import org.fossify.calendar.R
 
 /**
@@ -134,7 +134,7 @@ internal object YaazhCustomAssetsUiHelper {
             "$name$tag"
         }.toTypedArray()
 
-        AlertDialog.Builder(context)
+        val pickerDlg = YaazhDialogHelper.builder(context)
             .setTitle(YaazhLabels.pickCompact(context, "நிகழ்வு ஐகான்களை மாற்று", "Customize Category Icons"))
             .setItems(labels) { _, which ->
                 val (typeId, defaultRes) = categories[which]
@@ -147,7 +147,8 @@ internal object YaazhCustomAssetsUiHelper {
                 )
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(pickerDlg, context)
     }
 
     private fun showSingleCategoryIconPicker(
@@ -191,7 +192,7 @@ internal object YaazhCustomAssetsUiHelper {
             grid.addView(img)
         }
         val scroll = ScrollView(context).apply { addView(grid) }
-        dialog = AlertDialog.Builder(context)
+        dialog = YaazhDialogHelper.builder(context)
             .setTitle(title)
             .setView(scroll)
             .setPositiveButton(YaazhLabels.pickCompact(context, "சொந்த படம் தேர்வு", "Pick Own Image")) { _, _ ->
@@ -203,6 +204,7 @@ internal object YaazhCustomAssetsUiHelper {
                 onChanged()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dialog, context)
     }
 }

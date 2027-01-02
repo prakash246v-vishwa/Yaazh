@@ -87,6 +87,17 @@ internal object YaazhMainChromeHelper {
         val isDarkStatusBg = useEmeraldBg || palette.isDark
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).isAppearanceLightStatusBars =
             !isDarkStatusBg
+
+        // Give the bottom quick-calendar strip a clean themed surface with top divider
+        // so account labels never render dark ink directly over the dark emerald chrome.
+        val barLayers = LayerDrawable(
+            arrayOf(
+                ColorDrawable(palette.borderColor),
+                ColorDrawable(palette.cardColor)
+            )
+        )
+        barLayers.setLayerInset(1, 0, activity.resources.displayMetrics.density.toInt().coerceAtLeast(1), 0, 0)
+        binding.quickCalendarFilter.background = barLayers
     }
 
     fun updateBottomNav(

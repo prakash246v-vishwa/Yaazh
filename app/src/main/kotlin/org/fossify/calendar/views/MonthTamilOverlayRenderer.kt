@@ -268,10 +268,39 @@ internal class MonthTamilOverlayRenderer(private val context: Context) {
                 day, cfg, palette, isGovtHoliday, isFestival, isViratham, hasPersonal, isSunday, isSaturday
             )
             canvas.drawRoundRect(geom.bgRectF, scaledRadius, scaledRadius, tileFillPaint)
+            drawFestivalAccentStripe(canvas, geom, day, palette, isGovtHoliday, isFestival)
         }
         if (cfg.borderStyle != BORDER_STYLE_NONE) {
             drawTileBorder(canvas, geom, day, cfg, palette, isGovtHoliday, isFestival, scaledRadius)
         }
+    }
+
+    private fun drawFestivalAccentStripe(
+        canvas: Canvas,
+        geom: MonthGridGeometry,
+        day: DayMonthly,
+        palette: YaazhThemeHelper.HeritagePalette,
+        isGovtHoliday: Boolean,
+        isFestival: Boolean,
+    ) {
+        if (!isGovtHoliday && !isFestival) return
+        val stripColor = if (isGovtHoliday) Color.parseColor("#C9342B") else palette.accentColor
+        val prevAlpha = tileFillPaint.alpha
+        tileFillPaint.color = stripColor.adjustAlpha(if (day.isThisMonth) 0.85f else 0.35f)
+        val stripH = density * 2.2f
+        val insetH = density * 6f
+        if (geom.bgRectF.width() > insetH * 2f) {
+            canvas.drawRoundRect(
+                geom.bgRectF.left + insetH,
+                geom.bgRectF.top + density * 1.5f,
+                geom.bgRectF.right - insetH,
+                geom.bgRectF.top + density * 1.5f + stripH,
+                stripH,
+                stripH,
+                tileFillPaint
+            )
+        }
+        tileFillPaint.alpha = prevAlpha
     }
 
     @Suppress("CyclomaticComplexMethod")

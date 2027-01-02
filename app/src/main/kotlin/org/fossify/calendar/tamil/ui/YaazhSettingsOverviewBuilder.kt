@@ -6,20 +6,19 @@ import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import org.fossify.calendar.BuildConfig
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SettingsActivity
 import org.fossify.calendar.databinding.ActivitySettingsBinding
-import org.fossify.calendar.extensions.config
-import org.fossify.calendar.google.ui.GoogleSyncActivity
-import org.fossify.calendar.tamil.data.YaazhDatabase
-import org.fossify.commons.helpers.ensureBackgroundThread
 
+/**
+ * Compact categorized Quick-Jump hub inside SettingsActivity (without duplicating
+ * Google Sync / Crash Log / About / Language entries already shown cleanly in More tab).
+ */
 internal object YaazhSettingsOverviewBuilder {
     private const val CARD_PAD_H_DP = 14
-    private const val CARD_PAD_V_DP = 12
+    private const val CARD_PAD_V_DP = 11
     private const val CARD_CORNER_DP = 12f
-    private const val ICON_SIZE_DP = 24
+    private const val ICON_SIZE_DP = 22
     private const val TEXT_START_MARGIN_DP = 12
     private const val TITLE_SP = 14f
     private const val SUBTITLE_SP = 12f
@@ -51,12 +50,8 @@ internal object YaazhSettingsOverviewBuilder {
         val entries = buildEntries(activity, binding, languageSummary)
         val density = activity.resources.displayMetrics.density
         val dividerColor = palette.borderColor
-        var googleSubView: TextView? = null
         entries.forEachIndexed { idx, entry ->
-            val (rowView, subView) = buildRow(activity, entry, palette, density)
-            if (idx == 1) {
-                googleSubView = subView
-            }
+            val (rowView, _) = buildRow(activity, entry, palette, density)
             unifiedCard.addView(rowView)
             if (idx < entries.lastIndex) {
                 unifiedCard.addView(
@@ -65,22 +60,6 @@ internal object YaazhSettingsOverviewBuilder {
                         setBackgroundColor(dividerColor)
                     }
                 )
-            }
-        }
-
-        ensureBackgroundThread {
-            val count = YaazhDatabase.getInstance(activity.applicationContext)
-                .googleAccountDao()
-                .getConnected()
-                .size
-            if (count > 0) {
-                activity.runOnUiThread {
-                    googleSubView?.text = YaazhLabels.pickCompact(
-                activity,
-                "$count Google கணக்கு இணைக்கப்பட்டுள்ளது",
-                "$count Google account(s) connected"
-            )
-                }
             }
         }
     }
@@ -92,66 +71,31 @@ internal object YaazhSettingsOverviewBuilder {
     ): List<Entry> = listOf(
         Entry(
             R.drawable.ic_globe_vector,
-            YaazhLabels.pickSettings(activity, "காலண்டர் மொழி", "Calendar Language"),
+            YaazhLabels.pickSettings(activity, "காலண்டர் மொழி", "Calendar Display Language"),
             languageSummary
         ) {
             binding.settingsYaazhLangModeHolder.performClick()
         },
         Entry(
-            R.drawable.ic_calendar_vector,
-            YaazhLabels.pickSettings(activity, "காலண்டர் இணைப்பு", "Google Calendar Sync"),
-            YaazhLabels.pickSettings(activity, "Google & CalDAV", "In-app Google OAuth & CalDAV")
-        ) {
-            activity.startActivity(Intent(activity, GoogleSyncActivity::class.java))
-        },
-        Entry(
             R.drawable.ic_bell_outline_vector,
-            YaazhLabels.pickSettings(activity, "அறிவிப்புகள்", "Notifications & Alarms"),
-            YaazhLabels.pickSettings(activity, "நினைவூட்டல்கள் & அலாரம்", "Reminders & Viratham alerts")
+            YaazhLabels.pickSettings(activity, "அறிவிப்புகள் & அலாரம்", "Alarms & Notifications"),
+            YaazhLabels.pickSettings(activity, "நினைவூட்டல் ஒலி, அதிர்வு & விரதம்", "Sounds, vibration & snooze")
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsRemindersLabel.top)
         },
         Entry(
-            R.drawable.ic_color_outline_vector,
-            YaazhLabels.pickSettings(activity, "தோற்றம் & அளவுகள்", "Appearance & Sliders"),
-            YaazhLabels.pickSettings(activity, "தீம், தேதி பெட்டி & அளவுகள்", "Themes, Date Box & Sizes")
-        ) {
-            activity.startActivity(Intent(activity, YaazhCustomizationActivity::class.java))
-        },
-        Entry(
             R.drawable.ic_event_available_vector,
-            YaazhLabels.pickSettings(activity, "தரவு சேமிப்பு", "Backup & Restore"),
-            YaazhLabels.pickSettings(activity, "தரவு மேலாண்மை", "Export & Auto Backup")
+            YaazhLabels.pickSettings(activity, "தரவு சேமிப்பு & மீட்டெடுப்பு", "Backup & Restore"),
+            YaazhLabels.pickSettings(activity, "தானியங்கி காப்பு & ICS ஏற்றுமதி", "Auto backup, export & import")
         ) {
             binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsBackupsLabel.top)
         },
         Entry(
-            R.drawable.ic_today_vector,
-            YaazhLabels.pickSettings(activity, "விட்ஜெட்டுகள்", "Home Widgets"),
-            YaazhLabels.pickSettings(activity, "முகப்புத் திரை விட்ஜெட்டுகள்", "OriginOS Glass Widgets")
+            R.drawable.ic_color_outline_vector,
+            YaazhLabels.pickSettings(activity, "தீம்ஸ் & கண்ணாடி விட்ஜெட் ஸ்டுடியோ", "Themes & Glass Widgets Studio"),
+            YaazhLabels.pickSettings(activity, "Pearl Bento, சொந்த தீம் & Sliders", "Custom Theme Creator & Sliders")
         ) {
-            binding.settingsNestedScrollview.smoothScrollTo(0, binding.settingsWidgetsLabel.top)
-        },
-        Entry(
-            R.drawable.ic_lock_outline_vector,
-            YaazhLabels.pickSettings(activity, "தனியுரிமை", "Privacy"),
-            YaazhLabels.pickSettings(activity, "தரவு பாதுகாப்பு", "Offline-first Data Privacy")
-        ) {
-            activity.startActivity(Intent(activity, YaazhPrivacyActivity::class.java))
-        },
-        Entry(
-            R.drawable.ic_bell_outline_vector,
-            YaazhLabels.pickSettings(activity, "கண்டறியும் பதிவு", "Diagnostic & Crash Log"),
-            YaazhLabels.pickSettings(activity, "பிழை விவரம் பார் / நகலெடு", "Inspect or copy crash log")
-        ) {
-            YaazhCrashLogger.showDialog(activity)
-        },
-        Entry(
-            org.fossify.commons.R.drawable.ic_info_vector,
-            YaazhLabels.pickSettings(activity, "செயலி பற்றி", "About App"),
-            "v${BuildConfig.VERSION_NAME} • GNU GPL-3.0"
-        ) {
-            activity.startActivity(Intent(activity, YaazhAboutActivity::class.java))
+            activity.startActivity(Intent(activity, YaazhCustomizationActivity::class.java))
         }
     )
 
@@ -161,56 +105,52 @@ internal object YaazhSettingsOverviewBuilder {
         palette: YaazhThemeHelper.HeritagePalette,
         density: Float,
     ): Pair<LinearLayout, TextView> {
+        val padH = (CARD_PAD_H_DP * density).toInt()
+        val padV = (CARD_PAD_V_DP * density).toInt()
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(
-                (CARD_PAD_H_DP * density).toInt(),
-                (CARD_PAD_V_DP * density).toInt(),
-                (CARD_PAD_H_DP * density).toInt(),
-                (CARD_PAD_V_DP * density).toInt()
-            )
-            val ripple = android.util.TypedValue()
-            activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
-            setBackgroundResource(ripple.resourceId)
+            setPadding(padH, padV, padH, padV)
+            isClickable = true
+            isFocusable = true
             setOnClickListener { entry.action() }
         }
-        val iconView = ImageView(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                (ICON_SIZE_DP * density).toInt(),
-                (ICON_SIZE_DP * density).toInt()
-            )
-            setImageResource(entry.iconRes)
-            setColorFilter(palette.headingColor)
-        }
-        val textCol = LinearLayout(activity).apply {
+        val iconPx = (ICON_SIZE_DP * density).toInt()
+        row.addView(
+            ImageView(activity).apply {
+                layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
+                setImageResource(entry.iconRes)
+                setColorFilter(palette.headingColor)
+            }
+        )
+        val col = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = (TEXT_START_MARGIN_DP * density).toInt()
             }
         }
-        textCol.addView(
+        col.addView(
             TextView(activity).apply {
                 text = entry.title
                 textSize = TITLE_SP
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(palette.textColor)
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(palette.headingColor)
             }
         )
-        val subView = TextView(activity).apply {
+        val sub = TextView(activity).apply {
             text = entry.subtitle
             textSize = SUBTITLE_SP
             setTextColor(palette.mutedTextColor)
         }
-        textCol.addView(subView)
-        val chevron = TextView(activity).apply {
-            text = "›"
-            textSize = CHEVRON_SP
-            setTextColor(palette.accentColor)
-        }
-        row.addView(iconView)
-        row.addView(textCol)
-        row.addView(chevron)
-        return row to subView
+        col.addView(sub)
+        row.addView(col)
+        row.addView(
+            TextView(activity).apply {
+                text = "›"
+                textSize = CHEVRON_SP
+                setTextColor(palette.accentColor)
+            }
+        )
+        return row to sub
     }
 }

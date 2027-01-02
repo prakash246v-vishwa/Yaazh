@@ -72,6 +72,7 @@ import org.fossify.calendar.helpers.YAAZH_ANIMATION_STYLE
 import org.fossify.calendar.helpers.YAAZH_CALENDAR_ROW_MODE
 import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_FESTIVAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_HOLIDAY
+import org.fossify.calendar.helpers.YAAZH_COLOR_ACCENT
 import org.fossify.calendar.helpers.YAAZH_COLOR_BORDER_NORMAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_FESTIVAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_GOVT
@@ -80,6 +81,7 @@ import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_PERSONAL
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SATURDAY
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_SUNDAY
 import org.fossify.calendar.helpers.YAAZH_COLOR_CELL_BG_VIRATHAM
+import org.fossify.calendar.helpers.YAAZH_COLOR_CHROME_BAR
 import org.fossify.calendar.helpers.YAAZH_COLOR_FESTIVAL_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_GOVT_DATE
 import org.fossify.calendar.helpers.YAAZH_COLOR_MUHURTHAM_DATE
@@ -112,6 +114,7 @@ import org.fossify.calendar.helpers.YAAZH_SCALE_BORDER_THICKNESS
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_FESTIVAL_NAME
 import org.fossify.calendar.helpers.YAAZH_SCALE_GREGORIAN_TEXT
+import org.fossify.calendar.helpers.YAAZH_SCALE_HEADER_BANNER
 import org.fossify.calendar.helpers.YAAZH_SCALE_PERSONAL_ICON
 import org.fossify.calendar.helpers.YAAZH_SCALE_TAMIL_TEXT
 import org.fossify.calendar.helpers.YAAZH_SCALE_WEEKDAY_TEXT
@@ -320,6 +323,14 @@ class SettingsActivity : SimpleActivity() {
         setupImportSettings()
         setupYaazhSettings()
         setupScreen9OverviewCards()
+
+        // Legacy Fossify raw color pickers are superseded by Yaazh Themes & Custom Theme Studio
+        arrayOf(
+            binding.settingsColorCustomizationSectionLabel,
+            binding.settingsColorCustomizationHolder,
+            binding.settingsWidgetColorCustomizationHolder,
+            binding.settingsColorCustomizationDivider
+        ).forEach { it.beGone() }
 
         val settingsPalette = YaazhThemeHelper.getPalette(this)
         val sectionColor = settingsSectionHeaderColor(settingsPalette)
@@ -1290,12 +1301,13 @@ class SettingsActivity : SimpleActivity() {
                     YAAZH_COLOR_CELL_BG_NORMAL, YAAZH_COLOR_CELL_BG_SUNDAY, YAAZH_COLOR_CELL_BG_SATURDAY,
                     YAAZH_COLOR_CELL_BG_GOVT, YAAZH_COLOR_CELL_BG_FESTIVAL, YAAZH_COLOR_CELL_BG_VIRATHAM,
                     YAAZH_COLOR_CELL_BG_PERSONAL, YAAZH_COLOR_BORDER_NORMAL, YAAZH_COLOR_BORDER_FESTIVAL,
-                    YAAZH_COLOR_BORDER_HOLIDAY
+                    YAAZH_COLOR_BORDER_HOLIDAY, YAAZH_COLOR_CHROME_BAR, YAAZH_COLOR_ACCENT
                 ).forEach { key -> put(key, config.customColor(key)) }
                 listOf(
                     YAAZH_SCALE_GREGORIAN_TEXT, YAAZH_SCALE_TAMIL_TEXT, YAAZH_SCALE_WEEKDAY_TEXT,
                     YAAZH_SCALE_FESTIVAL_ICON, YAAZH_SCALE_PERSONAL_ICON, YAAZH_SCALE_FESTIVAL_NAME,
-                    YAAZH_SCALE_CELL_HEIGHT, YAAZH_SCALE_BORDER_THICKNESS, YAAZH_SCALE_CORNER_RADIUS
+                    YAAZH_SCALE_CELL_HEIGHT, YAAZH_SCALE_BORDER_THICKNESS, YAAZH_SCALE_CORNER_RADIUS,
+                    YAAZH_SCALE_HEADER_BANNER
                 ).forEach { key -> put(key, config.scalePercent(key)) }
                 listOf(
                     YAAZH_PANCH_SHOW_TITHI, YAAZH_PANCH_SHOW_NAKSHATRA, YAAZH_PANCH_SHOW_YOGAM,

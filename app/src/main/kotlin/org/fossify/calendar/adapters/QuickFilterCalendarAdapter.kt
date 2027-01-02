@@ -9,9 +9,9 @@ import org.fossify.calendar.databinding.QuickFilterCalendarViewBinding
 import org.fossify.calendar.extensions.config
 import org.fossify.calendar.helpers.ACCOUNT_BAR_COMPACT
 import org.fossify.calendar.models.CalendarEntity
+import org.fossify.calendar.tamil.ui.YaazhThemeHelper
 import org.fossify.commons.extensions.adjustAlpha
-import org.fossify.commons.extensions.getProperTextColor
-import org.fossify.commons.helpers.LOWER_ALPHA
+import org.fossify.commons.helpers.MEDIUM_ALPHA
 
 private const val COMPACT_HEIGHT_DP = 36
 
@@ -25,8 +25,9 @@ class QuickFilterCalendarAdapter(
     private val quickFilterCalendars = ArrayList<CalendarEntity>()
     private val displayCalendars = activity.config.displayCalendars
 
-    private val textColorActive = activity.getProperTextColor()
-    private val textColorInactive = textColorActive.adjustAlpha(LOWER_ALPHA)
+    private val palette = YaazhThemeHelper.getPalette(activity)
+    private val textColorActive = palette.textColor
+    private val textColorInactive = palette.mutedTextColor.adjustAlpha(MEDIUM_ALPHA)
 
     private val minItemWidth =
         activity.resources.getDimensionPixelSize(R.dimen.quick_filter_min_width)

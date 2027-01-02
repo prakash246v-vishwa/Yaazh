@@ -67,7 +67,7 @@ class WidgetUpcomingConfigureActivity : SimpleActivity() {
             setPadding(0, 0, 0, (12 * density).toInt())
         })
         countValue = addCycleRow(root, "நிகழ்வுகள் எண்ணிக்கை", "Number of Events") {
-            selCount = selCount % 5 + 1
+            selCount = selCount % 10 + 1
             countValue.text = selCount.toString()
         }
         categoriesValue = addCycleRow(root, "பிரிவுகள்", "Categories") {

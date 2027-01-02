@@ -3,7 +3,6 @@ package org.fossify.calendar.tamil.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.extensions.toast
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -65,7 +64,7 @@ internal object YaazhCrashLogger {
         val logs = readLogs(ctx).ifBlank {
             YaazhLabels.pickCompact(ctx, "இதுவரை பிழை எதுவும் பதிவாகவில்லை ✓", "No crashes recorded yet ✓")
         }
-        AlertDialog.Builder(ctx)
+        val dlg = YaazhDialogHelper.builder(ctx)
             .setTitle(YaazhLabels.pickSettings(ctx, "கண்டறியும் பதிவு", "Diagnostic & Crash Log"))
             .setMessage(logs)
             .setPositiveButton(YaazhLabels.pickSettings(ctx, "நகலெடு", "Copy Log")) { _, _ ->
@@ -77,6 +76,7 @@ internal object YaazhCrashLogger {
                 clearLogs(ctx)
             }
             .setNegativeButton(android.R.string.ok, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, ctx)
     }
 }

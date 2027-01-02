@@ -37,4 +37,11 @@
     <style name="DatePickerDarkStyle">
         <item name="android:textColorPrimary">@color/theme_dark_text_color</item>
     </style>
+
+    <style name="YaazhLightAlertDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:textColorPrimary">@color/yaazh_text_primary</item>
+        <item name="android:textColorSecondary">@color/yaazh_text_secondary</item>
+        <item name="colorAccent">@color/yaazh_emerald_primary</item>
+        <item name="android:windowBackground">@color/yaazh_warm_cream_card</item>
+    </style>
 </resources>

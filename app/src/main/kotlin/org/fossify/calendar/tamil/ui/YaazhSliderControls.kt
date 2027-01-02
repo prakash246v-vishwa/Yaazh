@@ -11,7 +11,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import org.fossify.calendar.tamil.ui.YaazhThemeHelper.HeritagePalette
 
 /**
@@ -116,7 +115,7 @@ internal object YaazhSliderControls {
             setText(current.toString())
             selectAll()
         }
-        AlertDialog.Builder(ctx)
+        val dlg = YaazhDialogHelper.builder(ctx)
             .setTitle("$title ($min–$max)")
             .setView(input)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -124,7 +123,8 @@ internal object YaazhSliderControls {
                 if (parsed != null) onApplied(parsed.coerceIn(min, max))
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        YaazhDialogHelper.showStyled(dlg, ctx)
     }
 
     private data class SliderBinding(

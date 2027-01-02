@@ -10,8 +10,6 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.calendar.R
-import org.fossify.calendar.buddy.BuddyStorage
-import org.fossify.calendar.buddy.PocketBuddyActivity
 import org.fossify.calendar.databinding.FragmentYaazhRemindersBinding
 import org.fossify.calendar.databinding.ItemYaazhReminderBinding
 import org.fossify.calendar.extensions.eventsHelper
@@ -255,11 +253,6 @@ class ReminderManagerFragment : Fragment() {
             binding.remindersBackBtn.setOnClickListener {
                 (activity as? org.fossify.calendar.activities.MainActivity)?.returnToMonthlyView()
             }
-            binding.remindersBuddyCard.setOnClickListener {
-                context?.let { ctx ->
-                    startActivity(Intent(ctx, PocketBuddyActivity::class.java))
-                }
-            }
             binding.remindersAddNewBtn.setOnClickListener { context?.launchNewEventIntent() }
         }.onFailure { err ->
             context?.let { YaazhCrashLogger.record(it, "Reminders.onViewCreated", err) }
@@ -291,20 +284,6 @@ class ReminderManagerFragment : Fragment() {
         binding.remindersBackBtn.setColorFilter(palette.textColor)
         binding.remindersHeaderBar.setBackgroundColor(palette.backgroundColor)
         binding.remindersHeaderDivider.setBackgroundColor(palette.borderColor)
-        YaazhThemeHelper.styleCard(binding.remindersBuddyCard, palette)
-        binding.remindersBuddyTitle.text = YaazhLabels.pickCompact(ctx, "ஆரா (Aura)", "Aura")
-        binding.remindersBuddyTitle.setTextColor(palette.headingColor)
-        val buddyName = BuddyStorage.activeBuddy(ctx).let {
-            YaazhLabels.pickCompact(ctx, it.nameTa, it.nameEn)
-        }
-        val charmCount = BuddyStorage.activeCharms(ctx).size
-        binding.remindersBuddySubtitle.text = YaazhLabels.pickCompact(
-            ctx,
-            "பட்டி: $buddyName • $charmCount சார்ம்ஸ் • பழக்க நினைவூட்டல்கள்",
-            "Buddy: $buddyName • $charmCount Charms • Smart Habit Alerts"
-        )
-        binding.remindersBuddySubtitle.setTextColor(palette.mutedTextColor)
-        binding.remindersBuddyChevron.setColorFilter(palette.accentColor)
         val addLabel = YaazhLabels.pickCompact(ctx, "+ புதிய நினைவூட்டல்", getString(R.string.yaazh_add_reminder))
         binding.remindersAddNewBtn.text = addLabel
         binding.remindersTabUpcoming.text = YaazhLabels.pickCompact(ctx, "வரவிருக்கும்", "Upcoming")
@@ -652,7 +631,7 @@ class ReminderManagerFragment : Fragment() {
         const val TAB_SNOOZED = 2
         private const val TAB_VIRATHAM = 3
         private const val PAST_MONTHS_WINDOW = 2
-        private const val FUTURE_MONTHS_WINDOW = 3
+        private const val FUTURE_MONTHS_WINDOW = 12
         private const val SNOOZE_ONE_HOUR_SEC = 3600L
         private const val SNOOZE_ONE_HOUR_MINUTES = 60
         private const val UPCOMING_DEFAULT_VIRATHAM_PREVIEW = 3
