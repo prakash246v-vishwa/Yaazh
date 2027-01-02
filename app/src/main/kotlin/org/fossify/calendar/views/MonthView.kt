@@ -249,13 +249,20 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                         y == selectedDayCoords.y
                     val useHeritageTodayTile =
                         !isPrintVersion && !isMonthDayView && config.dateBoxStyle != DATE_BOX_MINIMAL
+                    val dayInfoForPos = if (day.isThisMonth) tamilInfoMap[day.code] else null
+                    val hasEventVisualForPos =
+                        dayInfoForPos != null && tamilRenderer.isFestivalIconDay(dayInfoForPos)
+                    val (circleCx, circleCy, circleR) = computeDayNumberCircleBounds(
+                        xPos = xPos,
+                        xPosCenter = xPosCenter,
+                        cellTopY = y * dayHeight + weekDaysLetterHeight,
+                        textPaint = textPaint,
+                        dayNumber = dayNumber,
+                        hasEventVisual = hasEventVisualForPos,
+                        tamilInfo = dayInfoForPos
+                    )
                     if (isDaySelected) {
-                        canvas.drawCircle(
-                            xPosCenter,
-                            textY - dayTextRect.height() / 2,
-                            textPaint.textSize * 0.8f,
-                            circleStrokePaint
-                        )
+                        canvas.drawCircle(circleCx, circleCy, circleR, circleStrokePaint)
                         val selectedColor = config.customColor(YAAZH_COLOR_SELECTED_DATE)
                         if (day.isToday) {
                             textPaint.color = textColor
@@ -263,12 +270,7 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
                             textPaint.color = selectedColor
                         }
                     } else if (day.isToday && !isPrintVersion && !useHeritageTodayTile) {
-                        canvas.drawCircle(
-                            xPosCenter,
-                            textY - dayTextRect.height() / 2,
-                            textPaint.textSize * 0.8f,
-                            getCirclePaint(day)
-                        )
+                        canvas.drawCircle(circleCx, circleCy, circleR, getCirclePaint(day))
                     }
 
                     // mark days with a dot for each event
@@ -452,6 +454,55 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         canvas.drawText(event.title, 0, ellipsized.length, x + smallPadding * 2, y, paint)
     }
 
+    private fun computeDayNumberCircleBounds(
+        xPos: Float,
+        xPosCenter: Float,
+        cellTopY: Float,
+        textPaint: Paint,
+        dayNumber: String,
+        hasEventVisual: Boolean,
+        tamilInfo: TamilDayInfo?,
+    ): Triple<Float, Float, Float> {
+        val scalePct = context.config.scalePercent(YAAZH_SCALE_GREGORIAN_TEXT) / 100f
+        val effectiveSize = textPaint.textSize * scalePct *
+            if (hasEventVisual) FESTIVAL_NUMBER_SCALE else NORMAL_NUMBER_SCALE
+        val measurePaint = Paint(textPaint).apply { textSize = effectiveSize }
+        val fm = measurePaint.fontMetrics
+        val engHeight = fm.bottom - fm.top
+        val cx: Float
+        val baselineY: Float
+        if (hasEventVisual && dayWidth > 0f) {
+            val tamilTextHeight = tamilRenderer.getTamilTextHeight(tamilInfo)
+            val tamilTopPadding = resources.getDimension(R.dimen.calendar_cell_tamil_top_padding)
+            val minEnglishGap = resources.getDimension(R.dimen.calendar_cell_min_english_gap)
+            baselineY = MonthDateBoxGeometry.festivalEnglishBaselineY(
+                cellTopY = cellTopY,
+                tamilTextHeight = tamilTextHeight,
+                englishTextHeight = engHeight,
+                tamilTopPadding = tamilTopPadding,
+                minEnglishGap = minEnglishGap,
+                cellHeight = dayHeight
+            )
+            cx = MonthDateBoxGeometry.festivalDateCenterX(
+                cellLeft = xPos,
+                cellWidth = dayWidth,
+                textWidth = measurePaint.measureText(dayNumber),
+                padPx = smallPadding * 2f
+            )
+        } else {
+            baselineY = MonthDateBoxGeometry.normalEnglishBaselineY(
+                cellTopY = cellTopY,
+                cellHeight = dayHeight,
+                englishTextHeight = engHeight,
+                fontMetricsTop = fm.top
+            )
+            cx = xPosCenter
+        }
+        val cy = baselineY + (fm.ascent + fm.descent) / 2f
+        val radius = minOf(effectiveSize * 0.72f, minOf(dayWidth, dayHeight) * 0.28f).coerceAtLeast(1f)
+        return Triple(cx, cy, radius)
+    }
+
     private fun drawDayNumber(
         canvas: Canvas,
         dayNumber: String,
@@ -533,11 +584,18 @@ class MonthView(context: Context, attrs: AttributeSet, defStyle: Int) : View(con
         } == true
         val isViratham = info?.observances?.any { it.virathamType != null } == true
         val cellBg = if (startDay.isToday) palette.tileTodayBg else palette.tileNormalBg
-        val todayDefault = if (palette.isDark) palette.accentColor else 0xFF093020.toInt()
+        val todaySurface = if (creamTile) palette.tileTodayBg else primaryColor
+        val todayDefault = if (!creamTile) {
+            primaryColor.getContrastColor()
+        } else if (palette.isDark) {
+            palette.accentColor
+        } else {
+            0xFF093020.toInt()
+        }
         val normalDefault = if (creamTile || palette.isDark) palette.textColor else textColor
         return when {
             !isPrintVersion && startDay.isToday && todayColor != 0 ->
-                YaazhThemeHelper.adaptTileInkColor(todayColor, palette.tileTodayBg, todayDefault)
+                YaazhThemeHelper.adaptTileInkColor(todayColor, todaySurface, todayDefault)
             !isPrintVersion && startDay.isToday && palette.isDark -> palette.accentColor
             !isPrintVersion && startDay.isToday && creamTile -> 0xFF093020.toInt()
             !isPrintVersion && startDay.isToday -> primaryColor.getContrastColor()

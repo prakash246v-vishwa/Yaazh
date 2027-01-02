@@ -11,7 +11,7 @@ import org.fossify.calendar.helpers.DAY_CODE
 import org.fossify.calendar.interfaces.NavigationListener
 
 class MyDayPagerAdapter(fm: FragmentManager, private val mCodes: List<String>, private val mListener: NavigationListener) :
-    FragmentStatePagerAdapter(fm) {
+    FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
     private val mFragments = SparseArray<DayFragment>()
 
     override fun getCount() = mCodes.size

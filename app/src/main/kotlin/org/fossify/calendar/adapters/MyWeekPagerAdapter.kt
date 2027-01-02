@@ -11,7 +11,7 @@ import org.fossify.calendar.helpers.WEEK_START_TIMESTAMP
 import org.fossify.calendar.interfaces.WeekFragmentListener
 
 class MyWeekPagerAdapter(fm: FragmentManager, private val mWeekTimestamps: List<Long>, private val mListener: WeekFragmentListener) :
-    FragmentStatePagerAdapter(fm) {
+    FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
     private val mFragments = SparseArray<WeekFragment>()
 
     override fun getCount() = mWeekTimestamps.size

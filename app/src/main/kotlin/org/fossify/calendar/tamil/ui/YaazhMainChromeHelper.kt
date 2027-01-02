@@ -56,6 +56,18 @@ internal object YaazhMainChromeHelper {
         binding.mainMenu.beVisibleIf(showSearchToolbar)
         val palette = YaazhThemeHelper.getPalette(activity)
         val emeraldDark = palette.chromeBarColor
+        if (showSearchToolbar) {
+            binding.mainMenu.setBackgroundColor(emeraldDark)
+            binding.mainMenu.requireToolbar().apply {
+                setBackgroundColor(emeraldDark)
+                setTitleTextColor(YaazhThemeHelper.HERO_GOLD_TEXT)
+                navigationIcon?.mutate()?.setTint(YaazhThemeHelper.HERO_GOLD_TEXT)
+                overflowIcon?.mutate()?.setTint(YaazhThemeHelper.HERO_GOLD_TEXT)
+                for (i in 0 until menu.size()) {
+                    menu.getItem(i).icon?.mutate()?.setTint(YaazhThemeHelper.HERO_GOLD_TEXT)
+                }
+            }
+        }
         val useEmeraldStatusBg = !showSearchToolbar && isCalendar
 
         // Event-list keeps the dark emerald chrome so the quick calendar
@@ -167,16 +179,40 @@ internal object YaazhMainChromeHelper {
     ) {
         val d = activity.resources.displayMetrics.density
         val items = mutableListOf(
-            R.id.change_view to YaazhLabels.pickCompact(activity, "காட்சி மாற்று", "Change view"),
-            R.id.go_to_today to YaazhLabels.pickCompact(activity, "இன்று செல்", "Go to today")
+            R.id.change_view to YaazhLabels.pickUi(
+                activity, "காட்சி மாற்று", "View மாற்று (Change View)", "Change view"
+            ),
+            R.id.go_to_today to YaazhLabels.pickUi(
+                activity, "இன்று செல்", "இன்று செல் (Today)", "Go to today"
+            )
         )
         if (activity.config.storedView != EVENTS_LIST_VIEW) {
-            items.add(R.id.go_to_date to YaazhLabels.pickCompact(activity, "தேதிக்குச் செல்", "Go to date"))
+            items.add(
+                R.id.go_to_date to YaazhLabels.pickUi(
+                    activity, "தேதிக்குச் செல்", "தேதி தேர்வு (Go to Date)", "Go to date"
+                )
+            )
         }
-        items.add(R.id.filter to YaazhLabels.pickCompact(activity, "காலண்டர் வடிகட்டி", "Filter calendars"))
-        items.add(R.id.refresh_caldav_calendars to YaazhLabels.pickCompact(activity, "ஒத்திசை", "Sync calendars"))
-        items.add(R.id.settings to YaazhLabels.pickCompact(activity, "அமைப்புகள்", "Settings"))
-        items.add(R.id.about to YaazhLabels.pickCompact(activity, "செயலி பற்றி", "About"))
+        items.add(
+            R.id.filter to YaazhLabels.pickUi(
+                activity, "காலண்டர் தேர்வு", "Filter Calendars", "Filter calendars"
+            )
+        )
+        items.add(
+            R.id.refresh_caldav_calendars to YaazhLabels.pickUi(
+                activity, "காலண்டர் புதுப்பி", "Calendar Sync", "Sync calendars"
+            )
+        )
+        items.add(
+            R.id.settings to YaazhLabels.pickUi(
+                activity, "அமைப்புகள்", "Settings", "Settings"
+            )
+        )
+        items.add(
+            R.id.about to YaazhLabels.pickUi(
+                activity, "செயலி பற்றி", "About YAAZH", "About"
+            )
+        )
 
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL

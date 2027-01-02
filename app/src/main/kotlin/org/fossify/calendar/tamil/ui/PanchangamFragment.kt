@@ -61,6 +61,7 @@ class PanchangamFragment : Fragment() {
     private var lastInfo: TamilDayInfo? = null
     private var lastSwipeNavTS = 0L
     private var pendingNavDirection = 0
+    private var kuralOffset = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -304,6 +305,20 @@ class PanchangamFragment : Fragment() {
         renderLimbsSection(p, palette, tzId, use24h)
         renderTimingsSection(p, palette, use24h)
         renderSpecialSection(info, palette)
+        YaazhDailyWisdomCardRenderer.bind(
+            ctx = ctx,
+            binding = binding,
+            palette = palette,
+            date = currentDate,
+            panchangam = p,
+            kuralOffset = kuralOffset,
+            onNextKural = {
+                kuralOffset = (kuralOffset + 1) %
+                    org.fossify.calendar.tamil.engine.TamilDailyWisdomEngine.kuralCount()
+                loadPanchangam()
+            },
+            onRasiChanged = { loadPanchangam() }
+        )
         loadDayEvents(info, palette)
     }
 

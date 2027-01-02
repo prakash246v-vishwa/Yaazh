@@ -324,12 +324,16 @@ class SettingsActivity : SimpleActivity() {
         setupYaazhSettings()
         setupScreen9OverviewCards()
 
-        // Legacy Fossify raw color pickers are superseded by Yaazh Themes & Custom Theme Studio
+        // Legacy Fossify raw color pickers & duplicate Yaazh rows (already in top Quick Card) are hidden
         arrayOf(
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsColorCustomizationHolder,
             binding.settingsWidgetColorCustomizationHolder,
-            binding.settingsColorCustomizationDivider
+            binding.settingsColorCustomizationDivider,
+            binding.settingsYaazhCustomizationHolder,
+            binding.settingsYaazhLangModeHolder,
+            binding.settingsUseEnglishHolder,
+            binding.settingsLanguageHolder
         ).forEach { it.beGone() }
 
         val settingsPalette = YaazhThemeHelper.getPalette(this)
@@ -1588,19 +1592,7 @@ class SettingsActivity : SimpleActivity() {
 
         settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
         settingsYaazhLangModeHolder.setOnClickListener {
-            val items = arrayListOf(
-                RadioItem(TAMIL_LANG_BILINGUAL, "தமிழ் + English (Bilingual)"),
-                RadioItem(TAMIL_LANG_TAMIL_ONLY, "தமிழ் மட்டும் (Tamil Only)"),
-                RadioItem(TAMIL_LANG_ENGLISH_ONLY, "English Only")
-            )
-            RadioGroupDialog(this@SettingsActivity, items, config.tamilLanguageMode) { chosen ->
-                config.tamilLanguageMode = chosen as Int
-                settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
-                setupScreen9OverviewCards()
-                org.fossify.calendar.tamil.ui.YaazhLocaleHelper.applyAppLocale(this@SettingsActivity)
-                updateWidgets()
-                recreate()
-            }
+            openYaazhLanguageModePicker()
         }
 
         settingsYaazhShowTamil.isChecked = config.showTamilInMonth
@@ -1755,9 +1747,25 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
+    fun openYaazhLanguageModePicker() {
+        val items = arrayListOf(
+            RadioItem(TAMIL_LANG_BILINGUAL, "User Friendly (தமிழ் + Simple English)"),
+            RadioItem(TAMIL_LANG_TAMIL_ONLY, "தமிழ் மட்டும் (Tamil Only)"),
+            RadioItem(TAMIL_LANG_ENGLISH_ONLY, "English Only")
+        )
+        RadioGroupDialog(this@SettingsActivity, items, config.tamilLanguageMode) { chosen ->
+            config.tamilLanguageMode = chosen as Int
+            binding.settingsYaazhLangModeValue.text = getTamilLangModeText(config.tamilLanguageMode)
+            setupScreen9OverviewCards()
+            org.fossify.calendar.tamil.ui.YaazhLocaleHelper.applyAppLocale(this@SettingsActivity)
+            updateWidgets()
+            recreate()
+        }
+    }
+
     private fun getTamilLangModeText(mode: Int): String = when (mode) {
         TAMIL_LANG_TAMIL_ONLY -> "தமிழ் மட்டும் (Tamil Only)"
         TAMIL_LANG_ENGLISH_ONLY -> "English Only"
-        else -> "தமிழ் + English (Bilingual)"
+        else -> "User Friendly (தமிழ் + Simple English)"
     }
 }

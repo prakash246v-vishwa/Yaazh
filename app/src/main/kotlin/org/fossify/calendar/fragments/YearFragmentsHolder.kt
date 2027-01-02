@@ -30,6 +30,7 @@ class YearFragmentsHolder : MyFragmentHolder(), NavigationListener {
     private var defaultYearlyPage = 0
     private var todayYear = 0
     private var currentYear = 0
+    private var yearList: List<Int> = emptyList()
     private var isGoToTodayVisible = false
 
     override val viewType = YEARLY_VIEW
@@ -52,10 +53,12 @@ class YearFragmentsHolder : MyFragmentHolder(), NavigationListener {
 
     private fun setupFragment() {
         val years = getYears(currentYear)
-        val yearlyAdapter = MyYearPagerAdapter(requireActivity().supportFragmentManager, years, this)
+        yearList = years
+        val yearlyAdapter = MyYearPagerAdapter(childFragmentManager, years, this)
         defaultYearlyPage = years.size / 2
 
         viewPager.apply {
+            clearOnPageChangeListeners()
             adapter = yearlyAdapter
             addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
                 override fun onPageScrollStateChanged(state: Int) {}
@@ -71,7 +74,7 @@ class YearFragmentsHolder : MyFragmentHolder(), NavigationListener {
                     }
                 }
             })
-            currentItem = defaultYearlyPage
+            setCurrentItem(defaultYearlyPage, false)
         }
         YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
     }
@@ -94,8 +97,14 @@ class YearFragmentsHolder : MyFragmentHolder(), NavigationListener {
     override fun goToDateTime(dateTime: DateTime) {}
 
     override fun goToToday() {
-        currentYear = todayYear
-        setupFragment()
+        val idx = yearList.indexOf(todayYear)
+        if (idx >= 0) {
+            currentYear = yearList[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentYear = todayYear
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun showGoToDateDialog() {

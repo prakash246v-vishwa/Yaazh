@@ -51,6 +51,9 @@ class DayFragment : Fragment() {
         binding.dayBackBtn.setOnClickListener {
             (activity as? MainActivity)?.returnToMonthlyView()
         }
+        binding.dayViewSwitchBtn.setOnClickListener {
+            (activity as? MainActivity)?.openViewChooser()
+        }
         binding.daySettingsBtn.setOnClickListener {
             startActivity(Intent(requireContext(), org.fossify.calendar.activities.SettingsActivity::class.java))
         }

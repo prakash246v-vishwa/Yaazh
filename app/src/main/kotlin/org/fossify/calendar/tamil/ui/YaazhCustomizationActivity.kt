@@ -628,7 +628,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         val row = YaazhSliderControls.buildSliderRow(
             ctx = this,
             palette = previewPalette(),
-            title = YaazhLabels.pickSettings(this, ta, en),
+            title = YaazhLabels.pickUi(this, ta, en, en),
             min = min,
             max = max,
             initial = initial,
@@ -947,10 +947,10 @@ class YaazhCustomizationActivity : SimpleActivity() {
 
         sectionTitle(parent, "தீம் முன்னமைவுகள்", "Light Theme Presets")
         val presetNames = listOf(
+            "Emerald Mist ★" to "emerald",
             "Pearl Bento Glass ✨" to "pearl",
             "Morning Azure ✨" to "sky",
             "YAAZH Original" to "original",
-            "Emerald Temple" to "emerald",
             "Antique Gold" to "gold",
             "Warm Cream" to "cream",
             "Lotus Rose" to "lotus",
@@ -1210,7 +1210,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
         selectedBoxStyle = DATE_BOX_GOLD_FRAME
         selectedBorderStyle = BORDER_STYLE_SOLID
         selectedFontStyle = FONT_STYLE_CLASSIC
-        selectedThemePreset = HERITAGE_BG_CREAM
+        selectedThemePreset = HERITAGE_BG_EMERALD_MIST
         selRowMode = ROW_MODE_ADAPTIVE
         selAccountMode = ACCOUNT_BAR_COMPACT
         selAnimStyle = ANIMATION_SLIDE
@@ -1277,9 +1277,9 @@ class YaazhCustomizationActivity : SimpleActivity() {
                 selectedAccentColor = getColor(R.color.yaazh_antique_gold)
             }
             "minlight" -> {
-                selectedThemePreset = HERITAGE_BG_CREAM
+                selectedThemePreset = HERITAGE_BG_EMERALD_MIST
                 selectedBoxStyle = DATE_BOX_MINIMAL
-                selectedBorderStyle = BORDER_STYLE_NONE
+                selectedBorderStyle = BORDER_STYLE_SOLID
             }
             "contrast" -> {
                 selectedThemePreset = HERITAGE_BG_ROYAL_CRIMSON
@@ -1290,7 +1290,7 @@ class YaazhCustomizationActivity : SimpleActivity() {
             else -> {
                 clearColors()
                 scaleTemps.keys.forEach { scaleTemps[it] = 100 }
-                selectedThemePreset = HERITAGE_BG_CREAM
+                selectedThemePreset = HERITAGE_BG_EMERALD_MIST
                 selectedAccentColor = getColor(R.color.yaazh_antique_gold)
                 selectedBoxStyle = DATE_BOX_GOLD_FRAME
                 selectedBorderStyle = BORDER_STYLE_SOLID

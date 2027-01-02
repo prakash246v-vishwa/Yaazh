@@ -28,6 +28,7 @@ class DayFragmentsHolder : MyFragmentHolder(), NavigationListener {
     private var defaultDailyPage = 0
     private var todayDayCode = ""
     private var currentDayCode = ""
+    private var dayCodes: List<String> = emptyList()
     private var isGoToTodayVisible = false
 
     override val viewType = DAILY_VIEW
@@ -49,10 +50,12 @@ class DayFragmentsHolder : MyFragmentHolder(), NavigationListener {
 
     private fun setupFragment() {
         val codes = getDays(currentDayCode)
-        val dailyAdapter = MyDayPagerAdapter(requireActivity().supportFragmentManager, codes, this)
+        dayCodes = codes
+        val dailyAdapter = MyDayPagerAdapter(childFragmentManager, codes, this)
         defaultDailyPage = codes.size / 2
 
         viewPager.apply {
+            clearOnPageChangeListeners()
             adapter = dailyAdapter
             addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
                 override fun onPageScrollStateChanged(state: Int) {
@@ -70,7 +73,7 @@ class DayFragmentsHolder : MyFragmentHolder(), NavigationListener {
                     }
                 }
             })
-            currentItem = defaultDailyPage
+            setCurrentItem(defaultDailyPage, false)
         }
         YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 2)
     }
@@ -94,13 +97,26 @@ class DayFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun goToDateTime(dateTime: DateTime) {
-        currentDayCode = Formatter.getDayCodeFromDateTime(dateTime)
-        setupFragment()
+        val targetCode = Formatter.getDayCodeFromDateTime(dateTime)
+        val idx = dayCodes.indexOf(targetCode)
+        if (idx >= 0) {
+            currentDayCode = dayCodes[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentDayCode = targetCode
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun goToToday() {
-        currentDayCode = todayDayCode
-        setupFragment()
+        val idx = dayCodes.indexOf(todayDayCode)
+        if (idx >= 0) {
+            currentDayCode = dayCodes[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentDayCode = todayDayCode
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun showGoToDateDialog() {

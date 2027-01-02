@@ -716,12 +716,42 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
     private fun showViewDialog() {
         val items = arrayListOf(
-            RadioItem(DAILY_VIEW, getString(R.string.daily_view)),
-            RadioItem(WEEKLY_VIEW, getString(R.string.weekly_view)),
-            RadioItem(MONTHLY_VIEW, getString(R.string.monthly_view)),
-            RadioItem(MONTHLY_DAILY_VIEW, getString(R.string.monthly_daily_view)),
-            RadioItem(YEARLY_VIEW, getString(R.string.yearly_view)),
-            RadioItem(EVENTS_LIST_VIEW, getString(R.string.simple_event_list))
+            RadioItem(
+                DAILY_VIEW,
+                org.fossify.calendar.tamil.ui.YaazhLabels.pickUi(
+                    this, "நாள் காட்சி", "நாள் (Daily View)", "Daily view"
+                )
+            ),
+            RadioItem(
+                WEEKLY_VIEW,
+                org.fossify.calendar.tamil.ui.YaazhLabels.pickUi(
+                    this, "வாரக் காட்சி", "வாரம் (Weekly View)", "Weekly view"
+                )
+            ),
+            RadioItem(
+                MONTHLY_VIEW,
+                org.fossify.calendar.tamil.ui.YaazhLabels.pickUi(
+                    this, "மாதக் காட்சி", "மாதம் (Monthly View)", "Monthly view"
+                )
+            ),
+            RadioItem(
+                MONTHLY_DAILY_VIEW,
+                org.fossify.calendar.tamil.ui.YaazhLabels.pickUi(
+                    this, "மாதம் & நிகழ்வுகள்", "மாதம் & நிகழ்வுகள் (Month & Events)", "Monthly and daily view"
+                )
+            ),
+            RadioItem(
+                YEARLY_VIEW,
+                org.fossify.calendar.tamil.ui.YaazhLabels.pickUi(
+                    this, "ஆண்டு காலண்டர்", "ஆண்டு (Yearly View)", "Yearly view"
+                )
+            ),
+            RadioItem(
+                EVENTS_LIST_VIEW,
+                org.fossify.calendar.tamil.ui.YaazhLabels.pickUi(
+                    this, "நிகழ்வு பட்டியல்", "Events List", "Simple event list"
+                )
+            )
         )
 
         RadioGroupDialog(activity = this, items = items, checkedItemId = config.storedView) {

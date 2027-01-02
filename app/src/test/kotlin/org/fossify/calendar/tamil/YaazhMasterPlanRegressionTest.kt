@@ -33,17 +33,17 @@ class YaazhMasterPlanRegressionTest {
         assertTrue("Expected distinct Rahu Kalam start slots across the week", rahuStarts.size >= 6)
 
         val sunPan = weekdayWindows.first { it.first == DateTimeConstants.SUNDAY }.second
-        // Sunday Rahu Kalam is 8th octant (4:30 PM - 6:00 PM scaled to sunrise..sunset)
-        assertTrue(
-            "Sunday Rahu Kalam must fall in the late afternoon",
-            sunPan.rahuKalam.startMinutes > (sunPan.sunriseMinutes + sunPan.sunsetMinutes) / 2
-        )
-        // Monday Rahu Kalam is 2nd octant (morning)
+        // Sunday Rahu Kalam is 4:30 PM - 6:00 PM (990..1080)
+        assertEquals(990, sunPan.rahuKalam.startMinutes)
+        assertEquals(1080, sunPan.rahuKalam.endMinutes)
+        assertEquals(720, sunPan.yamagandam.startMinutes)
+        assertEquals(810, sunPan.yamagandam.endMinutes)
+        // Monday Rahu Kalam is 7:30 AM - 9:00 AM (450..540)
         val monPan = weekdayWindows.first { it.first == DateTimeConstants.MONDAY }.second
-        assertTrue(
-            "Monday Rahu Kalam must fall in the morning",
-            monPan.rahuKalam.endMinutes < (monPan.sunriseMinutes + monPan.sunsetMinutes) / 2
-        )
+        assertEquals(450, monPan.rahuKalam.startMinutes)
+        assertEquals(540, monPan.rahuKalam.endMinutes)
+        assertEquals(630, monPan.yamagandam.startMinutes)
+        assertEquals(720, monPan.yamagandam.endMinutes)
         assertNotEquals(sunPan.rahuKalam, monPan.rahuKalam)
     }
 

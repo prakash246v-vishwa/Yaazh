@@ -13,7 +13,6 @@ import org.fossify.calendar.tamil.models.TimeWindow
 import org.joda.time.DateTimeZone
 import org.joda.time.LocalDate
 import kotlin.math.floor
-import kotlin.math.roundToInt
 
 /**
  * Computes daily Thirukanitha Panchangam limbs anchored at local Sunrise.
@@ -25,7 +24,6 @@ object PanchangamCalculator {
     private const val RASI_DEG = 30.0
     private const val PADAMS_PER_NAKSHATRA = 4
     private const val CHANDRASHTAMAM_OFFSET = 7
-    private const val OCTANTS_IN_DAYTIME = 8.0
     private const val POURNAMI_INDEX = 14
     private const val AMAVASAI_INDEX = 29
     private const val SHUKLA_COUNT = 15
@@ -185,25 +183,22 @@ object PanchangamCalculator {
         val kuligai: TimeWindow,
     )
 
-    private fun computeDaytimeWindows(weekdayIdx: Int, sunriseMinutes: Int, sunsetMinutes: Int): DaytimeWindows {
+    private const val STANDARD_DAY_START_MINUTES = 360 // 6:00 AM
+    private const val STANDARD_OCTANT_MINUTES = 90   // 1h 30m per segment (6 AM - 6 PM)
+
+    private fun computeDaytimeWindows(
+        weekdayIdx: Int,
+        @Suppress("UNUSED_PARAMETER") sunriseMinutes: Int,
+        @Suppress("UNUSED_PARAMETER") sunsetMinutes: Int,
+    ): DaytimeWindows {
         fun window(octant: Int): TimeWindow {
-            return computeOctantWindow(sunriseMinutes, sunsetMinutes, octant)
+            val start = STANDARD_DAY_START_MINUTES + (octant - 1) * STANDARD_OCTANT_MINUTES
+            return TimeWindow(start, start + STANDARD_OCTANT_MINUTES)
         }
         return DaytimeWindows(
             rahuKalam = window(TamilConstants.RAHU_OCTANT[weekdayIdx]),
             yamagandam = window(TamilConstants.YAMAGANDAM_OCTANT[weekdayIdx]),
             kuligai = window(TamilConstants.KULIGAI_OCTANT[weekdayIdx])
         )
-    }
-
-    private fun computeOctantWindow(sunriseMin: Int, sunsetMin: Int, octant1Based: Int): TimeWindow {
-        // Divide the actual sunrise->sunset interval into eight equal parts.
-        // Boundaries are rounded to the nearest minute (no truncation or
-        // half-hour flooring, which would shrink the displayed duration).
-        val dayLength = (sunsetMin - sunriseMin).coerceAtLeast(1)
-        val slotDuration = dayLength / OCTANTS_IN_DAYTIME
-        val start = sunriseMin + ((octant1Based - 1) * slotDuration).roundToInt()
-        val end = sunriseMin + (octant1Based * slotDuration).roundToInt()
-        return TimeWindow(start, end)
     }
 }

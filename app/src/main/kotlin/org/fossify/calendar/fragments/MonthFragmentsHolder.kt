@@ -31,6 +31,7 @@ class MonthFragmentsHolder : MyFragmentHolder(), NavigationListener {
     private var defaultMonthlyPage = 0
     private var todayDayCode = ""
     private var currentDayCode = ""
+    private var monthCodes: List<String> = emptyList()
     private var isGoToTodayVisible = false
 
     override val viewType = MONTHLY_VIEW
@@ -52,10 +53,12 @@ class MonthFragmentsHolder : MyFragmentHolder(), NavigationListener {
 
     private fun setupFragment() {
         val codes = getMonths(currentDayCode)
-        val monthlyAdapter = MyMonthPagerAdapter(requireActivity().supportFragmentManager, codes, this)
+        monthCodes = codes
+        val monthlyAdapter = MyMonthPagerAdapter(childFragmentManager, codes, this)
         defaultMonthlyPage = codes.size / 2
 
         viewPager.apply {
+            clearOnPageChangeListeners()
             adapter = monthlyAdapter
             addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
                 override fun onPageScrollStateChanged(state: Int) {
@@ -73,7 +76,7 @@ class MonthFragmentsHolder : MyFragmentHolder(), NavigationListener {
                     }
                 }
             })
-            currentItem = defaultMonthlyPage
+            setCurrentItem(defaultMonthlyPage, false)
         }
         YaazhTransitions.attachSilkPager(viewPager, offscreenLimit = 1)
     }
@@ -98,13 +101,28 @@ class MonthFragmentsHolder : MyFragmentHolder(), NavigationListener {
     }
 
     override fun goToDateTime(dateTime: DateTime) {
-        currentDayCode = Formatter.getDayCodeFromDateTime(dateTime)
-        setupFragment()
+        val targetCode = Formatter.getDayCodeFromDateTime(dateTime)
+        val targetMonth = targetCode.getMonthCode()
+        val idx = monthCodes.indexOfFirst { it.getMonthCode() == targetMonth }
+        if (idx >= 0) {
+            currentDayCode = monthCodes[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentDayCode = targetCode
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun goToToday() {
-        currentDayCode = todayDayCode
-        setupFragment()
+        val targetMonth = todayDayCode.getMonthCode()
+        val idx = monthCodes.indexOfFirst { it.getMonthCode() == targetMonth }
+        if (idx >= 0) {
+            currentDayCode = monthCodes[idx]
+            viewPager.setCurrentItem(idx, true)
+        } else {
+            currentDayCode = todayDayCode
+            viewPager.post { if (isAdded) setupFragment() }
+        }
     }
 
     override fun showGoToDateDialog() {
